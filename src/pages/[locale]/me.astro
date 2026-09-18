@@ -1,0 +1,17 @@
+---
+import Base from '@/layouts/Base.astro'
+import ComingSoon from '@/components/ComingSoon.astro'
+import type { Locale } from '@/lib/snapshot'
+
+export function getStaticPaths() {
+  return [{ params: { locale: 'vi' } }]
+}
+const locale = Astro.params.locale as Locale
+const isVi = locale === 'vi'
+const copy = isVi
+  ? { eyebrow: 'Tác giả', title: 'Trang giới thiệu đang cập nhật', description: 'Hồ sơ tác giả (câu chuyện, nguyên tắc, dòng thời gian, kỹ năng) sẽ hiện ở đây khi bạn điền phần "Author Profile" trong CMS.', backLabel: '← Về trang chủ' }
+  : { eyebrow: 'Author', title: 'About-me is being written', description: 'The author profile (story, principles, timeline, skills) will appear here once you fill in the Author Profile in the CMS.', backLabel: '← Back home' }
+---
+<Base title={`${copy.eyebrow} — GTK Blog`} description={copy.description} lang={locale}>
+  <ComingSoon eyebrow={copy.eyebrow} title={copy.title} description={copy.description} backHref={`/${locale}/`} backLabel={copy.backLabel} />
+</Base>

@@ -1,0 +1,31 @@
+---
+// Nút đổi sáng/tối — Astro + script thuần (không React ở client).
+// Khớp cơ chế .dark của blog; nhớ lựa chọn ở localStorage 'gtk-theme'.
+---
+<button type="button" class="theme-toggle touch-target" id="theme-toggle" aria-label="Đổi giao diện sáng/tối">
+  <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+  </svg>
+  <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+  </svg>
+</button>
+
+<script is:inline>
+  (function () {
+    var btn = document.getElementById('theme-toggle')
+    if (!btn) return
+    btn.addEventListener('click', function () {
+      var next = !document.documentElement.classList.contains('dark')
+      document.documentElement.classList.toggle('dark', next)
+      try { localStorage.setItem('gtk-theme', next ? 'dark' : 'light') } catch (e) {}
+    })
+  })()
+</script>
+
+<style>
+  .theme-toggle .icon-sun { display: none; }
+  :global(html.dark) .theme-toggle .icon-moon { display: none; }
+  :global(html.dark) .theme-toggle .icon-sun { display: inline; }
+</style>

@@ -1,0 +1,90 @@
+[
+  {
+    "id": "1",
+    "title": "GPT-5 va tuong lai cua AI",
+    "slug": "gpt-5-va-tuong-lai-ai",
+    "excerpt": "Kham pha nhung gi GPT-5 mang lai cho nganh cong nghe",
+    "content": {
+      "root": {
+        "type": "root",
+        "format": "",
+        "indent": 0,
+        "version": 1,
+        "children": [
+          {
+            "type": "paragraph",
+            "format": "",
+            "indent": 0,
+            "version": 1,
+            "children": [
+              {
+                "mode": "normal",
+                "text": "OpenAI vua cong bo GPT-5 voi nhieu cai tien vuot bac trong kha nang suy luan va hieu ngu canh.",
+                "type": "text",
+                "style": "",
+                "detail": 0,
+                "format": 0,
+                "version": 1
+              }
+            ],
+            "direction": "ltr",
+            "textStyle": "",
+            "textFormat": 0
+          },
+          {
+            "type": "paragraph",
+            "format": "",
+            "indent": 0,
+            "version": 1,
+            "children": [
+              {
+                "mode": "normal",
+                "text": "Mo hinh moi co the xu ly cac tac vu phuc tap hon va tao ra noi dung chinh xac hon bao gio het.",
+                "type": "text",
+                "style": "",
+                "detail": 0,
+                "format": 0,
+                "version": 1
+              }
+            ],
+            "direction": "ltr",
+            "textStyle": "",
+            "textFormat": 0
+          },
+          {
+            "type": "paragraph",
+            "format": "",
+            "indent": 0,
+            "version": 1,
+            "children": [
+              {
+                "mode": "normal",
+                "text": "Day la buoc tien quan trong trong hanh trinh phat trien tri tue nhan tao tong quat.",
+                "type": "text",
+                "style": "",
+                "detail": 0,
+                "format": 0,
+                "version": 1
+              }
+            ],
+            "direction": "ltr",
+            "textStyle": "",
+            "textFormat": 0
+          }
+        ],
+        "direction": "ltr"
+      }
+    },
+    "featuredImage": null,
+    "category": {
+      "name": "Tin tuc AI",
+      "slug": "ai-news"
+    },
+    "tags": [],
+    "author": {
+      "name": "GTKBlog Admin"
+    },
+    "publishedAt": "2026-09-16T13:27:48.693Z",
+    "readingTime": 1
+  }
+]

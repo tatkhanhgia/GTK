@@ -1,0 +1,31 @@
+---
+// Trang tạm cho các surface chưa port (products/login/…). Giữ đúng frame + tone,
+// không phải HTML trơ. Có eyebrow + tiêu đề serif + mô tả + nút quay lại.
+interface Props {
+  eyebrow: string
+  title: string
+  description: string
+  backHref: string
+  backLabel: string
+}
+const { eyebrow, title, description, backHref, backLabel } = Astro.props
+---
+
+<section class="cs">
+  <div class="cs__inner" data-reveal>
+    <p class="cs__eyebrow">{eyebrow}</p>
+    <h1 class="cs__title gradient-text-brand">{title}</h1>
+    <p class="cs__desc">{description}</p>
+    <a href={backHref} class="cs__back">{backLabel}</a>
+  </div>
+</section>
+
+<style>
+  .cs { display: flex; min-height: 60vh; align-items: center; justify-content: center; padding: 96px 24px; }
+  .cs__inner { max-width: 34rem; text-align: center; }
+  .cs__eyebrow { margin: 0 0 16px; font-size: 0.75rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.18em; color: var(--muted-foreground); }
+  .cs__title { margin: 0; font-family: var(--font-heading); font-size: 2.5rem; font-weight: 700; letter-spacing: -0.03em; }
+  .cs__desc { margin: 16px 0 0; font-size: 1.05rem; line-height: 1.7; color: var(--muted-foreground); }
+  .cs__back { display: inline-block; margin-top: 32px; font-size: 0.875rem; font-weight: 500; color: var(--primary); text-decoration: none; }
+  .cs__back:hover { text-decoration: underline; }
+</style>

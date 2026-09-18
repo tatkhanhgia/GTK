@@ -1,0 +1,105 @@
+/* ============================================================
+   Token blog (nguồn sự thật) — port 1-1 từ GTK/src/app/globals.css.
+   Biến namespace blog (--background, --primary…) đặt ở :root là hợp lệ
+   (không phải token --color-* của Astryx). Dark mode đổi qua class .dark.
+   ============================================================ */
+:root {
+  /* Fonts */
+  --font-heading: "Space Grotesk", sans-serif;
+  --font-body: "Be Vietnam Pro", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+
+  /* Radius */
+  --radius: 0.5rem;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+
+  /* Spacing (4px base) */
+  --spacing-1: 4px;  --spacing-2: 8px;  --spacing-3: 12px; --spacing-4: 16px;
+  --spacing-5: 20px; --spacing-6: 24px; --spacing-8: 32px; --spacing-10: 40px;
+  --spacing-12: 48px; --spacing-16: 64px; --spacing-20: 80px;
+
+  /* Motion */
+  --duration-fast: 150ms; --duration-micro: 200ms; --duration-normal: 250ms;
+  --duration-surface: 280ms; --duration-route: 320ms; --duration-section: 400ms;
+  --duration-marquee: 48s;
+  --ease-default: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+
+  /* Colors — light */
+  --background: #F5F0E8;
+  --foreground: #141413;
+  --card: #FFFFFF;
+  --card-foreground: #2C2825;
+  --primary: #D97757;
+  --primary-foreground: #FFFFFF;
+  --secondary: #FAF9F5;
+  --secondary-foreground: #5C554D;
+  --accent: #C86C4D;
+  --accent-foreground: #FFFFFF;
+  --muted: #F0EBE4;
+  --muted-foreground: #8A817A;
+  --border: #DDD4C8;
+  --input: #DDD4C8;
+  --ring: #D97757;
+  --destructive: #D94F4F;
+  --success: #3D8B6E;
+  --warning: #D4952B;
+  --popover: #FFFFFF;
+  --popover-foreground: #2C2825;
+}
+
+/* Colors — dark */
+.dark {
+  --background: #141413;
+  --foreground: #F5F0E8;
+  --card: #1A1A18;
+  --card-foreground: #E0D8CF;
+  --primary: #E09070;
+  --primary-foreground: #141413;
+  --secondary: #242422;
+  --secondary-foreground: #D2C8BB;
+  --accent: #E0955E;
+  --accent-foreground: #141413;
+  --muted: #242422;
+  --muted-foreground: #918778;
+  --border: #38342F;
+  --input: #38342F;
+  --ring: #E09070;
+  --popover: #1A1A18;
+  --popover-foreground: #E0D8CF;
+}
+
+html { color-scheme: light; }
+html.dark { color-scheme: dark; }
+
+/* ============================================================
+   Map token blog -> token Astryx. Selector đặc thù hơn :root nên thắng,
+   và vì alias sang var(--…) của blog, component Astryx tự đổi theo .dark.
+   Đây là theme Astryx hợp lệ, không phải override --color-* trong :root trơn.
+   ============================================================ */
+html[data-astryx-theme="gtk"] {
+  --color-background-body: var(--background);
+  --color-background-surface: var(--card);
+  --color-background-card: var(--card);
+  --color-background-muted: var(--muted);
+  --color-background-popover: var(--popover);
+  --color-background-inverted: var(--foreground);
+
+  --color-accent: var(--primary);
+  --color-accent-muted: color-mix(in oklab, var(--primary) 20%, transparent);
+  --color-on-accent: var(--primary-foreground);
+
+  --color-text-primary: var(--foreground);
+  --color-text-secondary: var(--secondary-foreground);
+  --color-text-disabled: var(--muted-foreground);
+  --color-text-accent: var(--primary);
+
+  --color-border: var(--border);
+  --color-border-emphasized: color-mix(in oklab, var(--border) 70%, var(--foreground));
+
+  --color-error: var(--destructive);
+  --color-success: var(--success);
+  --color-neutral: color-mix(in oklab, var(--foreground) 10%, transparent);
+}

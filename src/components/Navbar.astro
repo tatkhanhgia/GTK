@@ -1,0 +1,108 @@
+---
+// Header dính trên cùng — port 1-1 từ navbar.tsx (blog): logo trái, nav giữa,
+// đổi ngôn ngữ + đổi theme + nút đăng nhập bên phải. Bóng đổ khi cuộn.
+import Logo from './Logo.astro'
+import ThemeToggle from './ThemeToggle.astro'
+
+const path = Astro.url.pathname
+const segments = path.split('/').filter(Boolean)
+const locale = segments[0] === 'en' ? 'en' : 'vi'
+const isVi = locale === 'vi'
+const other = isVi ? 'en' : 'vi'
+
+const switchSeg = [...segments]
+if (switchSeg.length > 0 && ['vi', 'en'].includes(switchSeg[0])) switchSeg[0] = other
+else switchSeg.unshift(other)
+const switchHref = '/' + switchSeg.join('/')
+
+const navLinks = [
+  { href: '/blog', label: isVi ? 'Blog' : 'Blog' },
+  { href: '/products', label: isVi ? 'Sản phẩm' : 'Products' },
+  { href: '/about', label: isVi ? 'Về blog' : 'About' },
+  { href: '/me', label: isVi ? 'Tác giả' : 'Me' },
+]
+---
+
+<header class="site-header motion-surface" id="site-header">
+  <div class="site-header__inner">
+    <Logo href={`/${locale}/`} showText />
+
+    <nav class="site-nav" aria-label="Main navigation">
+      {navLinks.map((link) => (
+        <a href={`/${locale}${link.href}/`} class="site-nav__link">{link.label}</a>
+      ))}
+    </nav>
+
+    <div class="site-header__actions">
+      <a href={switchHref} class="lang-switch" aria-label="Switch language">{isVi ? 'EN' : 'VI'}</a>
+      <ThemeToggle />
+      <a href={`/${locale}/login/`} class="btn-primary">{isVi ? 'Đăng nhập' : 'Login'}</a>
+    </div>
+  </div>
+</header>
+
+<script is:inline>
+  (function () {
+    const header = document.getElementById('site-header')
+    if (!header) return
+    let frame = 0
+    function onScroll() {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        header.toggleAttribute('data-scrolled', window.scrollY > 12)
+      })
+    }
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+  })()
+</script>
+
+<style>
+  .site-header {
+    position: sticky; top: 0; z-index: 50; width: 100%;
+    border-bottom: 1px solid color-mix(in oklab, var(--border) 40%, transparent);
+    background: color-mix(in oklab, var(--background) 80%, transparent);
+    backdrop-filter: blur(16px);
+  }
+  .site-header[data-scrolled] {
+    border-bottom-color: color-mix(in oklab, var(--border) 70%, transparent);
+    background: color-mix(in oklab, var(--background) 95%, transparent);
+    box-shadow: 0 10px 30px color-mix(in oklab, var(--foreground) 6%, transparent);
+  }
+  .site-header__inner {
+    margin: 0 auto; max-width: 1200px; height: 64px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding-inline: 24px;
+  }
+  .site-nav { display: none; align-items: center; gap: 4px; }
+  .site-nav__link {
+    border-radius: 8px; padding: 8px 16px;
+    font-size: 0.875rem; font-weight: 500; text-decoration: none;
+    color: var(--muted-foreground);
+    transition: background-color var(--duration-fast) var(--ease-enter),
+      color var(--duration-fast) var(--ease-enter);
+  }
+  .site-nav__link:hover { background: var(--secondary); color: var(--foreground); }
+  .site-header__actions { display: flex; align-items: center; gap: 8px; }
+  .lang-switch {
+    border-radius: 8px; padding: 6px 12px; font-size: 0.75rem; font-weight: 500;
+    color: var(--muted-foreground); text-decoration: none;
+    transition: background-color var(--duration-fast) var(--ease-enter);
+  }
+  .lang-switch:hover { background: var(--secondary); color: var(--foreground); }
+  .btn-primary {
+    display: inline-flex; align-items: center; height: 36px; padding-inline: 14px;
+    border-radius: var(--radius); font-size: 0.875rem; font-weight: 500;
+    background: var(--primary); color: var(--primary-foreground); text-decoration: none;
+    transition: filter var(--duration-fast) var(--ease-enter);
+  }
+  .btn-primary:hover { filter: brightness(1.05); }
+  :global(.theme-toggle) {
+    display: inline-flex; align-items: center; justify-content: center;
+    height: 36px; width: 36px; border-radius: 8px;
+    border: none; background: transparent; color: var(--foreground); cursor: pointer;
+    transition: background-color var(--duration-fast) var(--ease-enter);
+  }
+  :global(.theme-toggle):hover { background: var(--secondary); }
+  @media (min-width: 768px) { .site-nav { display: flex; } }
+</style>

@@ -1,0 +1,157 @@
+---
+import Base from '@/layouts/Base.astro'
+import { getArticles, entryToPost, render, type ArticleEntry, type Locale } from '@/lib/snapshot'
+
+export async function getStaticPaths() {
+  const entries = await getArticles()
+  const paths: { params: { locale: string; slug: string }; props: { entry: ArticleEntry } }[] = []
+  for (const locale of ['vi'] as Locale[]) {
+    for (const entry of entries) {
+      paths.push({ params: { locale, slug: entry.id }, props: { entry } })
+    }
+  }
+  return paths
+}
+
+const { entry } = Astro.props
+const post = entryToPost(entry)
+const { Content } = await render(entry)
+const locale = Astro.params.locale as Locale
+const isVi = locale === 'vi'
+const date = post.publishedAt
+  ? new Date(post.publishedAt).toLocaleDateString(isVi ? 'vi-VN' : 'en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+  : null
+const reading = post.readingTime ? `${post.readingTime} ${isVi ? 'phút đọc' : 'min read'}` : null
+const meta = [post.author?.name, date, reading].filter(Boolean).join(' · ')
+---
+
+<Base title={`${post.title} — GTK Blog`} description={post.excerpt ?? ''} lang={locale}>
+  <div class="reading-progress" role="progressbar" aria-label="Reading progress">
+    <div class="reading-progress__bar" id="reading-bar"></div>
+  </div>
+
+  <article class="article">
+    <a href={`/${locale}/blog/`} class="article__back">← {isVi ? 'Về danh sách' : 'Back to list'}</a>
+
+    <header class="article__head">
+      {post.category?.name && <span class="category-badge">{post.category.name}</span>}
+      <h1 class="article__title">{post.title}</h1>
+      {meta && <p class="article__meta">{meta}</p>}
+    </header>
+
+    <div class="article__divider"></div>
+
+    {post.featuredImage && (
+      <img
+        class="article__hero"
+        src={post.featuredImage.url}
+        alt={post.featuredImage.alt ?? ''}
+        width={post.featuredImage.width ?? undefined}
+        height={post.featuredImage.height ?? undefined}
+        fetchpriority="high"
+        decoding="async"
+      />
+    )}
+
+    <div class="article-prose">
+      <Content />
+    </div>
+  </article>
+
+</Base>
+
+<style>
+  .article { margin: 0 auto; max-width: 44rem; padding: 56px 24px 96px; }
+  .category-badge {
+    display: inline-flex; align-items: center; border-radius: 9999px;
+    padding: 3px 12px; font-size: 0.72rem; font-weight: 500;
+    background: color-mix(in oklab, var(--primary) 12%, transparent);
+    color: var(--primary); border: 1px solid color-mix(in oklab, var(--primary) 22%, transparent);
+  }
+  .article__back {
+    display: inline-block; margin-bottom: 32px; font-size: 0.875rem;
+    color: var(--muted-foreground); text-decoration: none;
+    transition: color var(--duration-fast) var(--ease-enter);
+  }
+  .article__back:hover { color: var(--primary); }
+  .article__head { display: flex; flex-direction: column; gap: 16px; }
+  .article__title {
+    font-family: var(--font-heading); font-size: 2.5rem; font-weight: 700;
+    line-height: 1.15; letter-spacing: -0.03em; margin: 0;
+  }
+  .article__meta { margin: 0; font-size: 0.875rem; color: var(--muted-foreground); }
+  .article__divider { height: 1px; background: var(--border); margin: 32px 0; }
+  .article__hero { display: block; margin-bottom: 32px; }
+
+  /* Markdown render từ vault: khung do component lo, phần này tạo dáng HTML thô. */
+  .article-prose { font-size: 1.075rem; line-height: 1.75; }
+  .article-prose > :first-child { margin-top: 0; }
+  /* Tiêu đề bài đã in ở header trang; ẩn H1 đầu tiên trong nội dung để không lặp. */
+  .article-prose > :global(h1:first-of-type) { display: none; }
+  .article-prose :global(:is(h1, h2, h3, h4)) {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    margin: 2em 0 0.6em;
+    scroll-margin-top: 2rem;
+  }
+  .article-prose :global(h1) { font-size: 1.9rem; }
+  .article-prose :global(h2) { font-size: 1.5rem; }
+  .article-prose :global(h3) { font-size: 1.2rem; }
+  .article-prose :global(p),
+  .article-prose :global(ul),
+  .article-prose :global(ol),
+  .article-prose :global(blockquote),
+  .article-prose :global(table) { margin: 1.15em 0; }
+  .article-prose :global(:is(ul, ol)) { padding-left: 1.4em; }
+  .article-prose :global(li) { margin: 0.35em 0; }
+  .article-prose :global(a) {
+    color: var(--primary);
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
+  }
+  .article-prose :global(strong) { font-weight: 700; }
+  .article-prose :global(img) { max-width: 100%; height: auto; border-radius: var(--radius); }
+  .article-prose :global(hr) { border: 0; border-top: 1px solid var(--border); margin: 2.5em 0; }
+  .article-prose :global(blockquote) {
+    margin-inline: 0;
+    padding-left: 1rem;
+    border-left: 3px solid var(--border);
+    color: var(--muted-foreground);
+    font-style: italic;
+  }
+  .article-prose :global(pre) {
+    overflow-x: auto;
+    padding: 1rem 1.15rem;
+    margin: 1.4em 0;
+    border-radius: var(--radius);
+    background: var(--muted);
+    font-size: 0.88em;
+  }
+  .article-prose :global(:not(pre) > code) {
+    padding: 0.12em 0.36em;
+    border-radius: 0.35em;
+    background: var(--muted);
+    font-size: 0.88em;
+  }
+  .article-prose :global(pre code) { background: transparent; padding: 0; }
+  .article-prose :global(table) { width: 100%; border-collapse: collapse; font-size: 0.95em; }
+  .article-prose :global(:is(th, td)) {
+    border: 1px solid var(--border);
+    padding: 0.5em 0.75em;
+    text-align: left;
+  }
+  .article-prose :global(th) { background: var(--muted); font-weight: 600; }
+  /* Drop-cap chữ đầu bài — dấu hiệu tạp chí biên tập. */
+  .article-prose > :global(p:first-of-type::first-letter) {
+    font-family: var(--font-heading);
+    font-size: 3.4em;
+    font-weight: 700;
+    line-height: 0.82;
+    float: left;
+    margin-right: 0.08em;
+    margin-top: 0.04em;
+    color: var(--foreground);
+  }
+</style>

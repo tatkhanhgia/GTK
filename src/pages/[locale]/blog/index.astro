@@ -1,0 +1,46 @@
+---
+import Base from '@/layouts/Base.astro'
+import BlogCard from '@/components/BlogCard.astro'
+import { getPosts, type Locale } from '@/lib/snapshot'
+
+export function getStaticPaths() {
+  return [{ params: { locale: 'vi' } }]
+}
+
+const locale = Astro.params.locale as Locale
+const posts = await getPosts(locale)
+const isVi = locale === 'vi'
+const t = isVi
+  ? { eyebrow: 'BÀI VIẾT MỚI NHẤT', title: 'Blog', sub: 'Chia sẻ kiến thức công nghệ & AI.', empty: 'Chưa có bài nào.' }
+  : { eyebrow: 'LATEST ARTICLES', title: 'Blog', sub: 'Sharing knowledge on tech & AI.', empty: 'No posts yet.' }
+---
+
+<Base title={`${t.title} — GTK Blog`} description={t.sub} lang={locale}>
+  <div class="page">
+    <header class="page-head" data-reveal>
+      <p class="eyebrow">{t.eyebrow}</p>
+      <h1 class="page-title">{t.title}</h1>
+      <p class="page-sub">{t.sub}</p>
+    </header>
+
+    {posts.length === 0 ? (
+      <p class="empty">{t.empty}</p>
+    ) : (
+      <div class="grid">
+        {posts.map((p) => <BlogCard post={p} locale={locale} />)}
+      </div>
+    )}
+  </div>
+</Base>
+
+<style>
+  .page { margin: 0 auto; max-width: 1200px; padding: 64px 24px 96px; }
+  .page-head { margin-bottom: 48px; }
+  .eyebrow { font-size: 0.75rem; font-weight: 500; letter-spacing: 0.18em; color: var(--muted-foreground); margin: 0 0 12px; }
+  .page-title { font-family: var(--font-heading); font-size: 2.75rem; font-weight: 700; margin: 0; letter-spacing: -0.03em; }
+  .page-sub { margin: 12px 0 0; font-size: 1.05rem; color: var(--muted-foreground); }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 24px; }
+  @media (min-width: 640px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1024px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+  .empty { color: var(--muted-foreground); }
+</style>

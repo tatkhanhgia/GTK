@@ -1,0 +1,60 @@
+---
+// Loader mở trang chủ — port từ homepage-entry-loader.tsx.
+// Overlay toàn màn hình ~1.76s khi vào trang chủ, rồi tự ẩn. CSS lo animation;
+// script chỉ gỡ overlay khỏi DOM sau khi chạy xong (và bỏ qua nếu reduced-motion).
+interface Props { locale: 'vi' | 'en' }
+const { locale } = Astro.props
+const isVi = locale === 'vi'
+const sublabel = isVi
+  ? 'Ghi chú kỹ thuật, AI workflow, sản phẩm số'
+  : 'Technical notes, AI workflows, digital products'
+const label = isVi ? 'Đang mở GTKBlog' : 'Opening GTKBlog'
+const topics = ['AI', 'Next.js', 'Payload', 'Products']
+---
+
+<div class="homepage-entry-loader" id="entry-loader" role="status" aria-live="polite" aria-label={label}>
+  <div class="homepage-entry-loader__field" aria-hidden="true"></div>
+  <div class="homepage-entry-loader__grain" aria-hidden="true"></div>
+
+  <div class="homepage-entry-loader__inner">
+    <div class="homepage-entry-loader__mark" aria-hidden="true">
+      <span class="homepage-entry-loader__mark-ring"></span>
+      <span class="homepage-entry-loader__mark-core">GTK</span>
+    </div>
+    <div style="display:grid; gap:0.75rem;">
+      <p class="homepage-entry-loader__wordmark">GTKBlog</p>
+      <p class="homepage-entry-loader__sub">{sublabel}</p>
+    </div>
+    <div class="homepage-entry-loader__topics" aria-hidden="true">
+      {topics.map((topic, i) => (
+        <span class="homepage-entry-loader__topic" style={`--topic-index:${i}`}>{topic}</span>
+      ))}
+    </div>
+  </div>
+</div>
+
+<script is:inline>
+  (function () {
+    var el = document.getElementById('entry-loader')
+    if (!el) return
+    // Chào khi VÀO TỪ NGOÀI: mở trực tiếp / từ Google / reload trang chủ.
+    // Bỏ qua khi: back/forward (bfcache), hoặc bấm link nội bộ trong web (điều hướng navigate
+    // mà referrer cùng origin) -> không nag lúc đang duyệt.
+    var nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {}
+    var type = nav.type || 'navigate'
+    // Cú bấm link nội dung nội bộ: referrer cùng origin VÀ không phải trang gốc "/".
+    // (Gốc / meta-refresh sang /vi/ -> referrer path "/" -> KHÔNG tính là internal, vẫn chào.)
+    var internalClick = false
+    try {
+      var ref = document.referrer ? new URL(document.referrer) : null
+      internalClick = type === 'navigate' && !!ref && ref.origin === location.origin && ref.pathname !== '/'
+    } catch (e) {}
+    // Chào khi: reload (F5), vào từ ngoài, hoặc qua redirect gốc. Bỏ qua: back/forward, bấm link nội bộ.
+    if (type === 'back_forward' || internalClick) { el.remove(); return }
+    var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+    // Shell fade xong ở ~1150ms; gỡ khỏi DOM ngay sau đó (reduced-motion thì gỡ nhanh).
+    setTimeout(function () { el.remove() }, reduce ? 260 : 1180)
+    // bfcache: nếu trang bị đóng băng rồi mở lại, đừng để màn chào kẹt trên đó.
+    window.addEventListener('pageshow', function (e) { if (e.persisted && el) el.remove() })
+  })()
+</script>

@@ -1,0 +1,122 @@
+---
+// "Bắt đầu từ đây" — port từ homepage-start-here-section.tsx. Ba lối vào: blog,
+// sản phẩm, tác giả. Icon lucide inline (BookOpenText / Hammer / UserRound).
+interface Props { locale: 'vi' | 'en' }
+const { locale } = Astro.props
+const isVi = locale === 'vi'
+
+const copy = {
+  eyebrow: isVi ? 'Bắt đầu từ đây' : 'Start here',
+  title: isVi ? 'Ba cách để hiểu GTKBlog nhanh hơn' : 'Three ways to understand GTKBlog faster',
+  subtitle: isVi
+    ? 'Homepage này không cố gom mọi bài viết. Nó giúp bạn nhận ra tôi đang học, xây và chia sẻ điều gì.'
+    : 'This homepage does not try to list everything. It shows what I am learning, building, and sharing.',
+}
+const items = [
+  {
+    icon: 'writing',
+    href: `/${locale}/blog/`,
+    title: isVi ? 'Đọc các ghi chép kỹ thuật' : 'Read the technical notes',
+    description: isVi
+      ? 'Bài viết về AI workflow, Next.js, Payload CMS và những quyết định khi xây sản phẩm thật.'
+      : 'Writing about AI workflows, Next.js, Payload CMS, and the decisions behind real products.',
+    action: isVi ? 'Vào blog' : 'Open blog',
+  },
+  {
+    icon: 'building',
+    href: `/${locale}/products/`,
+    title: isVi ? 'Xem tôi đang xây gì' : 'See what I am building',
+    description: isVi
+      ? 'Tài nguyên số, template và source code sinh ra từ quá trình thử nghiệm, không phải demo rỗng.'
+      : 'Digital resources, templates, and source code shaped by actual experiments, not empty demos.',
+    action: isVi ? 'Xem tài nguyên' : 'View resources',
+  },
+  {
+    icon: 'author',
+    href: `/${locale}/me/`,
+    title: isVi ? 'Hiểu cách tôi làm việc' : 'Understand how I work',
+    description: isVi
+      ? 'Bối cảnh, nguyên tắc và cách tôi biến kinh nghiệm rời rạc thành hệ thống có thể dùng lại.'
+      : 'Context, principles, and how I turn scattered experience into reusable systems.',
+    action: isVi ? 'Về tác giả' : 'About me',
+  },
+]
+---
+
+<section class="start-here">
+  <div class="start-here__grid">
+    <div class="start-here__head" data-reveal>
+      <p class="start-here__eyebrow">{copy.eyebrow}</p>
+      <h2 class="start-here__title">{copy.title}</h2>
+      <p class="start-here__subtitle">{copy.subtitle}</p>
+    </div>
+
+    <div class="start-here__list">
+      {items.map((item, index) => (
+        <a href={item.href} class="start-here__card motion-card" data-reveal style={`--reveal-index:${index + 1}`}>
+          <span class="start-here__icon">
+            {item.icon === 'writing' && (
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>
+            )}
+            {item.icon === 'building' && (
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-8.5 8.5a2.12 2.12 0 1 0 3 3L17 9"/><path d="M16 2 22 8"/><path d="m9 13 2.5 2.5"/><path d="m19 5 2.5 2.5"/></svg>
+            )}
+            {item.icon === 'author' && (
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>
+            )}
+          </span>
+          <div class="start-here__body">
+            <div class="start-here__row">
+              <span class="start-here__num">{String(index + 1).padStart(2, '0')}</span>
+              <h3 class="start-here__card-title">{item.title}</h3>
+            </div>
+            <p class="start-here__desc">{item.description}</p>
+          </div>
+          <span class="start-here__action">{item.action}</span>
+        </a>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .start-here {
+    border-top: 1px solid var(--border);
+    background: color-mix(in oklab, var(--secondary) 10%, transparent);
+    padding: 56px 24px;
+  }
+  .start-here__grid { margin: 0 auto; max-width: 72rem; display: grid; gap: 32px; align-items: start; }
+  .start-here__eyebrow { margin: 0; font-size: 0.875rem; font-weight: 500; color: var(--primary); }
+  .start-here__title {
+    margin: 12px 0 0; max-width: 36rem; font-family: var(--font-heading);
+    font-size: 1.875rem; font-weight: 700; letter-spacing: -0.025em;
+  }
+  .start-here__subtitle { margin: 16px 0 0; max-width: 32rem; font-size: 0.875rem; line-height: 1.7; color: var(--muted-foreground); }
+  .start-here__list { display: grid; gap: 16px; }
+  .start-here__card {
+    display: grid; gap: 16px; align-items: center;
+    border-radius: 12px; padding: 20px; text-decoration: none;
+    border: 1px solid color-mix(in oklab, var(--border) 70%, transparent);
+    background: color-mix(in oklab, var(--card) 70%, transparent);
+    color: inherit;
+  }
+  .start-here__card:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in oklab, var(--primary) 25%, transparent);
+    background: var(--card);
+  }
+  .start-here__icon {
+    display: flex; height: 44px; width: 44px; align-items: center; justify-content: center;
+    border-radius: 8px; background: color-mix(in oklab, var(--primary) 10%, transparent); color: var(--primary);
+  }
+  .start-here__row { display: flex; align-items: center; gap: 12px; }
+  .start-here__num { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted-foreground); }
+  .start-here__card-title { margin: 0; font-family: var(--font-heading); font-size: 1.125rem; font-weight: 600; letter-spacing: -0.02em; }
+  .start-here__desc { margin: 8px 0 0; font-size: 0.875rem; line-height: 1.7; color: var(--muted-foreground); }
+  .start-here__action { font-size: 0.875rem; font-weight: 500; color: var(--primary); transition: transform var(--duration-fast) var(--ease-enter); }
+  .start-here__card:hover .start-here__action { transform: translateX(4px); }
+  @media (min-width: 1024px) {
+    .start-here__grid { grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr); }
+    .start-here__card { grid-template-columns: auto minmax(0, 1fr) auto; }
+  }
+</style>

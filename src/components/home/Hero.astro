@@ -1,0 +1,90 @@
+---
+// Hero trang chủ — port 1-1 từ hero-intelligence-background.tsx + page.tsx.
+// Nền "sổ tay": giấy kẻ ô, trang sổ, các tờ nghiêng, đường chú thích trôi, ghim nhấp
+// nháy, và vệt sáng bám con trỏ (spotlight) qua biến CSS. Script set toạ độ con trỏ.
+interface Props {
+  locale: 'vi' | 'en'
+  title: string
+  titleHighlight: string
+  subtitle: string
+  ctaBlog: string
+  ctaProducts: string
+}
+const { locale, title, titleHighlight, subtitle, ctaBlog, ctaProducts } = Astro.props
+
+const sheets = [
+  'left:8%; top:18%; height:11rem; width:8rem; transform:rotate(-7deg);',
+  'right:10%; top:24%; height:14rem; width:10rem; transform:rotate(8deg);',
+  'bottom:14%; left:18%; height:9rem; width:13rem; transform:rotate(3deg);',
+]
+const rules = [
+  { s: 'left:13%; top:31%; width:10rem;', d: '0s' },
+  { s: 'right:15%; top:44%; width:13rem;', d: '1.6s' },
+  { s: 'bottom:30%; left:25%; width:12rem;', d: '3.1s' },
+  { s: 'bottom:24%; right:22%; width:9rem;', d: '4.4s' },
+]
+const pins = ['left:21%; top:29%;', 'right:27%; top:38%;', 'left:34%; bottom:28%;', 'right:19%; bottom:31%;']
+const topics = ['AI workflow', 'Next.js', 'Payload CMS', locale === 'vi' ? 'sản phẩm số' : 'digital products']
+---
+
+<section class="hero">
+  <div class="hero-interaction-frame" id="hero-frame">
+    <div class="hero-intelligence-background" aria-hidden="true">
+      <div class="hero-bg-gradient"></div>
+      <div class="hero-pointer-spotlight"></div>
+      <div class="hero-notebook-ruled-paper"></div>
+      <div class="hero-notebook-spread"></div>
+      {sheets.map((s) => <span class="hero-notebook-sheet" style={s}></span>)}
+      {rules.map((r) => <span class="hero-annotation-rule" style={`${r.s} animation-delay:${r.d};`}></span>)}
+      {pins.map((p, i) => <span class="hero-annotation-pin" style={`${p} animation-delay:${i * 0.85}s;`}></span>)}
+    </div>
+
+    <div class="hero-content">
+      <h1 class="hero-title">{title} <span class="hero-title__hl">{titleHighlight}</span></h1>
+      <p class="hero-subtitle">{subtitle}</p>
+      <div class="hero-chips">
+        {topics.map((topic) => <span class="hero-chip">{topic}</span>)}
+      </div>
+      <div class="hero-ctas">
+        <a href={`/${locale}/blog/`} class="hero-cta hero-cta--primary motion-surface">{ctaBlog}</a>
+        <a href={`/${locale}/products/`} class="hero-cta hero-cta--secondary motion-surface">{ctaProducts}</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .hero-content { position: relative; z-index: 10; display: flex; flex-direction: column; align-items: center; }
+  .hero-title {
+    margin: 0 0 24px; max-width: 56rem;
+    font-family: var(--font-heading); font-weight: 700; letter-spacing: -0.025em;
+    font-size: 1.875rem; line-height: 1.15;
+  }
+  .hero-title__hl { color: var(--primary); }
+  .hero-subtitle { margin: 0; max-width: 36rem; font-size: 1rem; color: var(--muted-foreground); }
+  .hero-chips { margin-top: 24px; display: flex; max-width: 42rem; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .hero-chip {
+    border-radius: 9999px; padding: 4px 12px; font-size: 0.875rem;
+    border: 1px solid color-mix(in oklab, var(--border) 70%, transparent);
+    background: color-mix(in oklab, var(--card) 55%, transparent);
+    color: var(--secondary-foreground);
+  }
+  .hero-ctas { margin-top: 40px; display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; }
+  .hero-cta {
+    display: inline-flex; height: 44px; align-items: center; justify-content: center;
+    border-radius: var(--radius); padding-inline: 24px; font-weight: 500; text-decoration: none;
+  }
+  .hero-cta--primary {
+    background: var(--primary); color: var(--primary-foreground);
+    box-shadow: 0 12px 30px color-mix(in oklab, var(--primary) 20%, transparent);
+  }
+  .hero-cta--primary:hover { transform: translateY(-2px); opacity: 0.9; }
+  .hero-cta--secondary {
+    border: 1px solid var(--border);
+    background: color-mix(in oklab, var(--secondary) 90%, transparent);
+    color: var(--secondary-foreground); backdrop-filter: blur(4px);
+  }
+  .hero-cta--secondary:hover { transform: translateY(-2px); background: var(--secondary); }
+  @media (min-width: 640px) { .hero-title { font-size: 2.25rem; } }
+  @media (min-width: 768px) { .hero-title { font-size: 3rem; } .hero-subtitle { font-size: 1.125rem; } }
+</style>

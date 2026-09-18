@@ -1,0 +1,76 @@
+---
+import '@astryxdesign/core/reset.css'
+import '@astryxdesign/core/astryx.css'
+import '../styles/tokens.css'
+import '../styles/effects.css'
+import Navbar from '../components/Navbar.astro'
+import Footer from '../components/Footer.astro'
+
+interface Props {
+  title: string
+  description?: string
+  lang?: string
+}
+const { title, description = 'GTK Blog', lang = 'vi' } = Astro.props
+---
+
+<!doctype html>
+<html lang={lang} data-astryx-theme="gtk">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script is:inline>
+      // Áp theme trước khi vẽ để không nháy sáng->tối.
+      (function () {
+        try {
+          var t = localStorage.getItem('gtk-theme')
+          if (t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark')
+          }
+        } catch (e) {}
+        // Chỉ cho phép ẩn [data-reveal] khi JS chạy được và không phải reduced-motion.
+        // Gắn trước khi vẽ nên không nháy; thiếu class -> nội dung luôn hiện.
+        try {
+          if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            document.documentElement.classList.add('js-reveal')
+          }
+        } catch (e) {}
+      })()
+    </script>
+  </head>
+  <body>
+    <!-- Overlay ở cấp body: KHÔNG nằm trong <main class="page-enter"> để tránh bị
+         transform/opacity của main chèn ép định vị fixed và làm mờ (loader từng chỉ
+         hiện nền, mất chữ vì lý do này). Trang chủ đẩy EntryLoader vào slot này. -->
+    <slot name="overlay" />
+    <Navbar />
+    <main class="page-enter">
+      <slot />
+    </main>
+    <Footer />
+
+    <script is:inline>
+      // Failsafe: nếu bundle GSAP không tải được sau 2.5s, gỡ .js-reveal để CSS thôi
+      // ẩn [data-reveal] -> nội dung luôn hiện, không bao giờ mất chữ vì lỗi JS.
+      setTimeout(function () {
+        if (!window.__gsapReady) document.documentElement.classList.remove('js-reveal')
+      }, 2500)
+    </script>
+    <script>
+      // Lớp chuyển động GSAP (bundle + defer). Astro tự gom, chỉ nạp 1 lần, cache toàn site.
+      import '../scripts/motion.ts'
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  main { min-height: calc(100vh - 4rem); }
+</style>
