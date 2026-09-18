@@ -8,16 +8,18 @@ const path = Astro.url.pathname
 const segments = path.split('/').filter(Boolean)
 const locale = segments[0] === 'en' ? 'en' : 'vi'
 const isVi = locale === 'vi'
-const other = isVi ? 'en' : 'vi'
+// Tạm ẩn theo yêu cầu sir — mở lại khi triển khai đa ngôn ngữ.
+// const other = isVi ? 'en' : 'vi'
 
-const switchSeg = [...segments]
-if (switchSeg.length > 0 && ['vi', 'en'].includes(switchSeg[0])) switchSeg[0] = other
-else switchSeg.unshift(other)
-const switchHref = '/' + switchSeg.join('/')
+// const switchSeg = [...segments]
+// if (switchSeg.length > 0 && ['vi', 'en'].includes(switchSeg[0])) switchSeg[0] = other
+// else switchSeg.unshift(other)
+// const switchHref = '/' + switchSeg.join('/')
 
 const navLinks = [
   { href: '/blog', label: isVi ? 'Blog' : 'Blog' },
-  { href: '/products', label: isVi ? 'Sản phẩm' : 'Products' },
+  // Tạm ẩn theo yêu cầu sir — mở lại khi triển khai products.
+  // { href: '/products', label: isVi ? 'Sản phẩm' : 'Products' },
   { href: '/about', label: isVi ? 'Về blog' : 'About' },
   { href: '/me', label: isVi ? 'Tác giả' : 'Me' },
 ]
@@ -34,9 +36,11 @@ const navLinks = [
     </nav>
 
     <div class="site-header__actions">
-      <a href={switchHref} class="lang-switch" aria-label="Switch language">{isVi ? 'EN' : 'VI'}</a>
+      {/* Tạm ẩn theo yêu cầu sir — mở lại khi triển khai đa ngôn ngữ.
+      <a href={switchHref} class="lang-switch" aria-label="Switch language">{isVi ? 'EN' : 'VI'}</a> */}
       <ThemeToggle />
-      <a href={`/${locale}/login/`} class="btn-primary">{isVi ? 'Đăng nhập' : 'Login'}</a>
+      {/* Tạm ẩn theo yêu cầu sir — mở lại khi có backend / tài khoản.
+      <a href={`/${locale}/login/`} class="btn-primary">{isVi ? 'Đăng nhập' : 'Login'}</a> */}
     </div>
   </div>
 </header>

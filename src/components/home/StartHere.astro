@@ -7,7 +7,7 @@ const isVi = locale === 'vi'
 
 const copy = {
   eyebrow: isVi ? 'Bắt đầu từ đây' : 'Start here',
-  title: isVi ? 'Ba cách để hiểu GTKBlog nhanh hơn' : 'Three ways to understand GTKBlog faster',
+  title: isVi ? 'Hai cách để hiểu GTKBlog nhanh hơn' : 'Two ways to understand GTKBlog faster',
   subtitle: isVi
     ? 'Homepage này không cố gom mọi bài viết. Nó giúp bạn nhận ra tôi đang học, xây và chia sẻ điều gì.'
     : 'This homepage does not try to list everything. It shows what I am learning, building, and sharing.',
@@ -22,15 +22,16 @@ const items = [
       : 'Writing about AI workflows, Next.js, Payload CMS, and the decisions behind real products.',
     action: isVi ? 'Vào blog' : 'Open blog',
   },
-  {
-    icon: 'building',
-    href: `/${locale}/products/`,
-    title: isVi ? 'Xem tôi đang xây gì' : 'See what I am building',
-    description: isVi
-      ? 'Tài nguyên số, template và source code sinh ra từ quá trình thử nghiệm, không phải demo rỗng.'
-      : 'Digital resources, templates, and source code shaped by actual experiments, not empty demos.',
-    action: isVi ? 'Xem tài nguyên' : 'View resources',
-  },
+  // Tạm ẩn theo yêu cầu sir — mở lại khi triển khai products.
+  // {
+  //   icon: 'building',
+  //   href: `/${locale}/products/`,
+  //   title: isVi ? 'Xem tôi đang xây gì' : 'See what I am building',
+  //   description: isVi
+  //     ? 'Tài nguyên số, template và source code sinh ra từ quá trình thử nghiệm, không phải demo rỗng.'
+  //     : 'Digital resources, templates, and source code shaped by actual experiments, not empty demos.',
+  //   action: isVi ? 'Xem tài nguyên' : 'View resources',
+  // },
   {
     icon: 'author',
     href: `/${locale}/me/`,

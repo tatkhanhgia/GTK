@@ -8,7 +8,7 @@ interface Props {
   titleHighlight: string
   subtitle: string
   ctaBlog: string
-  ctaProducts: string
+  ctaProducts?: string // tạm ẩn theo yêu cầu sir — truyền lại khi triển khai products
 }
 const { locale, title, titleHighlight, subtitle, ctaBlog, ctaProducts } = Astro.props
 
@@ -47,7 +47,9 @@ const topics = ['AI workflow', 'Next.js', 'Payload CMS', locale === 'vi' ? 'sả
       </div>
       <div class="hero-ctas">
         <a href={`/${locale}/blog/`} class="hero-cta hero-cta--primary motion-surface">{ctaBlog}</a>
-        <a href={`/${locale}/products/`} class="hero-cta hero-cta--secondary motion-surface">{ctaProducts}</a>
+        {ctaProducts && (
+          <a href={`/${locale}/products/`} class="hero-cta hero-cta--secondary motion-surface">{ctaProducts}</a>
+        )}
       </div>
     </div>
   </div>

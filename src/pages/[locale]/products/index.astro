@@ -1,17 +1,13 @@
 ---
-import Base from '@/layouts/Base.astro'
-import ComingSoon from '@/components/ComingSoon.astro'
+// Tạm ẩn theo yêu cầu sir — products sẽ triển khai sau. Trang này redirect về
+// trang chủ để ẩn hẳn khỏi visitor; khi mở lại, khôi phục phần render
+// ComingSoon từ git history (git log -- src/pages/[locale]/products/index.astro).
 import type { Locale } from '@/lib/snapshot'
 
 export function getStaticPaths() {
   return [{ params: { locale: 'vi' } }]
 }
 const locale = Astro.params.locale as Locale
-const isVi = locale === 'vi'
-const copy = isVi
-  ? { eyebrow: 'Sản phẩm', title: 'Tài nguyên đang được chuẩn bị', description: 'Cửa hàng số (template, source code, tài nguyên) sẽ mở khi phần thanh toán được kết nối. Tạm thời bạn có thể đọc các ghi chép kỹ thuật ở blog.', backLabel: '← Về trang chủ' }
-  : { eyebrow: 'Products', title: 'Resources are on the way', description: 'The digital store (templates, source code, resources) opens once payments are wired up. For now, read the technical notes on the blog.', backLabel: '← Back home' }
+
+return Astro.redirect(`/${locale}/`)
 ---
-<Base title={`${copy.eyebrow} — GTK Blog`} description={copy.description} lang={locale}>
-  <ComingSoon eyebrow={copy.eyebrow} title={copy.title} description={copy.description} backHref={`/${locale}/`} backLabel={copy.backLabel} />
-</Base>

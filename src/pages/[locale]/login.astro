@@ -1,17 +1,13 @@
 ---
-import Base from '@/layouts/Base.astro'
-import ComingSoon from '@/components/ComingSoon.astro'
+// Tạm ẩn theo yêu cầu sir — đăng nhập sẽ triển khai sau (cần backend/tài khoản).
+// Trang này redirect về trang chủ để ẩn hẳn; khi mở lại, khôi phục phần render
+// ComingSoon từ git history (git log -- src/pages/[locale]/login.astro).
 import type { Locale } from '@/lib/snapshot'
 
 export function getStaticPaths() {
   return [{ params: { locale: 'vi' } }]
 }
 const locale = Astro.params.locale as Locale
-const isVi = locale === 'vi'
-const copy = isVi
-  ? { eyebrow: 'Tài khoản', title: 'Đăng nhập sẽ mở sau', description: 'Bản public hiện là trang tĩnh, chưa có tài khoản. Tính năng đăng nhập sẽ xuất hiện khi phần backend được kết nối.', backLabel: '← Về trang chủ' }
-  : { eyebrow: 'Account', title: 'Login is coming later', description: 'The public site is static for now, with no accounts yet. Login arrives once the backend is connected.', backLabel: '← Back home' }
+
+return Astro.redirect(`/${locale}/`)
 ---
-<Base title={`${copy.eyebrow} — GTK Blog`} description={copy.description} lang={locale}>
-  <ComingSoon eyebrow={copy.eyebrow} title={copy.title} description={copy.description} backHref={`/${locale}/`} backLabel={copy.backLabel} />
-</Base>
