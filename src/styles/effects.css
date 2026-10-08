@@ -118,13 +118,6 @@ html.js-reveal .hero-subtitle,
 html.js-reveal .hero-chip,
 html.js-reveal .hero-cta { opacity: 0; }
 
-/* ---------- Page transition (page-motion-shell) ---------- */
-@keyframes page-enter {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-.page-enter { animation: page-enter 0.36s var(--ease-enter) both; }
-
 /* ---------- Topic marquee ---------- */
 .motion-marquee {
   overflow: hidden;
@@ -261,14 +254,18 @@ html.dark .hero-notebook-ruled-paper { opacity: 0.24; }
   .hero-interaction-frame[data-hero-active='true'] .hero-annotation-pin { opacity: 0.86; }
 }
 
-/* ---------- Homepage first-entry brand loader ---------- */
+/* ---------- Homepage first-entry brand loader ----------
+   Tổng thời gian hiển thị <= 600ms gồm cả fade (shell 560ms, EntryLoader.astro gỡ DOM ở 580ms).
+   Mặc định ẨN: chỉ script inline (sau khi qua luật "1 lần/phiên") mới bật [data-active],
+   nên lượt bỏ qua không bao giờ nháy overlay; không JS thì không hiện. */
 .homepage-entry-loader {
   position: fixed; inset: 0; z-index: 90;
-  display: flex; align-items: center; justify-content: center; overflow: hidden;
+  display: none; align-items: center; justify-content: center; overflow: hidden;
   background: var(--background); color: var(--foreground);
   isolation: isolate;
-  animation: homepage-entry-shell 1150ms var(--ease-enter) forwards;
+  animation: homepage-entry-shell 560ms var(--ease-enter) forwards;
 }
+.homepage-entry-loader[data-active] { display: flex; }
 .homepage-entry-loader__field {
   position: absolute; inset: -12%;
   background:
@@ -277,7 +274,7 @@ html.dark .hero-notebook-ruled-paper { opacity: 0.24; }
     linear-gradient(115deg, color-mix(in oklab, var(--muted) 58%, transparent), transparent 42%),
     var(--background);
   transform: scale(1.04);
-  animation: homepage-entry-field 1150ms var(--ease-enter) forwards;
+  animation: homepage-entry-field 560ms var(--ease-enter) forwards;
 }
 .homepage-entry-loader__field::before, .homepage-entry-loader__field::after {
   position: absolute; right: 12%; left: 12%; height: 1px; content: '';
@@ -286,8 +283,8 @@ html.dark .hero-notebook-ruled-paper { opacity: 0.24; }
     color-mix(in oklab, var(--primary) 42%, transparent), transparent);
   opacity: 0.48; transform-origin: center;
 }
-.homepage-entry-loader__field::before { top: 38%; animation: homepage-entry-line-a 1380ms var(--ease-enter) forwards; }
-.homepage-entry-loader__field::after { top: 62%; animation: homepage-entry-line-b 1380ms var(--ease-enter) forwards; }
+.homepage-entry-loader__field::before { top: 38%; animation: homepage-entry-line-a 540ms var(--ease-enter) forwards; }
+.homepage-entry-loader__field::after { top: 62%; animation: homepage-entry-line-b 540ms var(--ease-enter) forwards; }
 .homepage-entry-loader__grain {
   position: absolute; inset: 0;
   background-image:
@@ -313,7 +310,7 @@ html.dark .hero-notebook-ruled-paper { opacity: 0.24; }
   box-shadow:
     inset 0 0 0 10px color-mix(in oklab, var(--card) 36%, transparent),
     0 24px 70px color-mix(in oklab, var(--primary) 18%, transparent);
-  animation: homepage-entry-ring 1400ms var(--ease-enter) forwards;
+  animation: homepage-entry-ring 560ms var(--ease-enter) forwards;
 }
 .homepage-entry-loader__mark-ring::before {
   position: absolute; inset: 12px;
@@ -324,7 +321,7 @@ html.dark .hero-notebook-ruled-paper { opacity: 0.24; }
   position: relative; color: var(--foreground);
   font-family: var(--font-heading); font-size: clamp(1.35rem, 5vw, 2.35rem);
   font-weight: 700; line-height: 1; letter-spacing: 0;
-  animation: homepage-entry-core 1180ms var(--ease-enter) forwards;
+  animation: homepage-entry-core 480ms var(--ease-enter) forwards;
 }
 .homepage-entry-loader__wordmark {
   font-family: var(--font-heading); font-size: clamp(2.4rem, 12vw, 6.25rem);
@@ -346,8 +343,8 @@ html.dark .hero-notebook-ruled-paper { opacity: 0.24; }
   padding: 0.35rem 0.72rem; font-family: var(--font-mono);
   font-size: 0.72rem; font-weight: 500; line-height: 1;
   opacity: 0; transform: translate3d(0, 10px, 0);
-  animation: homepage-entry-topic 760ms var(--ease-enter) forwards;
-  animation-delay: calc(280ms + var(--topic-index, 0) * 80ms);
+  animation: homepage-entry-topic 320ms var(--ease-enter) forwards;
+  animation-delay: calc(100ms + var(--topic-index, 0) * 40ms);
 }
 @keyframes homepage-entry-shell {
   0%, 68% { opacity: 1; }

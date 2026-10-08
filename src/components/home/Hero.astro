@@ -62,14 +62,13 @@ const topics = ['AI workflow', 'Next.js', 'Payload CMS', locale === 'vi' ? 'sả
     font-family: var(--font-heading); font-weight: 700; letter-spacing: -0.025em;
     font-size: 1.875rem; line-height: 1.15;
   }
-  .hero-title__hl { color: var(--primary); }
+  .hero-title__hl { color: var(--primary-text); }
   .hero-subtitle { margin: 0; max-width: 36rem; font-size: 1rem; color: var(--muted-foreground); }
-  .hero-chips { margin-top: 24px; display: flex; max-width: 42rem; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  /* Nhãn chủ đề, không phải nút: không viền/nền/pill, chỉ chữ mờ nhỏ cách đều. */
+  .hero-chips { margin-top: 24px; display: flex; max-width: 42rem; flex-wrap: wrap; justify-content: center; gap: 4px 20px; }
   .hero-chip {
-    border-radius: 9999px; padding: 4px 12px; font-size: 0.875rem;
-    border: 1px solid color-mix(in oklab, var(--border) 70%, transparent);
-    background: color-mix(in oklab, var(--card) 55%, transparent);
-    color: var(--secondary-foreground);
+    font-family: var(--font-mono); font-size: 0.8125rem; letter-spacing: 0.01em;
+    color: var(--muted-foreground);
   }
   .hero-ctas { margin-top: 40px; display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; }
   .hero-cta {

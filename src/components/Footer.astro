@@ -1,5 +1,5 @@
 ---
-// Footer tối 4 cột — port 1-1 từ footer.tsx (blog).
+// Footer tối 2 cột (thương hiệu + Khám phá) — port từ footer.tsx (blog); bỏ cột Pháp lý/Kết nối vì chưa có đích thật.
 const path = Astro.url.pathname
 const segments = path.split('/').filter(Boolean)
 const locale = segments[0] === 'en' ? 'en' : 'vi'
@@ -12,16 +12,6 @@ const explore = [
   // { href: '/products', label: isVi ? 'Sản phẩm' : 'Products' },
   { href: '/about', label: isVi ? 'Về blog' : 'About' },
   { href: '/me', label: isVi ? 'Tác giả' : 'Me' },
-]
-const legal = [
-  { href: '/privacy', label: isVi ? 'Chính sách bảo mật' : 'Privacy Policy' },
-  { href: '/terms', label: isVi ? 'Điều khoản' : 'Terms' },
-]
-const social = [
-  { href: 'https://github.com', label: 'GitHub' },
-  { href: 'https://twitter.com', label: 'Twitter' },
-  { href: 'https://linkedin.com', label: 'LinkedIn' },
-  { href: `/${locale}/blog/feed.xml`, label: 'RSS' },
 ]
 ---
 
@@ -43,27 +33,6 @@ const social = [
           {explore.map((l) => <li><a href={`/${locale}${l.href}/`}>{l.label}</a></li>)}
         </ul>
       </div>
-
-      <div>
-        <h4 class="site-footer__heading">{isVi ? 'Pháp lý' : 'Legal'}</h4>
-        <ul class="site-footer__list">
-          {legal.map((l) => <li><a href={`/${locale}${l.href}/`}>{l.label}</a></li>)}
-        </ul>
-      </div>
-
-      <div>
-        <h4 class="site-footer__heading">{isVi ? 'Kết nối' : 'Connect'}</h4>
-        <div class="site-footer__social">
-          {social.map((l) => (
-            <a
-              href={l.href}
-              target={l.href.startsWith('http') ? '_blank' : undefined}
-              rel={l.href.startsWith('http') ? 'noopener noreferrer' : undefined}
-              aria-label={l.label}
-            >{l.label.slice(0, 2)}</a>
-          ))}
-        </div>
-      </div>
     </div>
 
     <div class="site-footer__bottom">
@@ -82,7 +51,7 @@ const social = [
   }
   @media (min-width: 768px) {
     .site-footer__inner { padding: 64px 24px; }
-    .site-footer__grid { grid-template-columns: repeat(4, 1fr); gap: 32px; }
+    .site-footer__grid { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 32px; }
   }
   .site-footer__logo {
     font-family: var(--font-heading); font-size: 1.5rem; font-weight: 700;
@@ -94,15 +63,6 @@ const social = [
   .site-footer__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
   .site-footer__list a { font-size: 0.875rem; color: #B8AEA5; text-decoration: none; transition: color var(--duration-fast) var(--ease-enter); }
   .site-footer__list a:hover { color: #FAF8F5; }
-  .site-footer__social { display: flex; gap: 12px; }
-  .site-footer__social a {
-    display: inline-flex; align-items: center; justify-content: center;
-    height: 44px; width: 44px; border-radius: 8px;
-    border: 1px solid rgba(255,255,255,0.1); color: #B8AEA5;
-    font-size: 0.7rem; font-weight: 600; text-decoration: none;
-    transition: all var(--duration-fast) var(--ease-enter);
-  }
-  .site-footer__social a:hover { border-color: color-mix(in oklab, var(--primary) 50%, transparent); background: var(--primary); color: var(--primary-foreground); }
   .site-footer__bottom {
     margin-top: 48px; padding-top: 32px; border-top: 1px solid rgba(255,255,255,0.1);
     display: flex; flex-direction: column; gap: 16px; font-size: 0.875rem; color: #B8AEA5;

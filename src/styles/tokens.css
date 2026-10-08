@@ -33,13 +33,15 @@
   --card: #FFFFFF;
   --card-foreground: #2C2825;
   --primary: #D97757;
-  --primary-foreground: #FFFFFF;
+  --primary-foreground: #141413;
+  /* Cam dùng làm CHỮ trên nền kem (AA 4.5:1). Fill/viền/ring vẫn dùng --primary. */
+  --primary-text: #B0502F;
   --secondary: #FAF9F5;
   --secondary-foreground: #5C554D;
   --accent: #C86C4D;
   --accent-foreground: #FFFFFF;
   --muted: #F0EBE4;
-  --muted-foreground: #8A817A;
+  --muted-foreground: #6B635C;
   --border: #DDD4C8;
   --input: #DDD4C8;
   --ring: #D97757;
@@ -57,6 +59,7 @@
   --card: #1A1A18;
   --card-foreground: #E0D8CF;
   --primary: #E09070;
+  --primary-text: #E09070;
   --primary-foreground: #141413;
   --secondary: #242422;
   --secondary-foreground: #D2C8BB;
@@ -94,7 +97,7 @@ html[data-astryx-theme="gtk"] {
   --color-text-primary: var(--foreground);
   --color-text-secondary: var(--secondary-foreground);
   --color-text-disabled: var(--muted-foreground);
-  --color-text-accent: var(--primary);
+  --color-text-accent: var(--primary-text);
 
   --color-border: var(--border);
   --color-border-emphasized: color-mix(in oklab, var(--border) 70%, var(--foreground));

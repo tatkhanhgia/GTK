@@ -66,14 +66,14 @@ const meta = [post.author?.name, date, reading].filter(Boolean).join(' · ')
     display: inline-flex; align-items: center; border-radius: 9999px;
     padding: 3px 12px; font-size: 0.72rem; font-weight: 500;
     background: color-mix(in oklab, var(--primary) 12%, transparent);
-    color: var(--primary); border: 1px solid color-mix(in oklab, var(--primary) 22%, transparent);
+    color: var(--primary-text); border: 1px solid color-mix(in oklab, var(--primary) 22%, transparent);
   }
   .article__back {
     display: inline-block; margin-bottom: 32px; font-size: 0.875rem;
     color: var(--muted-foreground); text-decoration: none;
     transition: color var(--duration-fast) var(--ease-enter);
   }
-  .article__back:hover { color: var(--primary); }
+  .article__back:hover { color: var(--primary-text); }
   .article__head { display: flex; flex-direction: column; gap: 16px; }
   .article__title {
     font-family: var(--font-heading); font-size: 2.5rem; font-weight: 700;
@@ -107,7 +107,7 @@ const meta = [post.author?.name, date, reading].filter(Boolean).join(' · ')
   .article-prose :global(:is(ul, ol)) { padding-left: 1.4em; }
   .article-prose :global(li) { margin: 0.35em 0; }
   .article-prose :global(a) {
-    color: var(--primary);
+    color: var(--primary-text);
     text-underline-offset: 0.2em;
     text-decoration-thickness: 1px;
   }

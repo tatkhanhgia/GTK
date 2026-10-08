@@ -1,7 +1,7 @@
 ---
 // Loader mở trang chủ — port từ homepage-entry-loader.tsx.
-// Overlay toàn màn hình ~1.76s khi vào trang chủ, rồi tự ẩn. CSS lo animation;
-// script chỉ gỡ overlay khỏi DOM sau khi chạy xong (và bỏ qua nếu reduced-motion).
+// Overlay toàn màn hình <= 600ms (cả fade), tối đa 1 lần mỗi phiên trình duyệt. CSS mặc định
+// ẨN overlay; script chỉ bật [data-active] khi lượt này đáng chào, rồi gỡ khỏi DOM.
 interface Props { locale: 'vi' | 'en' }
 const { locale } = Astro.props
 const isVi = locale === 'vi'
@@ -9,7 +9,7 @@ const sublabel = isVi
   ? 'Ghi chú kỹ thuật, AI workflow, sản phẩm số'
   : 'Technical notes, AI workflows, digital products'
 const label = isVi ? 'Đang mở GTKBlog' : 'Opening GTKBlog'
-const topics = ['AI', 'Next.js', 'Payload', 'Products']
+const topics = ['AI', 'Next.js', 'Payload']
 ---
 
 <div class="homepage-entry-loader" id="entry-loader" role="status" aria-live="polite" aria-label={label}>
@@ -37,9 +37,10 @@ const topics = ['AI', 'Next.js', 'Payload', 'Products']
   (function () {
     var el = document.getElementById('entry-loader')
     if (!el) return
-    // Chào khi VÀO TỪ NGOÀI: mở trực tiếp / từ Google / reload trang chủ.
-    // Bỏ qua khi: back/forward (bfcache), hoặc bấm link nội bộ trong web (điều hướng navigate
-    // mà referrer cùng origin) -> không nag lúc đang duyệt.
+    // Chào tối đa 1 lần mỗi phiên trình duyệt, khi VÀO TỪ NGOÀI: mở trực tiếp / từ Google / qua
+    // redirect gốc. Bỏ qua khi: đã chào trong phiên (sessionStorage, kể cả reload), back/forward
+    // (bfcache), hoặc bấm link nội bộ trong web (điều hướng navigate mà referrer cùng origin)
+    // -> không nag lúc đang duyệt.
     var nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {}
     var type = nav.type || 'navigate'
     // Cú bấm link nội dung nội bộ: referrer cùng origin VÀ không phải trang gốc "/".
@@ -49,11 +50,18 @@ const topics = ['AI', 'Next.js', 'Payload', 'Products']
       var ref = document.referrer ? new URL(document.referrer) : null
       internalClick = type === 'navigate' && !!ref && ref.origin === location.origin && ref.pathname !== '/'
     } catch (e) {}
-    // Chào khi: reload (F5), vào từ ngoài, hoặc qua redirect gốc. Bỏ qua: back/forward, bấm link nội bộ.
+    // Lọc theo loại điều hướng trước; luật "1 lần/phiên" ở khối try bên dưới.
     if (type === 'back_forward' || internalClick) { el.remove(); return }
+    // Tối đa 1 lần mỗi phiên. Storage có thể ném lỗi (chặn cookie/private mode) -> không chứng minh
+    // được "lần đầu" nên bỏ qua loader thay vì nag mỗi lần tải.
+    try {
+      if (sessionStorage.getItem('gtk-entry-seen')) { el.remove(); return }
+      sessionStorage.setItem('gtk-entry-seen', '1')
+    } catch (e) { el.remove(); return }
+    el.setAttribute('data-active', '')
     var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
-    // Shell fade xong ở ~1150ms; gỡ khỏi DOM ngay sau đó (reduced-motion thì gỡ nhanh).
-    setTimeout(function () { el.remove() }, reduce ? 260 : 1180)
+    // Shell fade xong ở 560ms; gỡ khỏi DOM ngay sau đó (reduced-motion thì gỡ nhanh).
+    setTimeout(function () { el.remove() }, reduce ? 260 : 580)
     // bfcache: nếu trang bị đóng băng rồi mở lại, đừng để màn chào kẹt trên đó.
     window.addEventListener('pageshow', function (e) { if (e.persisted && el) el.remove() })
   })()

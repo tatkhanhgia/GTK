@@ -47,12 +47,11 @@ const { title, description = 'GTK Blog', lang = 'vi' } = Astro.props
     </script>
   </head>
   <body>
-    <!-- Overlay ở cấp body: KHÔNG nằm trong <main class="page-enter"> để tránh bị
-         transform/opacity của main chèn ép định vị fixed và làm mờ (loader từng chỉ
-         hiện nền, mất chữ vì lý do này). Trang chủ đẩy EntryLoader vào slot này. -->
+    <!-- Overlay ở cấp body, ngoài <main>: tổ tiên có transform/filter sẽ thành containing
+         block của phần tử fixed và cắt overlay. Trang chủ đẩy EntryLoader vào slot này. -->
     <slot name="overlay" />
     <Navbar />
-    <main class="page-enter">
+    <main>
       <slot />
     </main>
     <Footer />

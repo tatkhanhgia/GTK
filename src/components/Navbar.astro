@@ -1,6 +1,7 @@
 ---
 // Header dính trên cùng — port 1-1 từ navbar.tsx (blog): logo trái, nav giữa,
 // đổi ngôn ngữ + đổi theme + nút đăng nhập bên phải. Bóng đổ khi cuộn.
+// <768px: nav giữa ẩn, thay bằng nút menu mở overlay toàn màn hình (#mobile-menu).
 import Logo from './Logo.astro'
 import ThemeToggle from './ThemeToggle.astro'
 
@@ -23,6 +24,8 @@ const navLinks = [
   { href: '/about', label: isVi ? 'Về blog' : 'About' },
   { href: '/me', label: isVi ? 'Tác giả' : 'Me' },
 ]
+// Nhãn cố định; trạng thái mở/đóng do aria-expanded truyền đạt.
+const menuLabel = isVi ? 'Menu chính' : 'Main menu'
 ---
 
 <header class="site-header motion-surface" id="site-header">
@@ -41,9 +44,29 @@ const navLinks = [
       <ThemeToggle />
       {/* Tạm ẩn theo yêu cầu sir — mở lại khi có backend / tài khoản.
       <a href={`/${locale}/login/`} class="btn-primary">{isVi ? 'Đăng nhập' : 'Login'}</a> */}
+      <button
+        type="button" class="menu-toggle" id="menu-toggle"
+        aria-expanded="false" aria-controls="mobile-menu" aria-label={menuLabel}
+      >
+        <svg class="menu-toggle__open" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
+        <svg class="menu-toggle__close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
     </div>
   </div>
 </header>
+
+{/* Overlay nằm NGOÀI <header>: header có backdrop-filter nên là containing block của phần tử
+    fixed con -> overlay đặt trong header sẽ bị cắt còn 64px. z-index dưới header để nút menu,
+    logo và ThemeToggle vẫn hiện phía trên. */}
+<nav class="mobile-menu" id="mobile-menu" aria-label="Main navigation (mobile)">
+  {navLinks.map((link) => (
+    <a href={`/${locale}${link.href}/`} class="mobile-menu__link">{link.label}</a>
+  ))}
+</nav>
 
 <script is:inline>
   (function () {
@@ -58,6 +81,86 @@ const navLinks = [
     }
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
+  })()
+</script>
+
+<script is:inline>
+  // Menu mobile. Site là MPA (view transition CSS, không ClientRouter): mỗi lần điều hướng là
+  // một lần tải mới nên script khởi tạo lại theo từng trang. Phần còn lại là chống để menu mở /
+  // body bị khoá cuộn khi trang vào bfcache hoặc bị chụp snapshot chuyển cảnh.
+  (function () {
+    var btn = document.getElementById('menu-toggle')
+    var menu = document.getElementById('mobile-menu')
+    if (!btn || !menu) return
+    var root = document.documentElement
+    var desktop = matchMedia('(min-width: 768px)')
+    var isOpen = false
+
+    function setOpen(open, opts) {
+      opts = opts || {}
+      if (open === isOpen) return
+      isOpen = open
+      // [data-instant] tắt transition để đóng ngay (trước snapshot chuyển cảnh); mở lại thì bỏ.
+      menu.toggleAttribute('data-instant', !open && !!opts.instant)
+      menu.toggleAttribute('data-open', open)
+      root.classList.toggle('menu-open', open) // khoá cuộn body
+      btn.setAttribute('aria-expanded', String(open))
+      // Nội dung phía sau không được focus/đọc khi menu mở.
+      document.querySelectorAll('main, footer').forEach(function (el) { el.toggleAttribute('inert', open) })
+      if (open) {
+        var first = menu.querySelector('a[href]')
+        if (first) first.focus()
+      } else if (opts.restoreFocus) {
+        btn.focus()
+      }
+    }
+
+    // Vòng focus: logo, theme toggle, nút menu rồi tới các link trong menu.
+    function focusables() {
+      var all = document.querySelectorAll('#site-header a[href], #site-header button, #mobile-menu a[href]')
+      return Array.prototype.filter.call(all, function (el) { return el.getClientRects().length > 0 })
+    }
+
+    btn.addEventListener('click', function () { setOpen(!isOpen, { restoreFocus: true }) })
+    menu.addEventListener('click', function (e) {
+      // Ctrl/Cmd/Shift/chuột giữa mở tab mới: trang hiện tại ở lại, giữ menu mở.
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return
+      if (e.target.closest && e.target.closest('a[href]')) setOpen(false, { instant: true })
+    })
+    document.addEventListener('keydown', function (e) {
+      if (!isOpen) return
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        setOpen(false, { restoreFocus: true })
+        return
+      }
+      if (e.key !== 'Tab') return
+      var list = focusables()
+      if (!list.length) return
+      var first = list[0]
+      var last = list[list.length - 1]
+      var active = document.activeElement
+      if (e.shiftKey && (active === first || list.indexOf(active) === -1)) {
+        e.preventDefault(); last.focus()
+      } else if (!e.shiftKey && (active === last || list.indexOf(active) === -1)) {
+        e.preventDefault(); first.focus()
+      }
+    })
+
+    function closeNow() { setOpen(false, { instant: true }) }
+    desktop.addEventListener('change', function (e) {
+      if (!e.matches) return
+      // Overlay sắp display:none: nếu focus đang nằm trong menu, chuyển sang link nav desktop.
+      var focusWasInMenu = menu.contains(document.activeElement)
+      closeNow()
+      if (focusWasInMenu) {
+        var target = document.querySelector('.site-nav__link') || document.querySelector('#site-header a[href]')
+        if (target) target.focus()
+      }
+    })
+    window.addEventListener('pagehide', closeNow)
+    window.addEventListener('pageswap', closeNow) // trước snapshot view transition (nơi hỗ trợ)
+    window.addEventListener('pageshow', function (e) { if (e.persisted) closeNow() })
   })()
 </script>
 
@@ -108,5 +211,50 @@ const navLinks = [
     transition: background-color var(--duration-fast) var(--ease-enter);
   }
   :global(.theme-toggle):hover { background: var(--secondary); }
-  @media (min-width: 768px) { .site-nav { display: flex; } }
+  .menu-toggle {
+    display: inline-flex; align-items: center; justify-content: center;
+    height: 40px; width: 40px; border-radius: 8px;
+    border: none; background: transparent; color: var(--foreground); cursor: pointer;
+    transition: background-color var(--duration-fast) var(--ease-enter);
+  }
+  .menu-toggle:hover { background: var(--secondary); }
+  .menu-toggle:focus-visible, .mobile-menu__link:focus-visible {
+    outline: 2px solid var(--ring); outline-offset: 2px;
+  }
+  .menu-toggle__close { display: none; }
+  .menu-toggle[aria-expanded='true'] .menu-toggle__open { display: none; }
+  .menu-toggle[aria-expanded='true'] .menu-toggle__close { display: block; }
+
+  .mobile-menu {
+    position: fixed; inset: 0; z-index: 49; /* dưới .site-header (50) */
+    display: flex; flex-direction: column; justify-content: safe center; gap: 8px;
+    padding: 88px 24px 32px; overflow-y: auto; overscroll-behavior: contain;
+    background: var(--background);
+    visibility: hidden; opacity: 0; transform: translateY(-8px);
+    transition: opacity var(--duration-surface) var(--ease-enter),
+      transform var(--duration-surface) var(--ease-enter),
+      visibility 0s linear var(--duration-surface);
+  }
+  .mobile-menu[data-open] {
+    visibility: visible; opacity: 1; transform: none;
+    transition: opacity var(--duration-surface) var(--ease-enter),
+      transform var(--duration-surface) var(--ease-enter),
+      visibility 0s linear 0s;
+  }
+  .mobile-menu[data-instant] { transition: none; }
+  .mobile-menu__link {
+    display: block; padding: 14px 0; border-bottom: 1px solid var(--border);
+    font-family: var(--font-heading); font-size: 2rem; font-weight: 600; letter-spacing: -0.025em;
+    color: var(--foreground); text-decoration: none;
+    transition: color var(--duration-fast) var(--ease-enter);
+  }
+  .mobile-menu__link:hover { color: var(--primary-text); }
+  :global(html.menu-open) { overflow: hidden; }
+  @media (prefers-reduced-motion: reduce) {
+    .mobile-menu, .mobile-menu[data-open] { transition: none; transform: none; }
+  }
+  @media (min-width: 768px) {
+    .site-nav { display: flex; }
+    .menu-toggle, .mobile-menu { display: none; }
+  }
 </style>

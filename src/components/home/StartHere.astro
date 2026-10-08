@@ -87,7 +87,7 @@ const items = [
     padding: 56px 24px;
   }
   .start-here__grid { margin: 0 auto; max-width: 72rem; display: grid; gap: 32px; align-items: start; }
-  .start-here__eyebrow { margin: 0; font-size: 0.875rem; font-weight: 500; color: var(--primary); }
+  .start-here__eyebrow { margin: 0; font-size: 0.875rem; font-weight: 500; color: var(--primary-text); }
   .start-here__title {
     margin: 12px 0 0; max-width: 36rem; font-family: var(--font-heading);
     font-size: 1.875rem; font-weight: 700; letter-spacing: -0.025em;
@@ -108,13 +108,13 @@ const items = [
   }
   .start-here__icon {
     display: flex; height: 44px; width: 44px; align-items: center; justify-content: center;
-    border-radius: 8px; background: color-mix(in oklab, var(--primary) 10%, transparent); color: var(--primary);
+    border-radius: 8px; background: color-mix(in oklab, var(--primary) 10%, transparent); color: var(--primary-text);
   }
   .start-here__row { display: flex; align-items: center; gap: 12px; }
   .start-here__num { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted-foreground); }
   .start-here__card-title { margin: 0; font-family: var(--font-heading); font-size: 1.125rem; font-weight: 600; letter-spacing: -0.02em; }
   .start-here__desc { margin: 8px 0 0; font-size: 0.875rem; line-height: 1.7; color: var(--muted-foreground); }
-  .start-here__action { font-size: 0.875rem; font-weight: 500; color: var(--primary); transition: transform var(--duration-fast) var(--ease-enter); }
+  .start-here__action { font-size: 0.875rem; font-weight: 500; color: var(--primary-text); transition: transform var(--duration-fast) var(--ease-enter); }
   .start-here__card:hover .start-here__action { transform: translateX(4px); }
   @media (min-width: 1024px) {
     .start-here__grid { grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr); }
