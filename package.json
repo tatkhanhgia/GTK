@@ -7,9 +7,12 @@
     "sync": "node scripts/sync-snapshot.mjs",
     "dev": "npm run sync && astro dev",
     "build": "npm run sync && astro build",
-    "preview": "astro preview"
+    "preview": "npm run build && wrangler dev",
+    "deploy": "npm run build && wrangler deploy",
+    "cf-typegen": "wrangler types"
   },
   "dependencies": {
+    "@astrojs/cloudflare": "12",
     "@astrojs/react": "^4.2.0",
     "@astryxdesign/core": "*",
     "astro": "^5.6.0",
@@ -20,7 +23,9 @@
   "devDependencies": {
     "@astryxdesign/cli": "^0.6.2",
     "@types/react": "^19.0.0",
-    "@types/react-dom": "^19.0.0"
+    "@types/react-dom": "^19.0.0",
+    "sharp": "^0.34.5",
+    "wrangler": "^4.134.0"
   },
   "allowScripts": {
     "@astryxdesign/core@0.6.2": true,

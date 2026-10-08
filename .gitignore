@@ -4,3 +4,10 @@ dist/
 # Synced build artifacts (from GTK snapshot)
 src/data/
 public/media/
+
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
+.env*
+!.env.example

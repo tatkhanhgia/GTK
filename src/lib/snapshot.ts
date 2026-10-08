@@ -54,7 +54,16 @@ export function entryToPost(entry: ArticleEntry): Post {
     slug: entry.id,
     excerpt: d.description ?? null,
     content: null, // Markdown render qua render(entry) tại trang bài, không nhồi vào đây.
-    featuredImage: null, // Note vault chưa có ảnh bìa -> BlogCard tự hiện placeholder sổ tay.
+    // Ảnh bìa từ frontmatter vault (image/imageAlt). Thiếu -> null, BlogCard tự hiện
+    // placeholder sổ tay sẵn có.
+    featuredImage: d.image
+      ? {
+          url: d.image.src,
+          width: d.image.width,
+          height: d.image.height,
+          alt: d.imageAlt ?? null,
+        }
+      : null,
     category: d.topic ? { name: d.topic, slug: d.topic } : null,
     tags: [],
     author: d.source ? { name: d.source } : null,
