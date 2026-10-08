@@ -2,8 +2,7 @@
 // Chỉ chạy lúc build (Astro SSG). Cổng publish: chỉ note có `publish: true` mới ra web.
 import { defineCollection, z } from 'astro:content'
 import { glob } from 'astro/loaders'
-
-const VAULT = '/Users/mac/Documents/Obsidian/GTK'
+import { KNOWLEDGE_DIR } from './lib/vault.mjs'
 
 // Ảnh bìa bài viết: path TƯƠNG ĐỐI từ file note (vd: "anh-bia.png" khi ảnh nằm cạnh
 // note, hoặc "ten-folder-note/anh.png"). Wikilink "[[anh-bia.png]]" cũng chấp nhận
@@ -33,7 +32,7 @@ const cmsSchema = (image: () => any) =>
   })
 
 const articles = defineCollection({
-  loader: glob({ pattern: '**/*.md', base: `${VAULT}/Knowledge` }),
+  loader: glob({ pattern: '**/*.md', base: KNOWLEDGE_DIR }),
   schema: ({ image }) => cmsSchema(image),
 })
 

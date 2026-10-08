@@ -38,6 +38,9 @@ function read<T>(locale: Locale, file: string): T {
 
 // ── Bài viết: nguồn = vault Obsidian ────────────────────────────────────────
 // Vault hiện tiếng Việt; hai locale tạm đọc CÙNG nguồn (residual: chưa có bản dịch).
+// Tên tác giả hiển thị: blog cá nhân, luôn là GTK (field `source` trong note chỉ là máy ghi note).
+const AUTHOR_NAME = 'GTK'
+
 export type ArticleEntry = CollectionEntry<'articles'>
 
 function readingTimeOf(body: string | undefined): number | null {
@@ -66,7 +69,7 @@ export function entryToPost(entry: ArticleEntry): Post {
       : null,
     category: d.topic ? { name: d.topic, slug: d.topic } : null,
     tags: [],
-    author: d.source ? { name: d.source } : null,
+    author: { name: AUTHOR_NAME },
     publishedAt: d.created ? new Date(d.created).toISOString() : null,
     readingTime: readingTimeOf(entry.body),
   }

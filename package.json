@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "sync": "node scripts/sync-snapshot.mjs",
+    "test": "node --test \"src/lib/*.test.mjs\"",
     "dev": "npm run sync && astro dev",
     "build": "npm run sync && astro build",
     "preview": "npm run build && wrangler dev",
