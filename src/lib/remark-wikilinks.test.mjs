@@ -12,7 +12,8 @@ note('2026-09-14-timezone', `title: "Múi giờ: hai cổng"\npublish: true`)
 note('2026-09-15-ci-draft', `title: Bản nháp\npublish: false`)
 note('Knowledge', `title: Knowledge`)
 note('2026-10-01-yaml-upper', `title: Tiêu đề thường # ghi chú\npublish: True # đã duyệt`)
-note('2026-10-02-yaml-quoted', `publish: "true"\ntitle: "Tiêu đề: có nháy" # ghi chú`)
+note('2026-10-02-yaml-quoted', `publish: "true"\ntitle: Có nháy ở publish`)
+note('2026-10-05-yaml-title-quoted', `publish: true\ntitle: "Tiêu đề: có nháy" # ghi chú`)
 note('2026-10-03-yaml-folded', `title: >-\n  Tiêu đề gập\n  hai dòng\npublish: true`)
 note('2026-10-04-yaml-off', `title: Chưa đăng\npublish: false # tạm ẩn`)
 
@@ -86,19 +87,21 @@ test('mục danh sách ngoài Liên quan bắt đầu bằng wikilink không gi�
   assert.deepEqual(out, [ul(li(text('Knowledge'), text(' là kho chung.')))])
 })
 
-test('publish/title đọc đúng với YAML thật: True, có nháy, chú thích, block scalar; false thì không link', () => {
+test('publish khớp schema collection (boolean không nháy, True/chú thích ok); title đọc đúng nháy/block scalar; publish có nháy hoặc false thì không link', () => {
   const out = run([
-    para(text('[[2026-10-01-yaml-upper]] [[2026-10-02-yaml-quoted]] [[2026-10-03-yaml-folded]] [[2026-10-04-yaml-off]]')),
+    para(text('[[2026-10-01-yaml-upper]] [[2026-10-05-yaml-title-quoted]] [[2026-10-03-yaml-folded]] [[2026-10-04-yaml-off]] [[2026-10-02-yaml-quoted]]')),
   ])
   assert.deepEqual(out, [
     para(
       link('/vi/blog/2026-10-01-yaml-upper/', 'Tiêu đề thường'),
       text(' '),
-      link('/vi/blog/2026-10-02-yaml-quoted/', 'Tiêu đề: có nháy'),
+      link('/vi/blog/2026-10-05-yaml-title-quoted/', 'Tiêu đề: có nháy'),
       text(' '),
       link('/vi/blog/2026-10-03-yaml-folded/', 'Tiêu đề gập hai dòng'),
       text(' '),
       text('2026-10-04-yaml-off'),
+      text(' '),
+      text('2026-10-02-yaml-quoted'),
     ),
   ])
 })

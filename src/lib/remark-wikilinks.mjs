@@ -33,7 +33,7 @@ function scalar(raw) {
 }
 
 // Chỉ đọc hai khoá `publish` và `title` ở cấp ngoài cùng; đủ cho YAML thật của note:
-// `True`, giá trị có nháy/chú thích, scalar nhiều dòng (`>-`, `|`, hoặc dòng nối thụt lề).
+// `True`/`TRUE`, chú thích, title có nháy, scalar nhiều dòng (`>-`, `|`, hoặc dòng nối thụt lề).
 function readFrontmatter(source) {
   const lines = source.split(/\r?\n/)
   if (lines[0]?.trim() !== '---') return {}
@@ -46,8 +46,11 @@ function readFrontmatter(source) {
     const continuation = []
     while (i + 1 < end && /^\s+\S/.test(lines[i + 1])) continuation.push(lines[++i].trim())
     const head = m[2].trim()
-    if (/^[>|][+-]?\d*(\s+#.*)?$/.test(head)) out[m[1]] = continuation.join(' ')
-    else out[m[1]] = scalar([head, ...continuation].join(' '))
+    if (m[1] === 'publish') {
+      // Khớp schema collection (z.boolean()): chỉ boolean không nháy mới là publish; "true" có nháy là chuỗi.
+      out.publish = /^true(\s+#.*)?$/i.test(head)
+    } else if (/^[>|][+-]?\d*(\s+#.*)?$/.test(head)) out.title = continuation.join(' ')
+    else out.title = scalar([head, ...continuation].join(' '))
   }
   return out
 }
@@ -60,7 +63,7 @@ function buildIndex(dir) {
     const slug = file.slice(0, -3)
     if (!SLUG_RE.test(slug)) continue
     const fm = readFrontmatter(readFileSync(path.join(dir, file), 'utf8'))
-    if (fm.publish?.toLowerCase() !== 'true') continue
+    if (!fm.publish) continue
     index.set(slug, { slug, title: fm.title || slug })
   }
   return index
