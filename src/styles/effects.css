@@ -36,42 +36,9 @@ code, pre, kbd, samp { font-family: var(--font-mono); font-size: 0.875em; }
   @view-transition { navigation: none; }
 }
 
-/* ---------- Prose bài viết ---------- */
-.article-prose { line-height: 1.8; }
-.article-prose > * + * { margin-top: 1rem; }
-.article-prose p { min-height: 1.8em; }
-.article-prose p:empty::before { content: '\00a0'; }
-.article-prose h1, .article-prose h2, .article-prose h3,
-.article-prose h4, .article-prose h5, .article-prose h6 {
-  margin-top: 1.5rem; margin-bottom: 0.75rem;
-}
-.article-prose ul, .article-prose ol { margin-left: 1.5rem; padding-left: 1rem; }
-.article-prose ul { list-style: disc; }
-.article-prose ol { list-style: decimal; }
-.article-prose li + li { margin-top: 0.5rem; }
-.article-prose blockquote {
-  margin: 1.25rem 0; padding: 1rem 1.25rem;
-  border: 1px solid color-mix(in oklab, var(--primary) 28%, var(--border));
-  border-radius: 0.75rem;
-  background: color-mix(in oklab, var(--muted) 55%, transparent);
-  color: var(--muted-foreground);
-  font-style: italic;
-}
-.article-prose img {
-  height: auto; width: 100%;
-  border-radius: var(--radius-xl);
-  border: 1px solid var(--border);
-  background: var(--muted);
-  box-shadow: 0 1px 3px rgba(26, 23, 21, 0.06), 0 1px 2px rgba(26, 23, 21, 0.04);
-}
-
 /* ---------- Gradient/brand utilities ---------- */
 .gradient-brand { background: linear-gradient(135deg, #D97757 0%, #C4713E 100%); }
 .gradient-brand-subtle { background: linear-gradient(135deg, rgba(217,119,87,0.08) 0%, rgba(196,113,62,0.08) 100%); }
-.gradient-text-brand {
-  background: linear-gradient(135deg, #D97757, #C4713E);
-  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
-}
 .glow-warm { box-shadow: 0 0 20px rgba(217,119,87,0.12); }
 .ambient-warm { background: radial-gradient(circle, rgba(217,119,87,0.06) 0%, transparent 70%); }
 

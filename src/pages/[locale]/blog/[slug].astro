@@ -1,5 +1,6 @@
 ---
 import Base from '@/layouts/Base.astro'
+import TopicBadge from '@/components/TopicBadge.astro'
 import { getArticles, entryToPost, render, type ArticleEntry, type Locale } from '@/lib/snapshot'
 
 type Neighbor = { slug: string; title: string } | null
@@ -29,8 +30,8 @@ const reading = post.readingTime ? `${post.readingTime} ${isVi ? 'phút đọc' 
 const meta = [post.author?.name, date, reading].filter(Boolean).join(' · ')
 ---
 
-<Base title={`${post.title} — GTK Blog`} description={post.excerpt ?? ''} lang={locale}>
-  <div class="reading-progress" role="progressbar" aria-label="Reading progress">
+<Base title={`${post.title} — GTK Blog`} description={post.excerpt ?? ''} lang={locale} type="article">
+  <div class="reading-progress" aria-hidden="true">
     <div class="reading-progress__bar" id="reading-bar"></div>
   </div>
 
@@ -38,7 +39,7 @@ const meta = [post.author?.name, date, reading].filter(Boolean).join(' · ')
     <a href={`/${locale}/blog/`} class="article__back">← {isVi ? 'Về danh sách' : 'Back to list'}</a>
 
     <header class="article__head">
-      {post.category?.name && <span class="category-badge">{post.category.name}</span>}
+      {post.category?.name && <TopicBadge label={post.category.name} />}
       <h1 class="article__title">{post.title}</h1>
       {meta && <p class="article__meta">{meta}</p>}
     </header>
@@ -83,12 +84,6 @@ const meta = [post.author?.name, date, reading].filter(Boolean).join(' · ')
 
 <style>
   .article { margin: 0 auto; max-width: 44rem; padding: 56px 24px 96px; }
-  .category-badge {
-    display: inline-flex; align-items: center; border-radius: 9999px;
-    padding: 3px 12px; font-size: 0.72rem; font-weight: 500;
-    background: color-mix(in oklab, var(--primary) 12%, transparent);
-    color: var(--primary-text); border: 1px solid color-mix(in oklab, var(--primary) 22%, transparent);
-  }
   .article__back {
     display: inline-block; margin-bottom: 32px; font-size: 0.875rem;
     color: var(--muted-foreground); text-decoration: none;
@@ -97,8 +92,8 @@ const meta = [post.author?.name, date, reading].filter(Boolean).join(' · ')
   .article__back:hover { color: var(--primary-text); }
   .article__head { display: flex; flex-direction: column; gap: 16px; }
   .article__title {
-    font-family: var(--font-heading); font-size: 2.5rem; font-weight: 700;
-    line-height: 1.15; letter-spacing: -0.03em; margin: 0;
+    font-family: var(--font-heading); font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.5rem); font-weight: 700;
+    line-height: 1.15; letter-spacing: -0.03em; margin: 0; text-wrap: balance;
   }
   .article__meta { margin: 0; font-size: 0.875rem; color: var(--muted-foreground); }
   .article__divider { height: 1px; background: var(--border); margin: 32px 0; }
@@ -126,6 +121,8 @@ const meta = [post.author?.name, date, reading].filter(Boolean).join(' · ')
   .article-prose :global(blockquote),
   .article-prose :global(table) { margin: 1.15em 0; }
   .article-prose :global(:is(ul, ol)) { padding-left: 1.4em; }
+  .article-prose :global(ul) { list-style: disc; }
+  .article-prose :global(ol) { list-style: decimal; }
   .article-prose :global(li) { margin: 0.35em 0; }
   .article-prose :global(a) {
     color: var(--primary-text);
@@ -133,15 +130,23 @@ const meta = [post.author?.name, date, reading].filter(Boolean).join(' · ')
     text-decoration-thickness: 1px;
   }
   .article-prose :global(strong) { font-weight: 700; }
-  .article-prose :global(img) { max-width: 100%; height: auto; border-radius: var(--radius); }
+  .article-prose :global(img) {
+    width: 100%; max-width: 100%; height: auto;
+    border-radius: var(--radius); border: 1px solid var(--border); background: var(--muted);
+    box-shadow: 0 1px 3px rgba(26, 23, 21, 0.06), 0 1px 2px rgba(26, 23, 21, 0.04);
+  }
   .article-prose :global(hr) { border: 0; border-top: 1px solid var(--border); margin: 2.5em 0; }
+  /* Trích dẫn: một khối nền nhạt bo góc, không vạch bên. Đoạn đầu/cuối bỏ lề để padding đều. */
   .article-prose :global(blockquote) {
     margin-inline: 0;
-    padding-left: 1rem;
-    border-left: 3px solid var(--border);
+    padding: 1rem 1.25rem;
+    border-radius: var(--radius-lg);
+    background: color-mix(in oklab, var(--muted) 55%, transparent);
     color: var(--muted-foreground);
     font-style: italic;
   }
+  .article-prose :global(blockquote > :first-child) { margin-top: 0; }
+  .article-prose :global(blockquote > :last-child) { margin-bottom: 0; }
   .article-prose :global(pre) {
     overflow-x: auto;
     padding: 1rem 1.15rem;
@@ -184,15 +189,16 @@ const meta = [post.author?.name, date, reading].filter(Boolean).join(' · ')
     .article-nav { grid-template-columns: 1fr 1fr; gap: 40px; }
     .article-nav__link--older { grid-column: 2; text-align: right; }
   }
-  /* Drop-cap chữ đầu bài — dấu hiệu tạp chí biên tập. */
-  .article-prose > :global(p:first-of-type::first-letter) {
+  /* Drop-cap chữ đầu bài — chỉ khi bài thật sự mở bằng một đoạn văn: đoạn là con đầu tiên, hoặc
+     đứng ngay sau H1 đầu (H1 này bị ẩn). Bài mở bằng danh sách/tiêu đề phụ thì không có. */
+  .article-prose > :global(h1:first-child + p) { margin-top: 0; }
+  .article-prose > :global(:is(p:first-child, h1:first-child + p)::first-letter) {
     font-family: var(--font-heading);
     font-size: 3.4em;
     font-weight: 700;
-    line-height: 0.82;
+    line-height: 0.9;
     float: left;
-    margin-right: 0.08em;
-    margin-top: 0.04em;
+    margin: 0.06em 0.08em 0 0;
     color: var(--foreground);
   }
 </style>

@@ -1,0 +1,16 @@
+---
+// Badge chủ đề dùng chung cho thẻ bài và đầu trang bài. `align-self` giữ badge vừa chữ
+// khi nằm trong cột flex (đầu trang bài) thay vì giãn hết bề ngang.
+interface Props { label: string }
+const { label } = Astro.props
+---
+<span class="topic-badge">{label}</span>
+
+<style>
+  .topic-badge {
+    display: inline-flex; align-items: center; align-self: flex-start; border-radius: 9999px;
+    padding: 3px 12px; font-size: 0.75rem; font-weight: 500;
+    background: color-mix(in oklab, var(--primary) 12%, transparent);
+    color: var(--primary-text); border: 1px solid color-mix(in oklab, var(--primary) 22%, transparent);
+  }
+</style>

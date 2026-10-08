@@ -1,6 +1,7 @@
 // Cổng dữ liệu duy nhất của site. Bài viết đọc thẳng từ vault Obsidian qua content
 // collection `articles` (xem src/content.config.ts) — không backend/DB. Chỉ chạy lúc build (Astro SSG).
 import { getCollection, render, type CollectionEntry } from 'astro:content'
+import { topicLabel } from './topics'
 
 export type Locale = 'vi' | 'en'
 
@@ -57,7 +58,7 @@ export function entryToPost(entry: ArticleEntry): Post {
           alt: d.imageAlt ?? null,
         }
       : null,
-    category: d.topic ? { name: d.topic, slug: d.topic } : null,
+    category: d.topic ? { name: topicLabel(d.topic), slug: d.topic } : null,
     tags: [],
     author: { name: AUTHOR_NAME },
     publishedAt: d.created ? new Date(d.created).toISOString() : null,

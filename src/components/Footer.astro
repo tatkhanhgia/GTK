@@ -29,7 +29,7 @@ const explore = [
       </div>
 
       <div>
-        <h4 class="site-footer__heading">{isVi ? 'Khám phá' : 'Explore'}</h4>
+        <h2 class="site-footer__heading">{isVi ? 'Khám phá' : 'Explore'}</h2>
         <ul class="site-footer__list">
           {explore.map((l) => <li><a href={`/${locale}${l.href}/`}>{l.label}</a></li>)}
         </ul>

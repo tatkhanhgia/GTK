@@ -58,17 +58,6 @@ mm.add(
       })
     }
 
-    /* ---------- Thanh tiến độ đọc: scrub theo cuộn ---------- */
-    const bar = document.querySelector<HTMLElement>('#reading-bar')
-    if (bar) {
-      gsap.set(bar, { scaleX: 0, transformOrigin: 'left center' })
-      gsap.to(bar, {
-        scaleX: 1,
-        ease: 'none',
-        scrollTrigger: { start: 'top top', end: 'max', scrub: 0.3 },
-      })
-    }
-
     ScrollTrigger.refresh()
 
     return () => {
@@ -80,6 +69,23 @@ mm.add(
 // Reduced-motion (hoặc mọi trường hợp khác): đảm bảo không có gì kẹt ẩn.
 mm.add('(prefers-reduced-motion: reduce)', () => {
   gsap.set('[data-reveal]', { clearProps: 'all' })
-  const bar = document.querySelector<HTMLElement>('#reading-bar')
-  if (bar) bar.style.transform = 'scaleX(1)'
 })
+
+// Thanh tiến độ đọc: phản ánh vị trí cuộn thật, kể cả khi reduced-motion (không làm mượt, không
+// animation — chỉ là chỉ báo vị trí). Trang không có thanh thì bỏ qua.
+const bar = document.querySelector<HTMLElement>('#reading-bar')
+if (bar) {
+  let frame = 0
+  const update = () => {
+    const range = document.documentElement.scrollHeight - window.innerHeight
+    const progress = range > 0 ? Math.min(Math.max(window.scrollY / range, 0), 1) : 0
+    bar.style.transform = `scaleX(${progress})`
+  }
+  const onScroll = () => {
+    cancelAnimationFrame(frame)
+    frame = requestAnimationFrame(update)
+  }
+  update()
+  window.addEventListener('scroll', onScroll, { passive: true })
+  window.addEventListener('resize', onScroll)
+}

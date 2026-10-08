@@ -2,6 +2,7 @@
 // Thẻ bài — port 1-1 từ blog-card.tsx: ảnh 16:9 (placeholder "sổ tay" khi trống),
 // badge chủ đề, tiêu đề, excerpt, ngày + thời lượng đọc. Hover nhấc nhẹ.
 import type { Post } from '../lib/snapshot'
+import TopicBadge from './TopicBadge.astro'
 interface Props { post: Post; locale: string; index?: number }
 const { post, locale, index = 0 } = Astro.props
 const isVi = locale === 'vi'
@@ -14,7 +15,8 @@ const reading = post.readingTime ? `${post.readingTime} ${isVi ? 'phút đọc' 
 ---
 
 <article class="blog-card motion-card" data-reveal style={`--reveal-index:${index}`}>
-  <a href={href} class="blog-card__thumb-link">
+  {/* Ảnh chỉ là lối tắt cho chuột: tiêu đề bên dưới là link chính, nên ảnh không chiếm thêm một tab stop. */}
+  <a href={href} class="blog-card__thumb-link" tabindex="-1" aria-hidden="true">
     <div class="blog-card__thumb aspect-video">
       {post.featuredImage ? (
         <img src={post.featuredImage.url} alt={post.featuredImage.alt ?? ''} class="blog-card__img motion-media" loading="lazy" />
@@ -35,7 +37,7 @@ const reading = post.readingTime ? `${post.readingTime} ${isVi ? 'phút đọc' 
   </a>
 
   <div class="blog-card__body">
-    {post.category?.name && <span class="category-badge">{post.category.name}</span>}
+    {post.category?.name && <TopicBadge label={post.category.name} />}
     <a href={href}><h2 class="blog-card__title">{post.title}</h2></a>
     {post.excerpt && <p class="blog-card__excerpt">{post.excerpt}</p>}
     <div class="blog-card__meta">
@@ -75,12 +77,6 @@ const reading = post.readingTime ? `${post.readingTime} ${isVi ? 'phút đọc' 
   .blog-card__lines .accent { background: color-mix(in oklab, var(--primary) 25%, transparent); }
   .blog-card__ring { position: absolute; bottom: -32px; right: -32px; height: 112px; width: 112px; border-radius: 9999px; border: 1px solid color-mix(in oklab, var(--primary) 20%, transparent); }
   .blog-card__body { padding: 20px; }
-  .category-badge {
-    display: inline-flex; align-items: center; border-radius: 9999px;
-    padding: 2px 10px; font-size: 0.72rem; font-weight: 500;
-    background: color-mix(in oklab, var(--primary) 12%, transparent);
-    color: var(--primary-text); border: 1px solid color-mix(in oklab, var(--primary) 22%, transparent);
-  }
   .blog-card__title {
     margin: 12px 0 0; font-family: var(--font-heading); font-size: 1.125rem;
     font-weight: 600; line-height: 1.35; color: var(--foreground);

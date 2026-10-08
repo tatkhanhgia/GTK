@@ -1,0 +1,35 @@
+---
+import Base from '@/layouts/Base.astro'
+// Trang 404 tĩnh (dist/404.html). Cloudflare Workers assets trả trang này cho đường dẫn không có
+// (wrangler.jsonc: assets.not_found_handling = "404-page"). Chỉ có bản tiếng Việt.
+---
+<Base title="Không tìm thấy trang — GTK Blog" description="Đường dẫn này không có trang nào." lang="vi" noindex>
+  <section class="nf">
+    <div class="nf__inner" data-reveal>
+      <p class="nf__code">404</p>
+      <h1 class="nf__title">Không tìm thấy trang này</h1>
+      <p class="nf__desc">Đường dẫn có thể đã gõ sai, hoặc bài viết đã được đổi chỗ. Quay về trang chủ hoặc xem danh sách bài viết.</p>
+      <div class="nf__actions">
+        <a href="/vi/" class="nf__primary">Về trang chủ</a>
+        <a href="/vi/blog/" class="nf__secondary">Xem các bài viết</a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .nf { display: flex; min-height: 60vh; align-items: center; justify-content: center; padding: 96px 24px; }
+  .nf__inner { max-width: 34rem; text-align: center; }
+  .nf__code { margin: 0; font-family: var(--font-mono); font-size: 0.9375rem; color: var(--muted-foreground); }
+  .nf__title { margin: 12px 0 0; font-family: var(--font-heading); font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.5rem); font-weight: 700; letter-spacing: -0.03em; text-wrap: balance; }
+  .nf__desc { margin: 16px 0 0; font-size: 1.05rem; line-height: 1.7; color: var(--muted-foreground); text-wrap: pretty; }
+  .nf__actions { margin-top: 32px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 24px; align-items: center; }
+  .nf__primary {
+    display: inline-flex; height: 44px; align-items: center; padding-inline: 24px;
+    border-radius: var(--radius); background: var(--primary); color: var(--primary-foreground);
+    font-weight: 500; text-decoration: none; transition: opacity var(--duration-fast) var(--ease-enter);
+  }
+  .nf__primary:hover { opacity: 0.9; }
+  .nf__secondary { font-size: 0.9375rem; font-weight: 500; color: var(--primary-text); text-decoration: none; }
+  .nf__secondary:hover { text-decoration: underline; }
+</style>

@@ -1,5 +1,5 @@
 ---
-// Logo inline SVG + wordmark gradient — port 1-1 từ LogoInline (blog).
+// Logo inline SVG + wordmark màu đặc — port 1-1 từ LogoInline (blog).
 interface Props { href?: string; showText?: boolean }
 const { href = '/', showText = true } = Astro.props
 ---
@@ -13,7 +13,7 @@ const { href = '/', showText = true } = Astro.props
     <path d="M95 70h30v12h-9v46h-12V82H95V70z" fill="#C4713E" />
     <circle cx="145" cy="55" r="8" fill="#D97757" opacity="0.6" />
   </svg>
-  {showText && <span class="logo__text gradient-text-brand">GTKBlog</span>}
+  {showText && <span class="logo__text">GTKBlog</span>}
 </a>
 
 <style>
@@ -21,5 +21,5 @@ const { href = '/', showText = true } = Astro.props
   .logo__mark { height: 40px; width: 40px; }
   .logo__disc { color: #F5F0E8; }
   :global(html.dark) .logo__disc { color: #1A1A18; }
-  .logo__text { font-family: var(--font-heading); font-size: 1.25rem; font-weight: 700; }
+  .logo__text { font-family: var(--font-heading); font-size: 1.25rem; font-weight: 700; color: var(--primary-text); }
 </style>
