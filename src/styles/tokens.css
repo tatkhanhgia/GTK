@@ -22,7 +22,6 @@
   /* Motion */
   --duration-fast: 150ms; --duration-micro: 200ms; --duration-normal: 250ms;
   --duration-surface: 280ms; --duration-route: 320ms; --duration-section: 400ms;
-  --duration-marquee: 48s;
   --ease-default: cubic-bezier(0.4, 0, 0.2, 1);
   --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);

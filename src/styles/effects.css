@@ -118,23 +118,6 @@ html.js-reveal .hero-subtitle,
 html.js-reveal .hero-chip,
 html.js-reveal .hero-cta { opacity: 0; }
 
-/* ---------- Topic marquee ---------- */
-.motion-marquee {
-  overflow: hidden;
-  -webkit-mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
-  mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
-}
-.motion-marquee-track {
-  display: flex; width: max-content;
-  animation: motion-marquee-scroll var(--duration-marquee) linear infinite;
-}
-.motion-marquee:hover .motion-marquee-track,
-.motion-marquee:focus-within .motion-marquee-track { animation-play-state: paused; }
-@keyframes motion-marquee-scroll {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
-
 /* ---------- Aspect ratios ---------- */
 .aspect-video { aspect-ratio: 16 / 9; }
 .aspect-square { aspect-ratio: 1 / 1; }
@@ -143,9 +126,6 @@ html.js-reveal .hero-cta { opacity: 0; }
 /* ---------- Hero intelligence background (notebook) ---------- */
 .hero { position: relative; min-height: 60vh; overflow: hidden; text-align: center; }
 .hero-interaction-frame {
-  --hero-pointer-x: 50; /* unitless: GSAP quickTo tween số, CSS nhân 1% bên dưới */
-  --hero-pointer-y: 44;
-  --hero-pointer-opacity: 0;
   position: relative; isolation: isolate;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   min-height: 60vh; padding: 80px 24px;
@@ -161,17 +141,6 @@ html.js-reveal .hero-cta { opacity: 0; }
     radial-gradient(ellipse at 14% 72%, color-mix(in oklab, var(--accent) 8%, transparent), transparent 36%),
     linear-gradient(180deg, transparent 0%, var(--background) 92%);
 }
-.hero-pointer-spotlight {
-  position: absolute; inset: 0; pointer-events: none;
-  background: radial-gradient(
-    circle at calc(var(--hero-pointer-x) * 1%) calc(var(--hero-pointer-y) * 1%),
-    color-mix(in oklab, var(--primary) 16%, transparent) 0%,
-    color-mix(in oklab, var(--accent) 8%, transparent) 18%,
-    transparent 38%
-  );
-  opacity: var(--hero-pointer-opacity);
-  transition: opacity 220ms var(--ease-enter);
-}
 .hero-notebook-ruled-paper {
   position: absolute; inset-inline: 0; top: 0; height: 100%; opacity: 0.38;
   background-image:
@@ -185,7 +154,7 @@ html.dark .hero-notebook-ruled-paper { opacity: 0.24; }
 .hero-notebook-spread {
   position: absolute; left: 50%; top: 50%;
   height: 430px; width: min(82vw, 780px);
-  transform: translate(-50%, -50%) rotate(-2deg); scale: 1;
+  transform: translate(-50%, -50%) rotate(-2deg);
   border-radius: 28px;
   border: 1px solid color-mix(in oklab, var(--border) 70%, transparent);
   background:
@@ -195,10 +164,6 @@ html.dark .hero-notebook-ruled-paper { opacity: 0.24; }
   box-shadow:
     inset 0 1px 0 color-mix(in oklab, var(--card) 38%, transparent),
     0 20px 70px color-mix(in oklab, var(--foreground) 8%, transparent);
-  transition:
-    border-color var(--duration-surface) var(--ease-enter),
-    box-shadow var(--duration-surface) var(--ease-enter),
-    scale var(--duration-surface) var(--ease-enter);
 }
 .hero-notebook-sheet {
   position: absolute;
@@ -218,40 +183,10 @@ html.dark .hero-notebook-ruled-paper { opacity: 0.24; }
     color-mix(in oklab, var(--accent) 34%, transparent), transparent);
   opacity: 0.5;
   animation: hero-annotation-drift 10s var(--ease-enter) infinite;
-  transition: opacity var(--duration-surface) var(--ease-enter), filter var(--duration-surface) var(--ease-enter);
-}
-.hero-annotation-pin {
-  position: absolute; height: 0.5rem; width: 0.5rem; border-radius: 9999px;
-  background: color-mix(in oklab, var(--primary) 68%, var(--background));
-  box-shadow:
-    0 0 0 4px color-mix(in oklab, var(--background) 68%, transparent),
-    0 0 18px color-mix(in oklab, var(--primary) 26%, transparent);
-  opacity: 0.68;
-  animation: hero-annotation-pulse 6.8s var(--ease-enter) infinite;
-  transition: opacity var(--duration-surface) var(--ease-enter), transform var(--duration-surface) var(--ease-enter);
 }
 @keyframes hero-annotation-drift {
   0%, 100% { opacity: 0.2; transform: translate3d(-10px,0,0) scaleX(0.88); }
   45% { opacity: 0.58; transform: translate3d(14px,0,0) scaleX(1); }
-}
-@keyframes hero-annotation-pulse {
-  0%, 100% { opacity: 0.32; transform: scale(0.86); }
-  50% { opacity: 0.76; transform: scale(1); }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .hero-interaction-frame[data-hero-active='true'] .hero-notebook-spread {
-    border-color: color-mix(in oklab, var(--primary) 20%, transparent);
-    box-shadow:
-      inset 0 1px 0 color-mix(in oklab, var(--card) 45%, transparent),
-      0 24px 82px color-mix(in oklab, var(--foreground) 10%, transparent);
-    scale: 1.01;
-  }
-  .hero-interaction-frame[data-hero-active='true'] .hero-annotation-rule {
-    opacity: 0.74;
-    filter: drop-shadow(0 0 8px color-mix(in oklab, var(--primary) 26%, transparent));
-    animation-duration: 5.8s;
-  }
-  .hero-interaction-frame[data-hero-active='true'] .hero-annotation-pin { opacity: 0.86; }
 }
 
 /* ---------- Homepage first-entry brand loader ----------
@@ -390,8 +325,5 @@ html.dark .hero-notebook-ruled-paper { opacity: 0.24; }
     transition-delay: 0.01ms !important;
   }
   [data-reveal] { opacity: 1; transform: none; }
-  .motion-marquee { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
-  .motion-marquee-track { animation: none !important; flex-wrap: wrap; width: auto; }
-  .hero-annotation-rule, .hero-annotation-pin { animation: none !important; }
-  .hero-pointer-spotlight { display: none; }
+  .hero-annotation-rule { animation: none !important; }
 }

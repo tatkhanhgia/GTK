@@ -1,7 +1,7 @@
 ---
 // Header dính trên cùng — port 1-1 từ navbar.tsx (blog): logo trái, nav giữa,
 // đổi ngôn ngữ + đổi theme + nút đăng nhập bên phải. Bóng đổ khi cuộn.
-// <768px: nav giữa ẩn, thay bằng nút menu mở overlay toàn màn hình (#mobile-menu).
+// <768px: nếu có từ hai mục nav trở lên, nav giữa ẩn, thay bằng nút menu mở overlay toàn màn hình (#mobile-menu).
 import Logo from './Logo.astro'
 import ThemeToggle from './ThemeToggle.astro'
 
@@ -21,9 +21,13 @@ const navLinks = [
   { href: '/blog', label: isVi ? 'Blog' : 'Blog' },
   // Tạm ẩn theo yêu cầu sir — mở lại khi triển khai products.
   // { href: '/products', label: isVi ? 'Sản phẩm' : 'Products' },
-  { href: '/about', label: isVi ? 'Về blog' : 'About' },
-  { href: '/me', label: isVi ? 'Tác giả' : 'Me' },
+  // Tạm ẩn cho tới khi trang có nội dung thật (route /about và /me vẫn còn).
+  // { href: '/about', label: isVi ? 'Về blog' : 'About' },
+  // { href: '/me', label: isVi ? 'Tác giả' : 'Me' },
 ]
+// Một mục thì overlay toàn màn hình không đáng có: link hiện thẳng trên header ở mọi cỡ màn hình.
+// Từ hai mục trở lên, menu hamburger <768px quay lại như cũ.
+const hasMenu = navLinks.length > 1
 // Nhãn cố định; trạng thái mở/đóng do aria-expanded truyền đạt.
 const menuLabel = isVi ? 'Menu chính' : 'Main menu'
 ---
@@ -32,7 +36,7 @@ const menuLabel = isVi ? 'Menu chính' : 'Main menu'
   <div class="site-header__inner">
     <Logo href={`/${locale}/`} showText />
 
-    <nav class="site-nav" aria-label="Main navigation">
+    <nav class={`site-nav${hasMenu ? '' : ' site-nav--always'}`} aria-label="Main navigation">
       {navLinks.map((link) => (
         <a href={`/${locale}${link.href}/`} class="site-nav__link">{link.label}</a>
       ))}
@@ -44,6 +48,7 @@ const menuLabel = isVi ? 'Menu chính' : 'Main menu'
       <ThemeToggle />
       {/* Tạm ẩn theo yêu cầu sir — mở lại khi có backend / tài khoản.
       <a href={`/${locale}/login/`} class="btn-primary">{isVi ? 'Đăng nhập' : 'Login'}</a> */}
+      {hasMenu && (
       <button
         type="button" class="menu-toggle" id="menu-toggle"
         aria-expanded="false" aria-controls="mobile-menu" aria-label={menuLabel}
@@ -55,6 +60,7 @@ const menuLabel = isVi ? 'Menu chính' : 'Main menu'
           <path d="M6 6l12 12M18 6L6 18" />
         </svg>
       </button>
+      )}
     </div>
   </div>
 </header>
@@ -62,11 +68,13 @@ const menuLabel = isVi ? 'Menu chính' : 'Main menu'
 {/* Overlay nằm NGOÀI <header>: header có backdrop-filter nên là containing block của phần tử
     fixed con -> overlay đặt trong header sẽ bị cắt còn 64px. z-index dưới header để nút menu,
     logo và ThemeToggle vẫn hiện phía trên. */}
+{hasMenu && (
 <nav class="mobile-menu" id="mobile-menu" aria-label="Main navigation (mobile)">
   {navLinks.map((link) => (
     <a href={`/${locale}${link.href}/`} class="mobile-menu__link">{link.label}</a>
   ))}
 </nav>
+)}
 
 <script is:inline>
   (function () {
@@ -84,7 +92,7 @@ const menuLabel = isVi ? 'Menu chính' : 'Main menu'
   })()
 </script>
 
-<script is:inline>
+{hasMenu && <script is:inline>
   // Menu mobile. Site là MPA (view transition CSS, không ClientRouter): mỗi lần điều hướng là
   // một lần tải mới nên script khởi tạo lại theo từng trang. Phần còn lại là chống để menu mở /
   // body bị khoá cuộn khi trang vào bfcache hoặc bị chụp snapshot chuyển cảnh.
@@ -162,7 +170,7 @@ const menuLabel = isVi ? 'Menu chính' : 'Main menu'
     window.addEventListener('pageswap', closeNow) // trước snapshot view transition (nơi hỗ trợ)
     window.addEventListener('pageshow', function (e) { if (e.persisted) closeNow() })
   })()
-</script>
+</script>}
 
 <style>
   .site-header {
@@ -182,6 +190,7 @@ const menuLabel = isVi ? 'Menu chính' : 'Main menu'
     padding-inline: 24px;
   }
   .site-nav { display: none; align-items: center; gap: 4px; }
+  .site-nav--always { display: flex; }
   .site-nav__link {
     border-radius: 8px; padding: 8px 16px;
     font-size: 0.875rem; font-weight: 500; text-decoration: none;

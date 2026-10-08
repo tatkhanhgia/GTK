@@ -3,8 +3,7 @@ import Base from '@/layouts/Base.astro'
 import BlogCard from '@/components/BlogCard.astro'
 import EntryLoader from '@/components/home/EntryLoader.astro'
 import Hero from '@/components/home/Hero.astro'
-import StartHere from '@/components/home/StartHere.astro'
-import { getPosts, getHomepageMarquee, type Locale } from '@/lib/snapshot'
+import { getPosts, type Locale } from '@/lib/snapshot'
 
 export function getStaticPaths() {
   return [{ params: { locale: 'vi' } }]
@@ -13,32 +12,28 @@ export function getStaticPaths() {
 const locale = Astro.params.locale as Locale
 const isVi = locale === 'vi'
 
-// Bản dịch namespace "home" — port từ messages/{vi,en}.json.
+// Bản dịch namespace "home". Chủ đề phải khớp các bài đã publish (backend/Java, kiểm thử, AI agent).
 const t = isVi
   ? {
-      title: 'Ghi chép thực chiến về AI, web app và',
-      titleHighlight: 'sản phẩm số',
-      subtitle: 'Tôi viết lại những gì học được khi xây GTKBlog, thử nghiệm AI workflow và biến các ý tưởng sản phẩm nhỏ thành hệ thống chạy thật.',
+      title: 'Ghi chép về backend, kiểm thử và',
+      titleHighlight: 'AI agent',
+      subtitle: 'Tôi viết lại những gì mình tìm ra khi làm việc: lỗi múi giờ giữa Java và JDBC, cách viết test cho API, và cách vận hành một đội AI agent.',
       ctaBlog: 'Đọc ghi chép mới',
       // ctaProducts: 'Xem tôi đang xây gì', // tạm ẩn theo yêu cầu sir
-      featuredPosts: 'Bài viết thể hiện cách tôi làm việc',
-      howIThink: 'Cách tôi suy nghĩ',
+      latest: 'Bài viết mới',
       viewAll: 'Xem tất cả →',
     }
   : {
-      title: 'Field notes on AI, web apps, and',
-      titleHighlight: 'digital products',
-      subtitle: 'I write what I learn while building GTKBlog, testing AI workflows, and turning small product ideas into working systems.',
+      title: 'Notes on backend, testing, and',
+      titleHighlight: 'AI agents',
+      subtitle: 'I write down what I figure out at work: timezone bugs between Java and JDBC, how to test an API, and how to run a team of AI agents.',
       ctaBlog: 'Read latest notes',
       // ctaProducts: 'See what I build', // tạm ẩn theo yêu cầu sir
-      featuredPosts: 'Writing that shows how I work',
-      howIThink: 'How I think',
+      latest: 'Latest posts',
       viewAll: 'View all →',
     }
 
 const posts = (await getPosts(locale)).slice(0, 3)
-const [leadPost, ...supportingPosts] = posts
-const marquee = getHomepageMarquee(locale)
 
 const nl = isVi
   ? {
@@ -68,42 +63,18 @@ const nl = isVi
     titleHighlight={t.titleHighlight}
     subtitle={t.subtitle}
     ctaBlog={t.ctaBlog}
+    topics={isVi ? ['Java và JDBC', 'Kiểm thử và TDD', 'AI agent'] : ['Java and JDBC', 'Testing and TDD', 'AI agents']}
   />
-
-  <StartHere locale={locale} />
-
-  {marquee && (
-    <section class="marquee-section">
-      <div class="marquee-section__inner">
-        <p class="marquee-section__eyebrow">{marquee.eyebrow}</p>
-        <div class="motion-marquee" style={`--duration-marquee:${marquee.durationSeconds}s`} tabindex="0">
-          <div class="motion-marquee-track">
-            {[...marquee.items, ...marquee.items].map((item, i) => (
-              <span class="marquee-chip" aria-hidden={i >= marquee.items.length}>{item}</span>
-            ))}
-          </div>
-        </div>
-      </div>
-    </section>
-  )}
 
   {posts.length > 0 && (
     <section class="featured">
       <div class="featured__inner">
         <div class="featured__head" data-reveal>
-          <div>
-            <p class="featured__kicker">{t.howIThink}</p>
-            <h2 class="featured__title">{t.featuredPosts}</h2>
-          </div>
+          <h2 class="featured__title">{t.latest}</h2>
           <a href={`/${locale}/blog/`} class="featured__all">{t.viewAll}</a>
         </div>
-        <div class={`featured__grid${supportingPosts.length > 0 ? ' featured__grid--split' : ''}`}>
-          {leadPost && <BlogCard post={leadPost} locale={locale} index={0} />}
-          {supportingPosts.length > 0 && (
-            <div class="featured__support">
-              {supportingPosts.map((post, i) => <BlogCard post={post} locale={locale} index={i + 1} />)}
-            </div>
-          )}
+        <div class="featured__grid">
+          {posts.map((post, i) => <BlogCard post={post} locale={locale} index={i} />)}
         </div>
       </div>
     </section>
@@ -113,31 +84,16 @@ const nl = isVi
 </Base>
 
 <style>
-  /* Marquee */
-  .marquee-section { border-top: 1px solid var(--border); background: var(--background); padding: 32px 24px; }
-  .marquee-section__inner { margin: 0 auto; max-width: 72rem; }
-  .marquee-section__eyebrow { margin: 0 0 16px; font-size: 0.75rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.18em; color: var(--muted-foreground); }
-  .motion-marquee { border: 1px solid color-mix(in oklab, var(--border) 70%, transparent); border-radius: 12px; background: color-mix(in oklab, var(--card) 70%, transparent); padding-block: 12px; }
-  .marquee-chip { margin-inline: 12px; display: inline-flex; border-radius: 9999px; border: 1px solid var(--border); background: var(--secondary); padding: 8px 16px; font-size: 0.875rem; font-weight: 500; color: var(--secondary-foreground); white-space: nowrap; }
-
-  /* Featured */
-  .featured { border-top: 1px solid var(--border); padding: 64px 24px; }
+  /* Bài mới: cùng lưới với trang blog, ba thẻ bằng nhau nên không còn khoảng trống dưới thẻ đầu. */
+  .featured { padding: 64px 24px 0; }
   .featured__inner { margin: 0 auto; max-width: 72rem; }
-  .featured__head { margin-bottom: 32px; display: flex; flex-direction: column; gap: 12px; }
-  .featured__kicker { margin: 0 0 8px; font-size: 0.875rem; font-weight: 500; color: var(--primary-text); }
+  .featured__head { margin-bottom: 32px; display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
   .featured__title { margin: 0; font-family: var(--font-heading); font-size: 1.875rem; font-weight: 700; letter-spacing: -0.025em; }
   .featured__all { font-size: 0.875rem; color: var(--muted-foreground); text-decoration: none; transition: color var(--duration-fast) var(--ease-enter); }
   .featured__all:hover { color: var(--primary-text); }
   .featured__grid { display: grid; gap: 24px; grid-template-columns: 1fr; }
-  .featured__support { display: grid; gap: 20px; }
-  @media (min-width: 640px) {
-    .featured__head { flex-direction: row; align-items: flex-end; justify-content: space-between; }
-    .featured__support { grid-template-columns: repeat(2, 1fr); }
-  }
-  @media (min-width: 1024px) {
-    .featured__grid--split { grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.8fr); }
-    .featured__support { grid-template-columns: 1fr; }
-  }
+  @media (min-width: 640px) { .featured__grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1024px) { .featured__grid { grid-template-columns: repeat(3, 1fr); } }
 
   /* Newsletter */
   .nl-section { border-top: 1px solid var(--border); padding: 64px 24px; }

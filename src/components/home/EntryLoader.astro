@@ -6,10 +6,10 @@ interface Props { locale: 'vi' | 'en' }
 const { locale } = Astro.props
 const isVi = locale === 'vi'
 const sublabel = isVi
-  ? 'Ghi chú kỹ thuật, AI workflow, sản phẩm số'
-  : 'Technical notes, AI workflows, digital products'
+  ? 'Ghi chép về backend, kiểm thử và AI agent'
+  : 'Notes on backend, testing, and AI agents'
 const label = isVi ? 'Đang mở GTKBlog' : 'Opening GTKBlog'
-const topics = ['AI', 'Next.js', 'Payload']
+const topics = ['Java', 'TDD', 'AI agent']
 ---
 
 <div class="homepage-entry-loader" id="entry-loader" role="status" aria-live="polite" aria-label={label}>

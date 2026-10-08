@@ -10,8 +10,9 @@ const explore = [
   { href: '/blog', label: isVi ? 'Blog' : 'Blog' },
   // Tạm ẩn theo yêu cầu sir — mở lại khi triển khai products.
   // { href: '/products', label: isVi ? 'Sản phẩm' : 'Products' },
-  { href: '/about', label: isVi ? 'Về blog' : 'About' },
-  { href: '/me', label: isVi ? 'Tác giả' : 'Me' },
+  // Tạm ẩn cho tới khi trang có nội dung thật (route /about và /me vẫn còn).
+  // { href: '/about', label: isVi ? 'Về blog' : 'About' },
+  // { href: '/me', label: isVi ? 'Tác giả' : 'Me' },
 ]
 ---
 
@@ -22,8 +23,8 @@ const explore = [
         <a href={`/${locale}/`} class="site-footer__logo">GTKBlog</a>
         <p class="site-footer__tagline">
           {isVi
-            ? 'Blog công nghệ & AI cá nhân. Chia sẻ kiến thức, sản phẩm số.'
-            : 'Personal tech & AI blog. Sharing knowledge and digital products.'}
+            ? 'Ghi chép của tôi về backend, kiểm thử và AI agent.'
+            : 'My notes on backend, testing, and AI agents.'}
         </p>
       </div>
 
@@ -58,7 +59,7 @@ const explore = [
     color: #FAF8F5; text-decoration: none; transition: color var(--duration-fast) var(--ease-enter);
   }
   .site-footer__logo:hover { color: var(--primary); }
-  .site-footer__tagline { margin-top: 16px; max-width: 20rem; font-size: 0.875rem; line-height: 1.6; color: #B8AEA5; }
+  .site-footer__tagline { margin-top: 16px; max-width: 20rem; font-size: 0.875rem; line-height: 1.6; text-wrap: pretty; color: #B8AEA5; }
   .site-footer__heading { margin-bottom: 16px; font-family: var(--font-heading); font-size: 0.875rem; font-weight: 600; color: #FAF8F5; }
   .site-footer__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
   .site-footer__list a { font-size: 0.875rem; color: #B8AEA5; text-decoration: none; transition: color var(--duration-fast) var(--ease-enter); }

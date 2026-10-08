@@ -14,12 +14,9 @@ const mm = gsap.matchMedia()
 const EASE = 'power3.out'
 
 mm.add(
-  {
-    motion: '(prefers-reduced-motion: no-preference)',
-    fine: '(pointer: fine)',
-  },
+  { motion: '(prefers-reduced-motion: no-preference)' },
   (ctx) => {
-    const { motion, fine } = ctx.conditions as { motion: boolean; fine: boolean }
+    const { motion } = ctx.conditions as { motion: boolean }
     if (!motion) return
 
     /* ---------- Hero: timeline mở màn ---------- */
@@ -39,40 +36,6 @@ mm.add(
       if (sub) tl.fromTo(sub, { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: 0.6 }, 0.32)
       if (chips.length) tl.fromTo(chips, { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.5, stagger: 0.05 }, 0.44)
       if (ctas.length) tl.fromTo(ctas, { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.5, stagger: 0.08 }, 0.56)
-
-      /* ---------- Hero: spotlight + parallax bám con trỏ (quickTo, không repaint thô) ---------- */
-      if (fine) {
-        const setX = gsap.quickTo(hero, '--hero-pointer-x' as any, { duration: 0.5, ease: 'power2.out' })
-        const setY = gsap.quickTo(hero, '--hero-pointer-y' as any, { duration: 0.5, ease: 'power2.out' })
-        const sheets = hero.querySelectorAll('.hero-notebook-sheet')
-        const driftX = gsap.quickTo(sheets, 'x', { duration: 0.8, ease: 'power2.out' })
-        const driftY = gsap.quickTo(sheets, 'y', { duration: 0.8, ease: 'power2.out' })
-        let rect: DOMRect | null = null
-
-        hero.addEventListener('pointerenter', () => {
-          rect = hero.getBoundingClientRect()
-          gsap.to(hero, { '--hero-pointer-opacity': 1, duration: 0.35 })
-          hero.dataset.heroActive = 'true'
-        })
-        hero.addEventListener('pointermove', (e) => {
-          if (!rect) rect = hero.getBoundingClientRect()
-          const nx = (e.clientX - rect.left) / rect.width
-          const ny = (e.clientY - rect.top) / rect.height
-          setX(nx * 100)
-          setY(ny * 100)
-          // Giấy trôi ngược con trỏ 4–10px cho chiều sâu.
-          driftX((0.5 - nx) * 10)
-          driftY((0.5 - ny) * 8)
-        })
-        hero.addEventListener('pointerleave', () => {
-          gsap.to(hero, { '--hero-pointer-opacity': 0, duration: 0.4 })
-          driftX(0)
-          driftY(0)
-          hero.dataset.heroActive = 'false'
-          rect = null
-        })
-        window.addEventListener('scroll', () => { rect = null }, { passive: true })
-      }
     }
 
     /* ---------- Reveal khi cuộn: ScrollTrigger.batch có stagger ----------

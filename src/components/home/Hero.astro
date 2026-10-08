@@ -1,16 +1,16 @@
 ---
-// Hero trang chủ — port 1-1 từ hero-intelligence-background.tsx + page.tsx.
-// Nền "sổ tay": giấy kẻ ô, trang sổ, các tờ nghiêng, đường chú thích trôi, ghim nhấp
-// nháy, và vệt sáng bám con trỏ (spotlight) qua biến CSS. Script set toạ độ con trỏ.
+// Hero trang chủ — port từ hero-intelligence-background.tsx + page.tsx.
+// Nền "sổ tay": giấy kẻ ô, trang sổ, các tờ nghiêng và đường chú thích trôi.
 interface Props {
   locale: 'vi' | 'en'
   title: string
   titleHighlight: string
   subtitle: string
   ctaBlog: string
+  topics: string[]
   ctaProducts?: string // tạm ẩn theo yêu cầu sir — truyền lại khi triển khai products
 }
-const { locale, title, titleHighlight, subtitle, ctaBlog, ctaProducts } = Astro.props
+const { locale, title, titleHighlight, subtitle, ctaBlog, topics, ctaProducts } = Astro.props
 
 const sheets = [
   'left:8%; top:18%; height:11rem; width:8rem; transform:rotate(-7deg);',
@@ -23,20 +23,16 @@ const rules = [
   { s: 'bottom:30%; left:25%; width:12rem;', d: '3.1s' },
   { s: 'bottom:24%; right:22%; width:9rem;', d: '4.4s' },
 ]
-const pins = ['left:21%; top:29%;', 'right:27%; top:38%;', 'left:34%; bottom:28%;', 'right:19%; bottom:31%;']
-const topics = ['AI workflow', 'Next.js', 'Payload CMS', locale === 'vi' ? 'sản phẩm số' : 'digital products']
 ---
 
 <section class="hero">
   <div class="hero-interaction-frame" id="hero-frame">
     <div class="hero-intelligence-background" aria-hidden="true">
       <div class="hero-bg-gradient"></div>
-      <div class="hero-pointer-spotlight"></div>
       <div class="hero-notebook-ruled-paper"></div>
       <div class="hero-notebook-spread"></div>
       {sheets.map((s) => <span class="hero-notebook-sheet" style={s}></span>)}
       {rules.map((r) => <span class="hero-annotation-rule" style={`${r.s} animation-delay:${r.d};`}></span>)}
-      {pins.map((p, i) => <span class="hero-annotation-pin" style={`${p} animation-delay:${i * 0.85}s;`}></span>)}
     </div>
 
     <div class="hero-content">
@@ -62,8 +58,9 @@ const topics = ['AI workflow', 'Next.js', 'Payload CMS', locale === 'vi' ? 'sả
     font-family: var(--font-heading); font-weight: 700; letter-spacing: -0.025em;
     font-size: 1.875rem; line-height: 1.15;
   }
-  .hero-title__hl { color: var(--primary-text); }
-  .hero-subtitle { margin: 0; max-width: 36rem; font-size: 1rem; color: var(--muted-foreground); }
+  .hero-title { text-wrap: balance; }
+  .hero-title__hl { color: var(--primary-text); white-space: nowrap; }
+  .hero-subtitle { margin: 0; max-width: 36rem; text-wrap: pretty; font-size: 1rem; color: var(--muted-foreground); }
   /* Nhãn chủ đề, không phải nút: không viền/nền/pill, chỉ chữ mờ nhỏ cách đều. */
   .hero-chips { margin-top: 24px; display: flex; max-width: 42rem; flex-wrap: wrap; justify-content: center; gap: 4px 20px; }
   .hero-chip {
