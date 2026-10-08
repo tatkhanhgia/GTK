@@ -1,13 +1,12 @@
 ---
 // Gốc / -> /vi/. Meta refresh: chạy trên mọi static host (kể cả Cloudflare Pages).
-const canonical = new URL('/vi/', Astro.site).href
 ---
 <!doctype html>
 <html lang="vi">
   <head>
     <meta charset="utf-8" />
     <meta http-equiv="refresh" content="0; url=/vi/" />
-    <link rel="canonical" href={canonical} />
+    <link rel="canonical" href="/vi/" />
     <title>GTK Blog</title>
   </head>
   <body><a href="/vi/">GTK Blog</a></body>

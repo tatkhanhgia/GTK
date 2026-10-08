@@ -3,8 +3,9 @@
 // badge chủ đề, tiêu đề, excerpt, ngày + thời lượng đọc. Hover nhấc nhẹ.
 import type { Post } from '../lib/snapshot'
 import TopicBadge from './TopicBadge.astro'
-interface Props { post: Post; locale: string; index?: number }
-const { post, locale, index = 0 } = Astro.props
+interface Props { post: Post; locale: string; index?: number; headingLevel?: 2 | 3 }
+const { post, locale, index = 0, headingLevel = 2 } = Astro.props
+const Heading = `h${headingLevel}` as 'h2' | 'h3'
 const isVi = locale === 'vi'
 const href = `/${locale}/blog/${post.slug}/`
 
@@ -38,7 +39,7 @@ const reading = post.readingTime ? `${post.readingTime} ${isVi ? 'phút đọc' 
 
   <div class="blog-card__body">
     {post.category?.name && <TopicBadge label={post.category.name} />}
-    <a href={href}><h2 class="blog-card__title">{post.title}</h2></a>
+    <a href={href}><Heading class="blog-card__title">{post.title}</Heading></a>
     {post.excerpt && <p class="blog-card__excerpt">{post.excerpt}</p>}
     <div class="blog-card__meta">
       {date && <span>{date}</span>}

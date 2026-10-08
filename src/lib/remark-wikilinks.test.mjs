@@ -11,6 +11,10 @@ note('2026-08-25-tdd-api', `title: '"Mint API" — TDD không ổn định'\npub
 note('2026-09-14-timezone', `title: "Múi giờ: hai cổng"\npublish: true`)
 note('2026-09-15-ci-draft', `title: Bản nháp\npublish: false`)
 note('Knowledge', `title: Knowledge`)
+note('2026-10-01-yaml-upper', `title: Tiêu đề thường # ghi chú\npublish: True # đã duyệt`)
+note('2026-10-02-yaml-quoted', `publish: "true"\ntitle: "Tiêu đề: có nháy" # ghi chú`)
+note('2026-10-03-yaml-folded', `title: >-\n  Tiêu đề gập\n  hai dòng\npublish: true`)
+note('2026-10-04-yaml-off', `title: Chưa đăng\npublish: false # tạm ẩn`)
 
 const text = (value) => ({ type: 'text', value })
 const para = (...children) => ({ type: 'paragraph', children })
@@ -80,4 +84,30 @@ test('mục Liên quan rỗng sau khi lọc thì bỏ luôn tiêu đề, mục k
 test('mục danh sách ngoài Liên quan bắt đầu bằng wikilink không giải được chỉ rút về chữ', () => {
   const out = run([ul(li(text('[[Knowledge]] là kho chung.')))])
   assert.deepEqual(out, [ul(li(text('Knowledge'), text(' là kho chung.')))])
+})
+
+test('publish/title đọc đúng với YAML thật: True, có nháy, chú thích, block scalar; false thì không link', () => {
+  const out = run([
+    para(text('[[2026-10-01-yaml-upper]] [[2026-10-02-yaml-quoted]] [[2026-10-03-yaml-folded]] [[2026-10-04-yaml-off]]')),
+  ])
+  assert.deepEqual(out, [
+    para(
+      link('/vi/blog/2026-10-01-yaml-upper/', 'Tiêu đề thường'),
+      text(' '),
+      link('/vi/blog/2026-10-02-yaml-quoted/', 'Tiêu đề: có nháy'),
+      text(' '),
+      link('/vi/blog/2026-10-03-yaml-folded/', 'Tiêu đề gập hai dòng'),
+      text(' '),
+      text('2026-10-04-yaml-off'),
+    ),
+  ])
+})
+
+test('mục Liên quan có danh sách con thì không bị xoá, nội dung con còn nguyên', () => {
+  const nested = { type: 'listItem', children: [para(text('[[Knowledge]] — hub.')), ul(li(text('Ghi chú con quan trọng.')))] }
+  const out = run([h2('Liên quan'), ul(nested, li(text('[[Knowledge]] — hub khác.')))])
+  assert.deepEqual(out, [
+    h2('Liên quan'),
+    ul({ type: 'listItem', children: [para(text('Knowledge'), text(' — hub.')), ul(li(text('Ghi chú con quan trọng.')))] }),
+  ])
 })

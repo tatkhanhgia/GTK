@@ -7,6 +7,9 @@ const LABELS: Record<string, string> = {
   tdd: 'Kiểm thử TDD',
 }
 
+// Ba chủ đề đang có bài, theo thứ tự hiển thị ở trang chủ (chip hero, màn chào).
+export const HOME_TOPICS = ['java-jdbc-timezone', 'tdd', 'ai-agent-harness'].map(topicLabel)
+
 export function topicLabel(slug: string): string {
   const known = LABELS[slug]
   if (known) return known

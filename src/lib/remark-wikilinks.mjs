@@ -13,8 +13,7 @@ const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const RELATED_HEADING_RE = /^(liên quan|related)$/i
 const WIKILINK_SRC = String.raw`(?<!!)\[\[([^\[\]|#\n]*)(?:#([^\[\]|\n]*))?(?:\|([^\[\]\n]*))?\]\]`
 
-function unquote(raw) {
-  const v = raw.trim()
+function unquote(v) {
   if (v.length >= 2 && v.startsWith('"') && v.endsWith('"')) {
     try {
       return JSON.parse(v)
@@ -26,15 +25,29 @@ function unquote(raw) {
   return v
 }
 
+// Giá trị scalar một dòng: cắt chú thích ` # ...` ngoài dấu nháy rồi bỏ nháy.
+function scalar(raw) {
+  const v = raw.trim()
+  const quoted = v.match(/^"(?:[^"\\]|\\.)*"/) ?? v.match(/^'(?:[^']|'')*'/)
+  return unquote(quoted ? quoted[0] : v.replace(/\s+#.*$/, ''))
+}
+
+// Chỉ đọc hai khoá `publish` và `title` ở cấp ngoài cùng; đủ cho YAML thật của note:
+// `True`, giá trị có nháy/chú thích, scalar nhiều dòng (`>-`, `|`, hoặc dòng nối thụt lề).
 function readFrontmatter(source) {
   const lines = source.split(/\r?\n/)
   if (lines[0]?.trim() !== '---') return {}
   const end = lines.indexOf('---', 1)
   if (end === -1) return {}
   const out = {}
-  for (const line of lines.slice(1, end)) {
-    const m = line.match(/^(publish|title):\s*(.*)$/)
-    if (m) out[m[1]] = unquote(m[2])
+  for (let i = 1; i < end; i++) {
+    const m = lines[i].match(/^(publish|title):\s*(.*)$/)
+    if (!m) continue
+    const continuation = []
+    while (i + 1 < end && /^\s+\S/.test(lines[i + 1])) continuation.push(lines[++i].trim())
+    const head = m[2].trim()
+    if (/^[>|][+-]?\d*(\s+#.*)?$/.test(head)) out[m[1]] = continuation.join(' ')
+    else out[m[1]] = scalar([head, ...continuation].join(' '))
   }
   return out
 }
@@ -47,7 +60,7 @@ function buildIndex(dir) {
     const slug = file.slice(0, -3)
     if (!SLUG_RE.test(slug)) continue
     const fm = readFrontmatter(readFileSync(path.join(dir, file), 'utf8'))
-    if (fm.publish !== 'true') continue
+    if (fm.publish?.toLowerCase() !== 'true') continue
     index.set(slug, { slug, title: fm.title || slug })
   }
   return index
@@ -76,9 +89,11 @@ function plainText(link) {
   return link.alias || link.target || link.heading
 }
 
-// Mục "Liên quan" chỉ chứa wikilink nội bộ: bắt đầu bằng wikilink không giải được và
-// không có wikilink nào giải được.
+// Mục "Liên quan" chỉ chứa wikilink nội bộ: bắt đầu bằng wikilink không giải được, không có
+// wikilink nào giải được và không có danh sách con.
 function isInternalOnly(item, index) {
+  // Mục có danh sách con mang nội dung thật: không xoá (wikilink không giải được sẽ rút về chữ).
+  if (item.children?.some((child) => child.type === 'list')) return false
   const links = parseWikilinks(textOf(item))
   if (links.length === 0 || links.some((l) => lookup(index, l))) return false
   const first = item.children?.[0]?.children?.[0]

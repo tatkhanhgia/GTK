@@ -4,6 +4,7 @@ import BlogCard from '@/components/BlogCard.astro'
 import EntryLoader from '@/components/home/EntryLoader.astro'
 import Hero from '@/components/home/Hero.astro'
 import { getPosts, type Locale } from '@/lib/snapshot'
+import { HOME_TOPICS } from '@/lib/topics'
 
 export function getStaticPaths() {
   return [{ params: { locale: 'vi' } }]
@@ -17,7 +18,7 @@ const t = isVi
   ? {
       title: 'Ghi chép về backend, kiểm thử và',
       titleHighlight: 'AI agent',
-      subtitle: 'Tôi viết lại những gì mình tìm ra khi làm việc: lỗi múi giờ giữa Java và JDBC, cách viết test cho API, và cách vận hành một đội AI agent.',
+      subtitle: 'Tôi ghi lại những gì tôi tìm ra khi làm việc và học được từ nhóm trao đổi kiến thức: lỗi múi giờ giữa Java và JDBC, khi nào nên và không nên viết test trước cho API, cách vận hành một đội AI agent.',
       ctaBlog: 'Đọc ghi chép mới',
       // ctaProducts: 'Xem tôi đang xây gì', // tạm ẩn theo yêu cầu sir
       latest: 'Bài viết mới',
@@ -26,7 +27,7 @@ const t = isVi
   : {
       title: 'Notes on backend, testing, and',
       titleHighlight: 'AI agents',
-      subtitle: 'I write down what I figure out at work: timezone bugs between Java and JDBC, how to test an API, and how to run a team of AI agents.',
+      subtitle: 'I write down what I find out at work and learn from a knowledge-sharing group: timezone bugs between Java and JDBC, when to and when not to write tests first for an API, how to run a team of AI agents.',
       ctaBlog: 'Read latest notes',
       // ctaProducts: 'See what I build', // tạm ẩn theo yêu cầu sir
       latest: 'Latest posts',
@@ -34,24 +35,6 @@ const t = isVi
     }
 
 const posts = (await getPosts(locale)).slice(0, 3)
-
-const nl = isVi
-  ? {
-      eyebrow: 'Newsletter',
-      title: 'Theo dõi ghi chép xây dựng',
-      subtitle: 'Nhận ghi chép mới về AI workflow, Next.js, Payload CMS và sản phẩm số thực hành.',
-      placeholder: 'Nhập email của bạn',
-      cta: 'Đăng ký',
-      note: 'Đăng ký email sẽ mở khi backend được kết nối.',
-    }
-  : {
-      eyebrow: 'Newsletter',
-      title: 'Follow the build notes',
-      subtitle: 'Get notes on AI workflows, Next.js, Payload CMS, and practical digital products.',
-      placeholder: 'Enter your email',
-      cta: 'Subscribe',
-      note: 'Email subscription opens once the backend is connected.',
-    }
 ---
 
 <Base title="GTK Blog" description={t.subtitle} lang={locale}>
@@ -63,7 +46,7 @@ const nl = isVi
     titleHighlight={t.titleHighlight}
     subtitle={t.subtitle}
     ctaBlog={t.ctaBlog}
-    topics={isVi ? ['Java và JDBC', 'Kiểm thử và TDD', 'AI agent'] : ['Java and JDBC', 'Testing and TDD', 'AI agents']}
+    topics={HOME_TOPICS}
   />
 
   {posts.length > 0 && (
@@ -74,7 +57,7 @@ const nl = isVi
           <a href={`/${locale}/blog/`} class="featured__all">{t.viewAll}</a>
         </div>
         <div class="featured__grid">
-          {posts.map((post, i) => <BlogCard post={post} locale={locale} index={i} />)}
+          {posts.map((post, i) => <BlogCard post={post} locale={locale} index={i} headingLevel={3} />)}
         </div>
       </div>
     </section>
@@ -94,24 +77,4 @@ const nl = isVi
   .featured__grid { display: grid; gap: 24px; grid-template-columns: 1fr; }
   @media (min-width: 640px) { .featured__grid { grid-template-columns: repeat(2, 1fr); } }
   @media (min-width: 1024px) { .featured__grid { grid-template-columns: repeat(3, 1fr); } }
-
-  /* Newsletter */
-  .nl-section { border-top: 1px solid var(--border); padding: 64px 24px; }
-  .nl-card { position: relative; overflow: hidden; margin: 0 auto; max-width: 42rem; border-radius: 24px; border: 1px solid color-mix(in oklab, var(--border) 60%, transparent); padding: 48px 24px; text-align: center; }
-  .nl-card__ambient { position: absolute; inset: 0; }
-  .nl-card__inner { position: relative; z-index: 10; margin: 0 auto; max-width: 36rem; }
-  .nl-card__eyebrow { margin: 0; font-size: 0.875rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.18em; color: var(--primary-text); }
-  .nl-card__title { margin: 12px 0 0; font-family: var(--font-heading); font-size: 1.5rem; font-weight: 600; }
-  .nl-card__sub { margin: 12px 0 0; font-size: 0.875rem; line-height: 1.7; color: var(--muted-foreground); }
-  .nl-form { margin-top: 24px; display: flex; flex-direction: column; gap: 12px; }
-  .nl-input { height: 44px; border-radius: 12px; border: 1px solid var(--border); background: color-mix(in oklab, var(--background) 90%, transparent); padding-inline: 16px; font: inherit; color: var(--foreground); }
-  .nl-input:focus { outline: 2px solid color-mix(in oklab, var(--primary) 40%, transparent); outline-offset: 1px; }
-  .nl-btn { height: 44px; border-radius: 12px; border: none; background: var(--primary); color: var(--primary-foreground); padding-inline: 20px; font: inherit; font-weight: 500; cursor: pointer; transition: filter var(--duration-fast) var(--ease-enter); }
-  .nl-btn:hover { filter: brightness(1.05); }
-  .nl-msg { margin: 12px 0 0; font-size: 0.875rem; color: var(--muted-foreground); }
-  @media (min-width: 640px) {
-    .nl-card { padding: 48px 40px; }
-    .nl-form { flex-direction: row; }
-    .nl-input { flex: 1; }
-  }
 </style>

@@ -7,7 +7,7 @@
     "sync": "node scripts/sync-snapshot.mjs",
     "test": "node --test \"src/lib/*.test.mjs\"",
     "dev": "npm run sync && astro dev",
-    "build": "npm run sync && astro build",
+    "build": "npm run sync && astro build --force",
     "preview": "npm run build && wrangler dev",
     "deploy": "npm run build && wrangler deploy",
     "cf-typegen": "wrangler types"

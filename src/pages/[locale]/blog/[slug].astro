@@ -65,13 +65,13 @@ const meta = [post.author?.name, date, reading].filter(Boolean).join(' · ')
     {(newer || older) && (
       <nav class="article-nav" aria-label={isVi ? 'Bài viết khác' : 'More articles'}>
         {newer && (
-          <a href={`/${locale}/blog/${newer.slug}/`} class="article-nav__link article-nav__link--newer" rel="prev">
+          <a href={`/${locale}/blog/${newer.slug}/`} class="article-nav__link article-nav__link--newer">
             <span class="article-nav__label">← {isVi ? 'Bài mới hơn' : 'Newer'}</span>
             <span class="article-nav__title">{newer.title}</span>
           </a>
         )}
         {older && (
-          <a href={`/${locale}/blog/${older.slug}/`} class="article-nav__link article-nav__link--older" rel="next">
+          <a href={`/${locale}/blog/${older.slug}/`} class="article-nav__link article-nav__link--older">
             <span class="article-nav__label">{isVi ? 'Bài cũ hơn' : 'Older'} →</span>
             <span class="article-nav__title">{older.title}</span>
           </a>
@@ -192,6 +192,8 @@ const meta = [post.author?.name, date, reading].filter(Boolean).join(' · ')
   /* Drop-cap chữ đầu bài — chỉ khi bài thật sự mở bằng một đoạn văn: đoạn là con đầu tiên, hoặc
      đứng ngay sau H1 đầu (H1 này bị ẩn). Bài mở bằng danh sách/tiêu đề phụ thì không có. */
   .article-prose > :global(h1:first-child + p) { margin-top: 0; }
+  /* flow-root giữ chữ cái nổi nằm gọn trong đoạn, không kéo ảnh/khối code kế tiếp chạy cạnh nó. */
+  .article-prose > :global(:is(p:first-child, h1:first-child + p)) { display: flow-root; }
   .article-prose > :global(:is(p:first-child, h1:first-child + p)::first-letter) {
     font-family: var(--font-heading);
     font-size: 3.4em;

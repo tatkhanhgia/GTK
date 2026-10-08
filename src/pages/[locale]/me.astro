@@ -9,9 +9,9 @@ export function getStaticPaths() {
 const locale = Astro.params.locale as Locale
 const isVi = locale === 'vi'
 const copy = isVi
-  ? { eyebrow: 'Tác giả', title: 'Trang giới thiệu đang cập nhật', description: 'Hồ sơ tác giả (câu chuyện, nguyên tắc, dòng thời gian, kỹ năng) sẽ hiện ở đây khi bạn điền phần "Author Profile" trong CMS.', backLabel: '← Về trang chủ' }
-  : { eyebrow: 'Author', title: 'About-me is being written', description: 'The author profile (story, principles, timeline, skills) will appear here once you fill in the Author Profile in the CMS.', backLabel: '← Back home' }
+  ? { eyebrow: 'Tác giả', title: 'Trang giới thiệu đang cập nhật', description: 'Tôi đang viết phần giới thiệu về bản thân. Trong lúc đó, bạn có thể đọc các ghi chép của tôi ở trang blog.', backLabel: '← Về trang chủ' }
+  : { eyebrow: 'Author', title: 'The author page is being written', description: 'I am still writing the introduction about myself. Meanwhile, you can read my notes on the blog.', backLabel: '← Back home' }
 ---
-<Base title={`${copy.eyebrow} — GTK Blog`} description={copy.description} lang={locale}>
+<Base title={`${copy.eyebrow} — GTK Blog`} description={copy.description} lang={locale} noindex>
   <ComingSoon eyebrow={copy.eyebrow} title={copy.title} description={copy.description} backHref={`/${locale}/`} backLabel={copy.backLabel} />
 </Base>

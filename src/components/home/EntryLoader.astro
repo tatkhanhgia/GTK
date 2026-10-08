@@ -2,6 +2,7 @@
 // Loader mở trang chủ — port từ homepage-entry-loader.tsx.
 // Overlay toàn màn hình <= 600ms (cả fade), tối đa 1 lần mỗi phiên trình duyệt. CSS mặc định
 // ẨN overlay; script chỉ bật [data-active] khi lượt này đáng chào, rồi gỡ khỏi DOM.
+import { HOME_TOPICS } from '@/lib/topics'
 interface Props { locale: 'vi' | 'en' }
 const { locale } = Astro.props
 const isVi = locale === 'vi'
@@ -9,7 +10,7 @@ const sublabel = isVi
   ? 'Ghi chép về backend, kiểm thử và AI agent'
   : 'Notes on backend, testing, and AI agents'
 const label = isVi ? 'Đang mở GTKBlog' : 'Opening GTKBlog'
-const topics = ['Java', 'TDD', 'AI agent']
+const topics = HOME_TOPICS
 ---
 
 <div class="homepage-entry-loader" id="entry-loader" role="status" aria-live="polite" aria-label={label}>
