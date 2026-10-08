@@ -11,3 +11,6 @@ public/media/
 !.dev.vars.example
 .env*
 !.env.example
+
+# impeccable engine cache
+.impeccable-cache/

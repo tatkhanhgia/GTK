@@ -1,0 +1,5 @@
+source: https://github.com/pbakaus/impeccable
+commit: 778c8a7b71ccd5bfe3ca6ac68c15d9d872d0f87d
+skill_version: 4.5.0
+engine: 0.1.11
+copied: 2026-10-08 (skill folder only; upstream .claude/settings.json hooks NOT installed)
