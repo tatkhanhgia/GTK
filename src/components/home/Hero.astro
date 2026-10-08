@@ -83,6 +83,8 @@ const rules = [
     color: var(--secondary-foreground); backdrop-filter: blur(4px);
   }
   .hero-cta--secondary:hover { transform: translateY(-2px); background: var(--secondary); }
+  /* Nhấn lún nhẹ; rút ngắn transition trong lúc nhấn cho đúng nhịp micro. */
+  .hero-cta:active { transform: scale(0.97); transition-duration: var(--duration-fast); }
   @media (min-width: 640px) { .hero-title { font-size: 2.25rem; } }
   @media (min-width: 768px) { .hero-title { font-size: 3rem; } .hero-subtitle { font-size: 1.125rem; } }
 </style>

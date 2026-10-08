@@ -28,4 +28,19 @@
   .theme-toggle .icon-sun { display: none; }
   :global(html.dark) .theme-toggle .icon-moon { display: none; }
   :global(html.dark) .theme-toggle .icon-sun { display: inline; }
+  /* Nhấn lún nhẹ; icon mới vào bằng cú xoay khi đổi sáng/tối
+     (display none -> inline khiến animation chạy lại mỗi lần đổi). */
+  .theme-toggle {
+    transition: background-color var(--duration-fast) var(--ease-enter),
+      transform var(--duration-fast) var(--ease-enter);
+  }
+  .theme-toggle:active { transform: scale(0.97); }
+  @keyframes gtk-icon-turn {
+    from { opacity: 0; transform: rotate(-90deg) scale(0.6); }
+    to { opacity: 1; transform: none; }
+  }
+  .theme-toggle .icon-moon,
+  :global(html.dark) .theme-toggle .icon-sun {
+    animation: gtk-icon-turn var(--duration-micro) var(--ease-enter);
+  }
 </style>

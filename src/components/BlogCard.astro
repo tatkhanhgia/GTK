@@ -53,11 +53,22 @@ const reading = post.readingTime ? `${post.readingTime} ${isVi ? 'phút đọc' 
     overflow: hidden; border-radius: var(--radius-lg);
     border: 1px solid var(--border); background: var(--card);
   }
-  .blog-card:hover { transform: translateY(-2px); border-color: color-mix(in oklab, var(--primary) 20%, var(--border)); box-shadow: 0 4px 12px color-mix(in oklab, var(--foreground) 8%, transparent); }
   .blog-card__thumb-link { display: block; }
   .blog-card__thumb { position: relative; overflow: hidden; background: var(--muted); }
-  .blog-card__img { width: 100%; height: 100%; object-fit: cover; }
-  .blog-card:hover .blog-card__img { transform: scale(1.03); }
+  .blog-card__img {
+    width: 100%; height: 100%; object-fit: cover;
+    transition: transform var(--duration-normal) var(--ease-enter);
+  }
+  /* Nâng nhẹ + shadow sâu hơn + ảnh zoom rất nhẹ — bọc hover:hover để hover không "dính"
+     khi chạm trên màn cảm ứng; trạng thái tĩnh giữ nguyên, chỉ transform/opacity. */
+  @media (hover: hover) {
+    .blog-card:hover {
+      transform: translateY(-2px);
+      border-color: color-mix(in oklab, var(--primary) 20%, var(--border));
+      box-shadow: 0 12px 28px color-mix(in oklab, var(--foreground) 10%, transparent);
+    }
+    .blog-card:hover .blog-card__img { transform: scale(1.03); }
+  }
   .blog-card__placeholder {
     position: absolute; inset: 0; overflow: hidden;
     background: linear-gradient(135deg, var(--muted) 0%, var(--background) 48%, color-mix(in oklab, var(--primary) 18%, var(--background)) 100%);

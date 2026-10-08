@@ -60,10 +60,19 @@ const topics = HOME_TOPICS
       sessionStorage.setItem('gtk-entry-seen', '1')
     } catch (e) { el.remove(); return }
     el.setAttribute('data-active', '')
+    // Báo cho motion.ts biết màn chào đang chạy: hero/reveal đầu trang dựng vào tiếp nối
+    // lúc overlay nhả (~380ms) thay vì chạy sau overlay rồi bị "đốt". Gỡ cờ khi dỡ overlay.
+    document.documentElement.setAttribute('data-entry-splash', '')
+    window.__entrySplashAt = performance.now()
     var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+    var dismiss = function () {
+      document.documentElement.removeAttribute('data-entry-splash')
+      if (el) el.remove()
+      el = null
+    }
     // Shell fade xong ở 560ms; gỡ khỏi DOM ngay sau đó (reduced-motion thì gỡ nhanh).
-    setTimeout(function () { el.remove() }, reduce ? 260 : 580)
+    setTimeout(dismiss, reduce ? 260 : 580)
     // bfcache: nếu trang bị đóng băng rồi mở lại, đừng để màn chào kẹt trên đó.
-    window.addEventListener('pageshow', function (e) { if (e.persisted && el) el.remove() })
+    window.addEventListener('pageshow', function (e) { if (e.persisted && el) dismiss() })
   })()
 </script>

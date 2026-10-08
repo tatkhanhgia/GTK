@@ -13,6 +13,18 @@ gsap.registerPlugin(ScrollTrigger)
 const mm = gsap.matchMedia()
 const EASE = 'power3.out'
 
+// Bắt tay với màn chào trang chủ: EntryLoader (1 lần/phiên) đặt data-entry-splash + mốc
+// __entrySplashAt khi màn chào thật sự chạy và gỡ cờ lúc overlay bị dỡ (580ms). Nội dung
+// trang chỉ cần "tiếp nối" lúc overlay đang nhả (~380ms), không đợi gỡ DOM. Không splash
+// (phiên đã chào, back/forward, link nội bộ...) -> hold = 0, vào ngay như cũ.
+const SPLASH_HANDOFF_S = 0.42
+function entrySplashHold(): number {
+  const w = window as any
+  if (!document.documentElement.hasAttribute('data-entry-splash')) return 0
+  if (typeof w.__entrySplashAt !== 'number') return 0
+  return Math.max(0, SPLASH_HANDOFF_S - (performance.now() - w.__entrySplashAt) / 1000)
+}
+
 mm.add(
   { motion: '(prefers-reduced-motion: no-preference)' },
   (ctx) => {
@@ -28,14 +40,16 @@ mm.add(
       const ctas = hero.querySelectorAll('.hero-cta')
       const decor = hero.querySelectorAll('.hero-notebook-spread, .hero-notebook-sheet')
 
+      const hold = entrySplashHold()
       const tl = gsap.timeline({ defaults: { ease: EASE } })
       // Nền sổ (.from: dùng đúng opacity thật của nó, không bị CSS ẩn trước).
-      tl.from(decor, { autoAlpha: 0, scale: 0.96, duration: 0.9, stagger: 0.06 }, 0)
+      tl.from(decor, { autoAlpha: 0, scale: 0.96, duration: 0.45, stagger: 0.06 }, hold)
       // Chữ/CTA đã bị CSS ẩn (html.js-reveal) -> fromTo để dựng vào, tránh nháy.
-      if (title) tl.fromTo(title, { autoAlpha: 0, y: 22 }, { autoAlpha: 1, y: 0, duration: 0.7 }, 0.15)
-      if (sub) tl.fromTo(sub, { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: 0.6 }, 0.32)
-      if (chips.length) tl.fromTo(chips, { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.5, stagger: 0.05 }, 0.44)
-      if (ctas.length) tl.fromTo(ctas, { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.5, stagger: 0.08 }, 0.56)
+      // Tiêu đề -> mô tả -> chip -> CTA vào lần lượt; +hold để tiếp nối sau màn chào.
+      if (title) tl.fromTo(title, { autoAlpha: 0, y: 22 }, { autoAlpha: 1, y: 0, duration: 0.45 }, hold + 0.12)
+      if (sub) tl.fromTo(sub, { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: 0.4 }, hold + 0.26)
+      if (chips.length) tl.fromTo(chips, { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.4, stagger: 0.05 }, hold + 0.38)
+      if (ctas.length) tl.fromTo(ctas, { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.4, stagger: 0.07, clearProps: 'transform' }, hold + 0.48)
     }
 
     /* ---------- Reveal khi cuộn: ScrollTrigger.batch có stagger ----------
@@ -50,10 +64,19 @@ mm.add(
           gsap.to(batch, {
             autoAlpha: 1,
             y: 0,
-            duration: 0.7,
+            duration: 0.45,
             ease: EASE,
-            stagger: 0.08,
+            stagger: 0.06,
+            // Phần tử đã trong khung lúc mở trang vẫn đợi màn chào nhả hẳn cảm giác.
+            delay: entrySplashHold(),
             overwrite: true,
+            onComplete: () => {
+              // Nhả inline transform để CSS hover/active của phần tử reveal (thẻ bài nâng
+              // lên...) hoạt động trở lại. Phải gỡ luôn data-reveal: class js-reveal còn
+              // trên <html>, nếu chỉ clearProps thì CSS ẩn translateY(18px) áp lại.
+              gsap.set(batch, { clearProps: 'transform' })
+              batch.forEach((el) => el.removeAttribute('data-reveal'))
+            },
           }),
       })
     }

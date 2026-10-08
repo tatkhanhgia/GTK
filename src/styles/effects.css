@@ -249,8 +249,9 @@ html.dark .hero-notebook-ruled-paper { opacity: 0.24; }
   animation-delay: calc(100ms + var(--topic-index, 0) * 40ms);
 }
 @keyframes homepage-entry-shell {
-  0%, 68% { opacity: 1; }
-  100% { opacity: 0; visibility: hidden; }
+  /* Nhả mượt: đứng yên ~60% thời gian rồi mờ + nở rất nhẹ như được nhấc ra (chỉ opacity/transform). */
+  0%, 60% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: scale(1.015); visibility: hidden; }
 }
 @keyframes homepage-entry-field {
   0% { filter: saturate(0.92); transform: scale(1.04); }

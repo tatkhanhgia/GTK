@@ -12,5 +12,14 @@ const { label } = Astro.props
     padding: 3px 12px; font-size: 0.75rem; font-weight: 500;
     background: color-mix(in oklab, var(--primary) 12%, transparent);
     color: var(--primary-text); border: 1px solid color-mix(in oklab, var(--primary) 22%, transparent);
+    transition: background-color var(--duration-fast) var(--ease-enter),
+      border-color var(--duration-fast) var(--ease-enter);
+  }
+  /* Đổi tông ấm hơn khi trỏ tới; chỉ thiết bị có trỏ thật. */
+  @media (hover: hover) {
+    .topic-badge:hover {
+      background: color-mix(in oklab, var(--primary) 18%, transparent);
+      border-color: color-mix(in oklab, var(--primary) 32%, transparent);
+    }
   }
 </style>
