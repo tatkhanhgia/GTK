@@ -90,6 +90,53 @@ const canonical = noindex ? null : new URL(Astro.url.pathname, Astro.site).href
       // Con trỏ tuỳ chỉnh một hệ (chỉ pointer:fine, tự teardown khi reduce/flip).
       import '../scripts/cursor.ts'
     </script>
+    <script is:inline>
+      // Nền động ở trang lướt (trang chủ, danh sách) — trang đọc bài (.article-prose) không có.
+      // Ba phương án để sir so, chọn bằng ?bg=aurora|topo|grain|none (nhớ trong phiên),
+      // mặc định aurora. Chỉ dựng DOM; chuyển động hoàn toàn bằng CSS (transform/opacity).
+      ;(function () {
+        try {
+          if (document.querySelector('.article-prose')) return
+          var valid = { aurora: 1, topo: 1, grain: 1, none: 1 }
+          var q = new URLSearchParams(location.search).get('bg')
+          var bg = 'aurora'
+          try {
+            if (q && valid[q]) sessionStorage.setItem('gtk-bg', q)
+            var saved = sessionStorage.getItem('gtk-bg')
+            if (saved && valid[saved]) bg = saved
+          } catch (e) { if (q && valid[q]) bg = q }
+          if (bg === 'none') return
+          var el = document.createElement('div')
+          el.className = 'ambient'
+          el.setAttribute('aria-hidden', 'true')
+          el.setAttribute('data-bg', bg)
+          var html = ''
+          if (bg === 'aurora' || bg === 'grain') {
+            html += '<div class="ambient__blob ambient__blob--1"></div><div class="ambient__blob ambient__blob--2"></div><div class="ambient__blob ambient__blob--3"></div>'
+          }
+          if (bg === 'grain') html += '<div class="ambient__grain"></div>'
+          if (bg === 'topo') {
+            // Hai cụm đường đồng mức: vòng khép kín bán kính tăng dần, méo bằng tổng sin.
+            var paths = ''
+            var hills = [[1180, 260, 15, 0], [300, 820, 12, 2.1]]
+            hills.forEach(function (h) {
+              for (var k = 0; k < h[2]; k++) {
+                var r = 40 + k * 46, d = ''
+                for (var i = 0; i <= 96; i++) {
+                  var t = (i / 96) * Math.PI * 2
+                  var rr = r * (1 + 0.09 * Math.sin(3 * t + k * 0.45 + h[3]) + 0.05 * Math.sin(5 * t - k * 0.7) + 0.03 * Math.sin(9 * t + k))
+                  d += (i ? 'L' : 'M') + (h[0] + rr * Math.cos(t)).toFixed(1) + ' ' + (h[1] + rr * Math.sin(t) * 0.78).toFixed(1)
+                }
+                paths += '<path d="' + d + 'Z"/>'
+              }
+            })
+            html += '<svg class="ambient__topo" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">' + paths + '</svg>'
+          }
+          el.innerHTML = html
+          document.body.prepend(el)
+        } catch (e) {}
+      })()
+    </script>
   </body>
 </html>
 
