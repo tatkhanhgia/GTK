@@ -31,9 +31,7 @@ const meta = [post.author?.name, date, reading].filter(Boolean).join(' · ')
 ---
 
 <Base title={`${post.title} — GTK Blog`} description={post.excerpt ?? ''} lang={locale} type="article">
-  <div class="reading-progress" aria-hidden="true">
-    <div class="reading-progress__bar" id="reading-bar"></div>
-  </div>
+  <div class="read-progress" aria-hidden="true"><div class="read-progress__fill"></div></div>
 
   <article class="article">
     <a href={`/${locale}/blog/`} class="article__back">← {isVi ? 'Về danh sách' : 'Back to list'}</a>
@@ -81,6 +79,35 @@ const meta = [post.author?.name, date, reading].filter(Boolean).join(' · ')
   </article>
 
 </Base>
+
+<script>
+  // Thanh tiến độ đọc, dính mép dưới header: đo THÂN BÀI chứ không đo cả trang — 0% khi
+  // đầu bài chạm header, 100% khi cuối bài chạm đáy màn hình (chân trang và khung bài khác
+  // không tính). Là chỉ báo vị trí nên vẫn chạy khi giảm chuyển động. Đọc rect rồi mới ghi
+  // style, gộp vào một rAF; ResizeObserver bắt ảnh tải xong làm bài dài ra.
+  const bar = document.querySelector<HTMLElement>('.read-progress')
+  const fill = bar?.querySelector<HTMLElement>('.read-progress__fill')
+  const body = document.querySelector<HTMLElement>('.article-prose')
+  const header = document.querySelector<HTMLElement>('.site-header')
+  if (bar && fill && body) {
+    let frame = 0
+    const update = () => {
+      frame = 0
+      const top = header ? Math.max(0, header.getBoundingClientRect().bottom) : 0
+      const r = body.getBoundingClientRect()
+      const total = r.height - (window.innerHeight - top)
+      const p = total > 0 ? Math.min(Math.max((top - r.top) / total, 0), 1) : r.top < top ? 1 : 0
+      bar.style.top = `${top}px`
+      fill.style.transform = `scaleX(${p})`
+      bar.toggleAttribute('data-on', window.scrollY > 40)
+    }
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(update) }
+    update()
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule)
+    new ResizeObserver(schedule).observe(body)
+  }
+</script>
 
 <style>
   .article { margin: 0 auto; max-width: 44rem; padding: 56px 24px 96px; }
@@ -222,5 +249,19 @@ const meta = [post.author?.name, date, reading].filter(Boolean).join(' · ')
       display: block; position: sticky; left: 0; width: 100%;
       margin-top: 0.5rem; font-size: 0.8125rem; color: var(--muted-foreground);
     }
+  }
+
+  /* Thanh tiến độ đọc: ray mờ trọn bề ngang + phần đã đọc màu nhấn, nằm sát mép dưới
+     header (top do script đặt), hiện khi bắt đầu cuộn. */
+  .read-progress {
+    position: fixed; left: 0; right: 0; top: 0; z-index: 60;
+    height: 3px; transform: translateY(-100%);
+    background: color-mix(in oklab, var(--primary) 14%, transparent);
+    opacity: 0; transition: opacity 200ms ease-out; pointer-events: none;
+  }
+  .read-progress[data-on] { opacity: 1; }
+  .read-progress__fill {
+    height: 100%; background: var(--primary);
+    transform: scaleX(0); transform-origin: left; will-change: transform;
   }
 </style>

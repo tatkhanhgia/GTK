@@ -42,19 +42,6 @@ code, pre, kbd, samp { font-family: var(--font-mono); font-size: 0.875em; }
 .glow-warm { box-shadow: 0 0 20px rgba(217,119,87,0.12); }
 .ambient-warm { background: radial-gradient(circle, rgba(217,119,87,0.06) 0%, transparent 70%); }
 
-/* ---------- Reading progress ---------- */
-.reading-progress {
-  position: fixed; top: 0; left: 0; right: 0; z-index: 60;
-  height: 2px; background: transparent;
-}
-.reading-progress__bar {
-  height: 100%; transform-origin: left;
-  background: var(--primary);
-  transform: scaleX(0);
-  transition: transform 100ms ease-out;
-  will-change: transform;
-}
-
 /* ---------- Motion helpers ---------- */
 .animate-gpu { will-change: transform, opacity; transform: translateZ(0); backface-visibility: hidden; }
 .motion-card {
