@@ -1,12 +1,9 @@
-// Phản ứng theo chuột — con trỏ hệ thống luôn giữ nguyên. Ba phương án để sir so trên preview,
-// chọn bằng ?fx= trên URL (nhớ trong phiên khi chuyển trang):
-//   spot (mặc định) — đèn rọi trong thẻ bài: quầng sáng nhẹ + viền sáng phía gần chuột, chỉ
-//                      khi chuột nằm trên thẻ (CSS .blog-card[data-spot], biến --mx/--my).
-//   grid            — lưới chấm trên nền trang chỉ lộ ra quanh chuột (lớp .fx-grid dưới nội dung).
-//   none            — không gì cả.
+// Phản ứng theo chuột — con trỏ hệ thống luôn giữ nguyên (sir chốt “đèn rọi” 2026-10-10):
+// chỉ khi chuột nằm trên thẻ bài, một quầng sáng rất nhẹ theo chuột trong thẻ và viền thẻ sáng
+// phía gần chuột (CSS .blog-card[data-spot], biến --mx/--my). Ra khỏi thẻ là hết.
 // Kèm nam châm CTA hero (spring tự tính trên gsap.ticker). Mọi ghi style gộp trong một rAF.
-// Gate: chỉ chạy khi (pointer: fine); grid tắt khi giảm chuyển động (spot là chỉ báo vị trí
-// tĩnh, không chuyển động tự thân, nên giữ). Lỗi thì không có gì tồn tại.
+// Gate: chỉ chạy khi (pointer: fine); đèn rọi là chỉ báo vị trí tĩnh nên giữ khi giảm chuyển
+// động, nam châm thì tắt. Lỗi thì không có gì tồn tại.
 import gsap from 'gsap'
 
 const fine = matchMedia('(pointer: fine)')
@@ -15,40 +12,18 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)')
 const MAGNET_RADIUS = 80 // bán kính hút (px)
 const MAGNET_MAX = 7 // dịch tối đa (px)
 
-type Fx = 'spot' | 'grid' | 'none'
-function pickFx(): Fx {
-  const valid = (v: string | null): v is Fx => v === 'spot' || v === 'grid' || v === 'none'
-  const fromUrl = new URLSearchParams(location.search).get('fx')
-  try {
-    if (valid(fromUrl)) sessionStorage.setItem('gtk-fx', fromUrl)
-    const saved = sessionStorage.getItem('gtk-fx')
-    if (valid(saved)) return saved
-  } catch {}
-  return valid(fromUrl) ? fromUrl : 'spot'
-}
-
 let running = false
 let teardown: Array<() => void> = []
 
 function start() {
   running = true
-  const fx = pickFx()
   const root = document.documentElement
-  root.dataset.fx = fx
 
   const mouse = { x: -999, y: -999 }
   let shown = false
   let frame = 0
   let spotCard: HTMLElement | null = null
   let spotDirty = false
-
-  let grid: HTMLDivElement | null = null
-  if (fx === 'grid' && !reduce.matches) {
-    grid = document.createElement('div')
-    grid.className = 'fx-grid'
-    grid.setAttribute('aria-hidden', 'true')
-    document.body.appendChild(grid)
-  }
 
   const paint = () => {
     frame = 0
@@ -58,11 +33,6 @@ function start() {
       spotCard.style.setProperty('--my', `${mouse.y - r.top}px`)
       spotDirty = false
     }
-    if (grid) {
-      grid.style.setProperty('--mx', `${mouse.x}px`)
-      grid.style.setProperty('--my', `${mouse.y}px`)
-      grid.toggleAttribute('data-on', shown)
-    }
   }
   const schedule = () => { if (!frame) frame = requestAnimationFrame(paint) }
 
@@ -70,15 +40,13 @@ function start() {
     mouse.x = e.clientX
     mouse.y = e.clientY
     shown = true
-    if (fx === 'spot') {
-      const card = e.target instanceof Element ? e.target.closest<HTMLElement>('.blog-card') : null
-      if (card !== spotCard) {
-        spotCard?.removeAttribute('data-spot')
-        spotCard = card
-        spotCard?.setAttribute('data-spot', '')
-      }
-      spotDirty = !!spotCard
+    const card = e.target instanceof Element ? e.target.closest<HTMLElement>('.blog-card') : null
+    if (card !== spotCard) {
+      spotCard?.removeAttribute('data-spot')
+      spotCard = card
+      spotCard?.setAttribute('data-spot', '')
     }
+    spotDirty = !!spotCard
     schedule()
   }
   const onLeaveDoc = () => {
@@ -135,8 +103,6 @@ function start() {
       document.removeEventListener('pointermove', onMove)
       root.removeEventListener('mouseleave', onLeaveDoc)
       spotCard?.removeAttribute('data-spot')
-      grid?.remove()
-      delete root.dataset.fx
       magnets.forEach((m) => {
         gsap.killTweensOf(m.el)
         gsap.set(m.el, { clearProps: 'x,y' })

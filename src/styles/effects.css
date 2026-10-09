@@ -305,10 +305,8 @@ html.dark .hero-notebook-ruled-paper { opacity: 0.24; }
   100% { opacity: 1; transform: translate3d(0,0,0); }
 }
 
-/* ---------- Phản ứng theo chuột (cursor.ts, chọn bằng ?fx=) ----------
-   Con trỏ hệ thống luôn giữ nguyên. */
-
-/* spot: đèn rọi trong thẻ bài — quầng sáng rất nhẹ theo chuột + viền sáng phía gần chuột.
+/* ---------- Đèn rọi trong thẻ bài (cursor.ts) ----------
+   Con trỏ hệ thống luôn giữ nguyên. Đèn rọi — quầng sáng rất nhẹ theo chuột + viền sáng phía gần chuột.
    Chỉ khi chuột trên thẻ (data-spot do script gắn); --mx/--my là toạ độ trong thẻ. */
 .blog-card { position: relative; }
 .blog-card::before,
@@ -331,17 +329,6 @@ html.dark .hero-notebook-ruled-paper { opacity: 0.24; }
 .blog-card[data-spot]::before,
 .blog-card[data-spot]::after { opacity: 1; }
 
-/* grid: lưới chấm trên nền trang, chỉ lộ trong vòng quanh chuột. Nằm dưới nội dung (z -1)
-   nên chỉ thấy ở vùng nền trống, không đè thẻ hay chữ. */
-.fx-grid {
-  position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background-image: radial-gradient(circle, color-mix(in oklab, var(--foreground) 22%, transparent) 1px, transparent 1.6px);
-  background-size: 22px 22px;
-  -webkit-mask-image: radial-gradient(280px circle at var(--mx, -999px) var(--my, -999px), #000 0%, transparent 70%);
-  mask-image: radial-gradient(280px circle at var(--mx, -999px) var(--my, -999px), #000 0%, transparent 70%);
-  opacity: 0; transition: opacity 400ms ease-out;
-}
-.fx-grid[data-on] { opacity: 1; }
 
 /* ---------- Reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
@@ -369,6 +356,4 @@ html.dark .hero-notebook-ruled-paper { opacity: 0.24; }
   }
   [data-reveal] { opacity: 1; transform: none; }
   .hero-annotation-rule { animation: none !important; }
-  /* Lưới theo chuột tắt khi reduce (script không tạo; CSS chốt cửa). */
-  .fx-grid { display: none !important; }
 }
