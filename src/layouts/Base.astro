@@ -79,6 +79,8 @@ const canonical = noindex ? null : new URL(Astro.url.pathname, Astro.site).href
     <script>
       // Lớp chuyển động GSAP (bundle + defer). Astro tự gom, chỉ nạp 1 lần, cache toàn site.
       import '../scripts/motion.ts'
+      // Con trỏ tuỳ chỉnh một hệ (chỉ pointer:fine, tự teardown khi reduce/flip).
+      import '../scripts/cursor.ts'
     </script>
   </body>
 </html>
