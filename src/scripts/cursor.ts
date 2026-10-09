@@ -1,6 +1,9 @@
 // Phản ứng theo chuột — con trỏ hệ thống luôn giữ nguyên (sir chốt “đèn rọi” 2026-10-10):
 // chỉ khi chuột nằm trên thẻ bài, một quầng sáng rất nhẹ theo chuột trong thẻ và viền thẻ sáng
 // phía gần chuột (CSS .blog-card[data-spot], biến --mx/--my). Ra khỏi thẻ là hết.
+// Thêm quầng sáng toàn trang (.page-glow) nằm DƯỚI nội dung, chỉ nhuộm nền trống quanh chuột —
+// ở trang lướt (trang chủ, danh sách); trang đọc bài (.article-prose) tắt để không kéo mắt khỏi
+// dòng đang đọc.
 // Kèm nam châm CTA hero (spring tự tính trên gsap.ticker). Mọi ghi style gộp trong một rAF.
 // Gate: chỉ chạy khi (pointer: fine); đèn rọi là chỉ báo vị trí tĩnh nên giữ khi giảm chuyển
 // động, nam châm thì tắt. Lỗi thì không có gì tồn tại.
@@ -25,6 +28,14 @@ function start() {
   let spotCard: HTMLElement | null = null
   let spotDirty = false
 
+  let glow: HTMLDivElement | null = null
+  if (!document.querySelector('.article-prose')) {
+    glow = document.createElement('div')
+    glow.className = 'page-glow'
+    glow.setAttribute('aria-hidden', 'true')
+    document.body.appendChild(glow)
+  }
+
   const paint = () => {
     frame = 0
     if (spotCard && spotDirty) {
@@ -32,6 +43,11 @@ function start() {
       spotCard.style.setProperty('--mx', `${mouse.x - r.left}px`)
       spotCard.style.setProperty('--my', `${mouse.y - r.top}px`)
       spotDirty = false
+    }
+    if (glow) {
+      glow.style.setProperty('--mx', `${mouse.x}px`)
+      glow.style.setProperty('--my', `${mouse.y}px`)
+      glow.toggleAttribute('data-on', shown)
     }
   }
   const schedule = () => { if (!frame) frame = requestAnimationFrame(paint) }
@@ -103,6 +119,7 @@ function start() {
       document.removeEventListener('pointermove', onMove)
       root.removeEventListener('mouseleave', onLeaveDoc)
       spotCard?.removeAttribute('data-spot')
+      glow?.remove()
       magnets.forEach((m) => {
         gsap.killTweensOf(m.el)
         gsap.set(m.el, { clearProps: 'x,y' })

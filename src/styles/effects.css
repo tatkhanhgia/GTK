@@ -329,6 +329,20 @@ html.dark .hero-notebook-ruled-paper { opacity: 0.24; }
 .blog-card[data-spot]::before,
 .blog-card[data-spot]::after { opacity: 1; }
 
+/* Quầng sáng toàn trang theo chuột (chỉ trang lướt — script không tạo ở trang bài). Nằm dưới
+   nội dung (z -1) nên chỉ nhuộm nền trống; rất nhạt, nền tối rõ hơn một nấc. */
+.page-glow {
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(520px circle at var(--mx, -999px) var(--my, -999px),
+    color-mix(in oklab, var(--primary) 9%, transparent), transparent 62%);
+  opacity: 0; transition: opacity 400ms ease-out;
+}
+html.dark .page-glow {
+  background: radial-gradient(520px circle at var(--mx, -999px) var(--my, -999px),
+    color-mix(in oklab, var(--primary) 13%, transparent), transparent 62%);
+}
+.page-glow[data-on] { opacity: 1; }
+
 
 /* ---------- Reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
