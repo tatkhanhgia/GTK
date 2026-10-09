@@ -1,6 +1,10 @@
 ---
 // Hero trang chủ — port từ hero-intelligence-background.tsx + page.tsx.
 // Nền "sổ tay": giấy kẻ ô, trang sổ, các tờ nghiêng và đường chú thích trôi.
+// Các tờ giấy rời "đang được ghi chép" — hai phương án để sir so, chọn bằng ?hero= (nhớ trong
+// phiên): sketch (mặc định) — nét bút tự vẽ sơ đồ nhỏ rồi mờ đi, vẽ lại; logs — dòng log tự gõ.
+// Thuần CSS (stroke-dashoffset / clip-path / opacity), ba tờ lệch nhịp; giảm chuyển động thì
+// đứng yên ở trạng thái đã vẽ xong. Tờ rời vốn ẩn dưới 640px nên điện thoại không có.
 interface Props {
   locale: 'vi' | 'en'
   title: string
@@ -17,6 +21,56 @@ const sheets = [
   'right:10%; top:24%; height:14rem; width:10rem; transform:rotate(8deg);',
   'bottom:14%; left:18%; height:9rem; width:13rem; transform:rotate(3deg);',
 ]
+type Stroke = { d: string; t: number; accent?: boolean }
+type Label = { x: number; y: number; text: string; t: number }
+const sketches: { vb: string; strokes: Stroke[]; labels: Label[] }[] = [
+  {
+    vb: '0 0 128 176',
+    strokes: [
+      { d: 'M28 18H100Q106 18 106 24V40Q106 46 100 46H28Q22 46 22 40V24Q22 18 28 18Z', t: 0 },
+      { d: 'M64 50V70M58 64L64 71L70 64', t: 0.7, accent: true },
+      { d: 'M28 74H100Q106 74 106 80V96Q106 102 100 102H28Q22 102 22 96V80Q22 74 28 74Z', t: 1.2 },
+      { d: 'M64 106V124M58 118L64 125L70 118', t: 1.9, accent: true },
+      { d: 'M34 136C34 128 94 128 94 136C94 144 34 144 34 136M34 136V158C34 166 94 166 94 158V136', t: 2.4 },
+    ],
+    labels: [
+      { x: 64, y: 35.5, text: 'API', t: 0.6 },
+      { x: 64, y: 91.5, text: 'service', t: 1.8 },
+      { x: 64, y: 154, text: 'DB', t: 3.0 },
+    ],
+  },
+  {
+    vb: '0 0 160 224',
+    strokes: [
+      { d: 'M20 26C44 22 70 30 96 24S126 27 140 23', t: 3.2, accent: true },
+      ...[58, 96, 134, 172].flatMap((y, i) => [
+        { d: `M20 ${y - 8}h14v14h-14z`, t: 3.8 + i * 0.9 },
+        { d: `M44 ${y}C60 ${y - 4} 76 ${y + 3} 92 ${y - 1}S120 ${y + 2} 136 ${y - 2}`, t: 4.0 + i * 0.9 },
+        { d: `M22 ${y - 1}L27 ${y + 4}L37 ${y - 9}`, t: 4.4 + i * 0.9, accent: true },
+      ]),
+    ],
+    labels: [],
+  },
+  {
+    vb: '0 0 208 144',
+    strokes: [
+      { d: 'M26 18V116H192', t: 7.2 },
+      { d: 'M32 34L68 44L104 60L140 96L176 102', t: 7.8, accent: true },
+      { d: 'M176 102m-3.5 0a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0', t: 8.6, accent: true },
+    ],
+    labels: [
+      { x: 40, y: 28, text: "45'", t: 8.0 },
+      { x: 176, y: 92, text: "15'", t: 8.8 },
+      { x: 110, y: 132, text: 'CI time', t: 9.0 },
+    ],
+  },
+]
+const logs: { text: string; t: number; ok?: boolean }[][] = [
+  [{ text: '$ mvn test', t: 0 }, { text: 'running 4192', t: 1.1 }, { text: '✓ all green', t: 2.2, ok: true }, { text: '12m 04s', t: 3.1 }],
+  [{ text: 'GET /api 200', t: 3.6 }, { text: 'POST /sign 201', t: 4.6 }, { text: 'p95 38ms', t: 5.6 }, { text: '✓ healthy', t: 6.5, ok: true }],
+  [{ text: 'agent:lead → peer', t: 7.2 }, { text: 'peer: done, CI ●', t: 8.3 }, { text: '✓ shipped', t: 9.4, ok: true }],
+]
+
 const rules = [
   { s: 'left:13%; top:31%; width:10rem;', d: '0s' },
   { s: 'right:15%; top:44%; width:13rem;', d: '1.6s' },
@@ -26,12 +80,28 @@ const rules = [
 ---
 
 <section class="hero">
-  <div class="hero-interaction-frame" id="hero-frame">
+  <div class="hero-interaction-frame" id="hero-frame" data-hero="sketch">
     <div class="hero-intelligence-background" aria-hidden="true">
       <div class="hero-bg-gradient"></div>
       <div class="hero-notebook-ruled-paper"></div>
       <div class="hero-notebook-spread"></div>
-      {sheets.map((s) => <span class="hero-notebook-sheet" style={s}></span>)}
+      {sheets.map((s, i) => (
+        <span class="hero-notebook-sheet" style={s}>
+          <svg class="sheet-sketch" viewBox={sketches[i].vb}>
+            {sketches[i].strokes.map((k) => (
+              <path d={k.d} pathLength="1" class:list={[{ 'is-accent': k.accent }]} style={`--t:${k.t}s`} />
+            ))}
+            {sketches[i].labels.map((l) => (
+              <text x={l.x} y={l.y} text-anchor="middle" style={`--t:${l.t}s`}>{l.text}</text>
+            ))}
+          </svg>
+          <span class="sheet-log">
+            {logs[i].map((l) => (
+              <span class:list={['sheet-log__line', { 'is-ok': l.ok }]} style={`--t:${l.t}s; --n:${[...l.text].length}`}>{l.text}</span>
+            ))}
+          </span>
+        </span>
+      ))}
       {rules.map((r) => <span class="hero-annotation-rule" style={`${r.s} animation-delay:${r.d};`}></span>)}
     </div>
 
@@ -51,7 +121,72 @@ const rules = [
   </div>
 </section>
 
+<script is:inline>
+  // Chọn phương án tờ giấy rời: ?hero=sketch|logs|off (nhớ trong phiên), mặc định sketch.
+  ;(function () {
+    try {
+      var f = document.getElementById('hero-frame')
+      if (!f) return
+      var ok = { sketch: 1, logs: 1, off: 1 }
+      var q = new URLSearchParams(location.search).get('hero')
+      var v = 'sketch'
+      try {
+        if (q && ok[q]) sessionStorage.setItem('gtk-hero', q)
+        var saved = sessionStorage.getItem('gtk-hero')
+        if (saved && ok[saved]) v = saved
+      } catch (e) { if (q && ok[q]) v = q }
+      f.setAttribute('data-hero', v)
+    } catch (e) {}
+  })()
+</script>
+
 <style>
+  /* ---------- Tờ giấy rời “đang được ghi chép” ---------- */
+  .sheet-sketch, .sheet-log { display: none; }
+  [data-hero='sketch'] .sheet-sketch { display: block; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  [data-hero='logs'] .sheet-log { display: grid; align-content: start; justify-items: start; gap: 6px; position: absolute; inset: 14px 10px 10px 12px; text-align: left; }
+
+  .sheet-sketch path {
+    fill: none; stroke: color-mix(in oklab, var(--foreground) 62%, transparent);
+    stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;
+    stroke-dasharray: 1; stroke-dashoffset: 0;
+  }
+  .sheet-sketch path.is-accent { stroke: var(--primary); }
+  .sheet-sketch text {
+    font-family: var(--font-mono); font-size: 9px; fill: color-mix(in oklab, var(--foreground) 70%, transparent);
+  }
+  .sheet-log__line {
+    font-family: var(--font-mono); font-size: 8.5px; line-height: 1.2; white-space: nowrap;
+    color: color-mix(in oklab, var(--foreground) 72%, transparent);
+  }
+  .sheet-log__line.is-ok { color: var(--primary-text); }
+
+  /* Chu kỳ 14s cho mọi nét: vẽ/gõ trong ~0,8s, giữ, mờ ở 78–86%, chờ vòng sau. --t lệch nhịp
+     từng nét và từng tờ. Dừng hẳn khi giảm chuyển động (trạng thái đã vẽ xong là mặc định). */
+  @media (prefers-reduced-motion: no-preference) {
+    .sheet-sketch path { animation: sheet-draw 14s linear var(--t) infinite both; }
+    .sheet-sketch text { animation: sheet-fade 14s linear var(--t) infinite both; }
+    .sheet-log__line { animation: sheet-type 14s var(--t) infinite both; animation-timing-function: steps(var(--n), end); }
+  }
+  @keyframes sheet-draw {
+    0% { stroke-dashoffset: 1; opacity: 1; animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1); }
+    6% { stroke-dashoffset: 0; opacity: 1; }
+    78% { stroke-dashoffset: 0; opacity: 1; }
+    86%, 100% { stroke-dashoffset: 0; opacity: 0; }
+  }
+  @keyframes sheet-fade {
+    0% { opacity: 0; }
+    5% { opacity: 1; }
+    78% { opacity: 1; }
+    86%, 100% { opacity: 0; }
+  }
+  @keyframes sheet-type {
+    0% { clip-path: inset(0 100% 0 0); opacity: 1; }
+    7% { clip-path: inset(0 0 0 0); opacity: 1; animation-timing-function: linear; }
+    78% { clip-path: inset(0 0 0 0); opacity: 1; animation-timing-function: linear; }
+    86%, 100% { clip-path: inset(0 0 0 0); opacity: 0; }
+  }
+
   .hero-content { position: relative; z-index: 10; display: flex; flex-direction: column; align-items: center; }
   .hero-title {
     margin: 0 0 24px; max-width: 56rem;
