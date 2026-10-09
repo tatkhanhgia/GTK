@@ -305,38 +305,15 @@ html.dark .hero-notebook-ruled-paper { opacity: 0.24; }
   100% { opacity: 1; transform: translate3d(0,0,0); }
 }
 
-/* ---------- Con trỏ tuỳ chỉnh (một hệ: dot + ring + pill) ----------
-   Chỉ hiển thị khi html.cursor-ready — class do cursor.ts đặt SAU khi init xong, nên JS
-   lỗi thì con trỏ hệ thống nguyên vẹn. mix-blend difference cho dot/ring: tự đảo màu
-   trên mọi nền (kem/tối/terracotta) mà không cần đọc theme; pill "Đọc" đổi sang nền
-   terracotta + blend normal để chữ đọc được. */
-.cursor-dot,
-.cursor-ring {
-  position: fixed; top: 0; left: 0; z-index: 110;
-  pointer-events: none; border-radius: 9999px;
-  mix-blend-mode: difference;
-  opacity: 0; /* hiện khi có vị trí chuột thật */
+/* ---------- Mực loang theo chuột (cursor.ts) ----------
+   Một canvas cố định phủ màn, dưới header (z 50), không bắt chuột. Blend multiply nhuộm
+   giấy mà chữ vẫn đen; nền tối dùng screen để vệt sáng nhẹ thay vì làm tối thêm. Con trỏ
+   hệ thống giữ nguyên. Canvas chỉ được tạo khi (pointer: fine) và không giảm chuyển động. */
+.ink-layer {
+  position: fixed; inset: 0; z-index: 40; width: 100%; height: 100%;
+  pointer-events: none; mix-blend-mode: multiply;
 }
-.cursor-dot { height: 6px; width: 6px; background: #fff; }
-.cursor-ring {
-  display: grid; place-items: center;
-  height: 36px; width: 36px; border: 1.5px solid #fff;
-}
-.cursor-ring__label {
-  font-family: var(--font-mono); font-size: 0.6875rem; font-weight: 500; line-height: 1;
-  color: var(--primary-foreground); opacity: 0;
-}
-.cursor-ring--pill {
-  background: var(--primary); border-color: transparent; mix-blend-mode: normal;
-}
-html.cursor-ready,
-html.cursor-ready * { cursor: none !important; }
-html.cursor-ready input,
-html.cursor-ready textarea { cursor: text !important; }
-@media (pointer: coarse) {
-  html.cursor-ready,
-  html.cursor-ready * { cursor: auto !important; }
-}
+html.dark .ink-layer { mix-blend-mode: screen; }
 
 /* ---------- Reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
@@ -364,7 +341,6 @@ html.cursor-ready textarea { cursor: text !important; }
   }
   [data-reveal] { opacity: 1; transform: none; }
   .hero-annotation-rule { animation: none !important; }
-  /* Hệ con trỏ tắt sạch khi reduce (JS teardown gỡ element; CSS chốt cửa). */
-  .cursor-dot,
-  .cursor-ring { display: none !important; }
+  /* Mực loang tắt sạch khi reduce (JS teardown gỡ canvas; CSS chốt cửa). */
+  .ink-layer { display: none !important; }
 }
