@@ -28,6 +28,10 @@ const date = post.publishedAt
   : null
 const reading = post.readingTime ? `${post.readingTime} ${isVi ? 'phút đọc' : 'min read'}` : null
 const meta = [post.author?.name, date, reading].filter(Boolean).join(' · ')
+// Thẻ “đọc tiếp” khi đọc xong: ưu tiên bài kế trong danh sách (cũ hơn), hết thì bài mới hơn.
+const next = older
+  ? { label: isVi ? 'Bài tiếp theo' : 'Up next', post: older }
+  : newer ? { label: isVi ? 'Bài mới hơn' : 'Newer', post: newer } : null
 ---
 
 <Base title={`${post.title} — GTK Blog`} description={post.excerpt ?? ''} lang={locale} type="article">
@@ -46,13 +50,14 @@ const meta = [post.author?.name, date, reading].filter(Boolean).join(' · ')
 
     {post.featuredImage && (
       <img
-        class="article__hero"
         src={post.featuredImage.url}
         alt={post.featuredImage.alt ?? ''}
         width={post.featuredImage.width ?? undefined}
         height={post.featuredImage.height ?? undefined}
         fetchpriority="high"
         decoding="async"
+        class="article__hero post-cover"
+        style={`view-transition-name: cover-${post.slug}`}
       />
     )}
 
@@ -78,6 +83,17 @@ const meta = [post.author?.name, date, reading].filter(Boolean).join(' · ')
     )}
   </article>
 
+  {next && (
+    <aside class="next-up" aria-label={isVi ? 'Đọc tiếp' : 'Read next'}>
+      <a href={`/${locale}/blog/${next.post.slug}/`} class="next-up__link">
+        <span class="next-up__label">{isVi ? 'Đọc xong' : 'Finished'} · {next.label}</span>
+        <span class="next-up__title">{next.post.title}</span>
+      </a>
+      <button type="button" class="next-up__close" aria-label={isVi ? 'Đóng' : 'Close'}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+    </aside>
+  )}
 </Base>
 
 <script>
@@ -89,6 +105,10 @@ const meta = [post.author?.name, date, reading].filter(Boolean).join(' · ')
   const fill = bar?.querySelector<HTMLElement>('.read-progress__fill')
   const body = document.querySelector<HTMLElement>('.article-prose')
   const header = document.querySelector<HTMLElement>('.site-header')
+  // Thẻ “đọc tiếp”: hiện khi đọc hết thân bài và khung bài khác chưa vào màn; đóng là thôi.
+  const nextUp = document.querySelector<HTMLElement>('.next-up')
+  const adjacent = document.querySelector<HTMLElement>('.article-nav')
+  let dismissed = false
   if (bar && fill && body) {
     let frame = 0
     const update = () => {
@@ -97,15 +117,21 @@ const meta = [post.author?.name, date, reading].filter(Boolean).join(' · ')
       const r = body.getBoundingClientRect()
       const total = r.height - (window.innerHeight - top)
       const p = total > 0 ? Math.min(Math.max((top - r.top) / total, 0), 1) : r.top < top ? 1 : 0
+      const adjacentInView = adjacent ? adjacent.getBoundingClientRect().top < window.innerHeight : false
       bar.style.top = `${top}px`
       fill.style.transform = `scaleX(${p})`
       bar.toggleAttribute('data-on', window.scrollY > 40)
+      if (nextUp && !dismissed) nextUp.toggleAttribute('data-on', p >= 0.98 && !adjacentInView)
     }
     const schedule = () => { if (!frame) frame = requestAnimationFrame(update) }
     update()
     window.addEventListener('scroll', schedule, { passive: true })
     window.addEventListener('resize', schedule)
     new ResizeObserver(schedule).observe(body)
+    nextUp?.querySelector('.next-up__close')?.addEventListener('click', () => {
+      dismissed = true
+      nextUp.removeAttribute('data-on')
+    })
   }
 </script>
 
@@ -264,4 +290,30 @@ const meta = [post.author?.name, date, reading].filter(Boolean).join(' · ')
     height: 100%; background: var(--primary);
     transform: scaleX(0); transform-origin: left; will-change: transform;
   }
+
+  /* Thẻ “đọc tiếp” khi đọc xong — trượt lên ở góc dưới phải. */
+  .next-up {
+    position: fixed; z-index: 55; right: 1.5rem; bottom: 1.5rem; width: min(22rem, calc(100% - 2rem));
+    display: flex; align-items: flex-start; gap: 0.5rem;
+    padding: 1rem 0.75rem 1rem 1.125rem; border-radius: var(--radius-lg);
+    background: var(--card); border: 1px solid var(--border);
+    box-shadow: 0 16px 40px color-mix(in oklab, var(--foreground) 12%, transparent);
+    opacity: 0; visibility: hidden; transform: translateY(12px);
+    transition: opacity 0s, visibility 0s linear 350ms;
+  }
+  .next-up[data-on] { opacity: 1; visibility: visible; transform: none; transition: none; }
+  @media (max-width: 639px) { .next-up { right: 1rem; bottom: 1rem; } }
+  @media (prefers-reduced-motion: no-preference) {
+    .next-up { transition: opacity 250ms ease-out, transform 350ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 350ms; }
+    .next-up[data-on] { transition: opacity 250ms ease-out, transform 350ms cubic-bezier(0.22, 1, 0.36, 1); }
+  }
+  .next-up__link { flex: 1; display: grid; gap: 0.25rem; text-decoration: none; color: inherit; }
+  .next-up__label { font-size: 0.75rem; font-weight: 500; color: var(--primary-text); }
+  .next-up__title { font-family: var(--font-heading); font-size: 0.9375rem; font-weight: 600; line-height: 1.35; }
+  .next-up__link:hover .next-up__title { color: var(--primary-text); }
+  .next-up__close {
+    flex: none; display: grid; place-items: center; width: 1.75rem; height: 1.75rem;
+    border: 0; border-radius: 8px; background: transparent; color: var(--muted-foreground); cursor: pointer;
+  }
+  .next-up__close:hover { background: var(--muted); color: var(--foreground); }
 </style>

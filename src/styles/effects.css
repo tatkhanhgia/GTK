@@ -66,11 +66,31 @@ html.js-reveal [data-reveal] {
   transform: translateY(18px);
   will-change: opacity, transform;
 }
+/* Đến bằng chuyển cảnh liên trang: không ẩn chờ reveal (xem pagereveal trong Base.astro). */
+html.js-reveal[data-vt] [data-reveal] { opacity: 1; transform: none; }
 /* Mục tiêu timeline hero: ẩn ban đầu để GSAP fromTo dựng vào, không nháy. */
 html.js-reveal .hero-title,
 html.js-reveal .hero-subtitle,
 html.js-reveal .hero-chip,
 html.js-reveal .hero-cta { opacity: 0; }
+
+/* ---------- Chuyển cảnh liên trang (MPA, trình duyệt lo) ----------
+   Trang mờ chéo sang trang; ảnh bìa bay từ thẻ bài vào đầu bài (và ngược lại) nhờ cùng
+   view-transition-name theo slug. Khung khác tỉ lệ nên ảnh phủ kín khung đang co giãn thay
+   vì bị kéo méo. Trình duyệt không hỗ trợ: chuyển trang thường như cũ. */
+@view-transition { navigation: auto; }
+::view-transition-old(root),
+::view-transition-new(root) { animation-duration: 250ms; }
+.post-cover { view-transition-class: post-cover; }
+::view-transition-group(*.post-cover) {
+  animation-duration: 450ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+::view-transition-old(*.post-cover),
+::view-transition-new(*.post-cover) { height: 100%; object-fit: cover; overflow: clip; }
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+}
 
 /* ---------- Aspect ratios ---------- */
 .aspect-video { aspect-ratio: 16 / 9; }

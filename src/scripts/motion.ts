@@ -30,6 +30,7 @@ mm.add(
   (ctx) => {
     const { motion } = ctx.conditions as { motion: boolean }
     if (!motion) return
+    const cleanups: (() => void)[] = []
 
     /* ---------- Hero: timeline mở màn ---------- */
     const hero = document.querySelector<HTMLElement>('#hero-frame')
@@ -50,6 +51,37 @@ mm.add(
       if (sub) tl.fromTo(sub, { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: 0.4 }, hold + 0.26)
       if (chips.length) tl.fromTo(chips, { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.4, stagger: 0.05 }, hold + 0.38)
       if (ctas.length) tl.fromTo(ctas, { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.4, stagger: 0.07, clearProps: 'transform' }, hold + 0.48)
+      // Nét bút dưới chữ nhấn: vẽ từ trái sang phải khi tiêu đề vừa đứng yên.
+      const underline = hero.querySelector('.hero-underline path')
+      if (underline) tl.fromTo(underline, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.7, ease: 'power2.inOut' }, hold + 0.5)
+
+      // Cuốn sổ nghiêng nhẹ theo chuột (tối đa ~3°), tờ rời trôi ngược chiều vài px — chỉ
+      // trong vùng hero, chỉ máy có chuột; rời hero thì về thẳng. Nội dung chữ không động.
+      const spread = hero.querySelector<HTMLElement>('.hero-notebook-spread')
+      const sheets = gsap.utils.toArray<HTMLElement>(hero.querySelectorAll('.hero-notebook-sheet'))
+      if (spread && matchMedia('(pointer: fine)').matches) {
+        gsap.set(spread, { transformPerspective: 1400 })
+        const tilt = { rx: gsap.quickTo(spread, 'rotationX', { duration: 0.9, ease: 'power3' }), ry: gsap.quickTo(spread, 'rotationY', { duration: 0.9, ease: 'power3' }) }
+        const drift = sheets.map((el) => ({ x: gsap.quickTo(el, 'x', { duration: 1.1, ease: 'power3' }), y: gsap.quickTo(el, 'y', { duration: 1.1, ease: 'power3' }) }))
+        const onMove = (e: PointerEvent) => {
+          const r = hero.getBoundingClientRect()
+          const nx = (e.clientX - r.left) / r.width - 0.5
+          const ny = (e.clientY - r.top) / r.height - 0.5
+          tilt.ry(nx * 6)
+          tilt.rx(-ny * 5)
+          drift.forEach((d) => { d.x(-nx * 14); d.y(-ny * 10) })
+        }
+        const onLeave = () => {
+          tilt.rx(0); tilt.ry(0)
+          drift.forEach((d) => { d.x(0); d.y(0) })
+        }
+        hero.addEventListener('pointermove', onMove)
+        hero.addEventListener('pointerleave', onLeave)
+        cleanups.push(() => {
+          hero.removeEventListener('pointermove', onMove)
+          hero.removeEventListener('pointerleave', onLeave)
+        })
+      }
     }
 
     /* ---------- Reveal khi cuộn: ScrollTrigger.batch có stagger ----------
@@ -87,7 +119,8 @@ mm.add(
 document.fonts?.ready.then(() => ScrollTrigger.refresh())
 
     return () => {
-      // matchMedia tự revert tween/ScrollTrigger tạo trong context này.
+      // matchMedia tự revert tween/ScrollTrigger tạo trong context này; listener tự gắn thì tự gỡ.
+      cleanups.forEach((fn) => fn())
     }
   }
 )

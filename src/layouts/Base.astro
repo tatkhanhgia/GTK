@@ -57,6 +57,14 @@ const canonical = noindex ? null : new URL(Astro.url.pathname, Astro.site).href
           }
         } catch (e) {}
       })()
+      // Đến trang bằng chuyển cảnh liên trang: gắn cờ để CSS bỏ bước ẩn-chờ-reveal (ảnh bìa
+      // bay về đúng thẻ đang hiện, không bay vào thẻ còn tàng hình).
+      addEventListener('pagereveal', function (e) {
+        if (!e.viewTransition) return
+        var root = document.documentElement
+        root.setAttribute('data-vt', '')
+        e.viewTransition.finished.finally(function () { root.removeAttribute('data-vt') })
+      })
     </script>
   </head>
   <body>

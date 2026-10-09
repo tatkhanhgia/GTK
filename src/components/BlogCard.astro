@@ -20,7 +20,7 @@ const reading = post.readingTime ? `${post.readingTime} ${isVi ? 'phút đọc' 
   <a href={href} class="blog-card__thumb-link" tabindex="-1" aria-hidden="true">
     <div class="blog-card__thumb aspect-video">
       {post.featuredImage ? (
-        <img src={post.featuredImage.url} alt={post.featuredImage.alt ?? ''} class="blog-card__img motion-media" loading="lazy" />
+        <img src={post.featuredImage.url} alt={post.featuredImage.alt ?? ''} class="blog-card__img motion-media post-cover" loading="lazy" style={`view-transition-name: cover-${post.slug}`} />
       ) : (
         <div class="blog-card__placeholder" aria-hidden="true">
           <div class="blog-card__note">

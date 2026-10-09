@@ -36,7 +36,7 @@ const rules = [
     </div>
 
     <div class="hero-content">
-      <h1 class="hero-title">{title} <span class="hero-title__hl">{titleHighlight}</span></h1>
+      <h1 class="hero-title">{title} <span class="hero-title__hl">{titleHighlight}<svg class="hero-underline" viewBox="0 0 200 14" preserveAspectRatio="none" aria-hidden="true"><path d="M3 9.5 C 38 4.5, 82 3.5, 118 6 S 176 11, 197 5" pathLength="1" /></svg></span></h1>
       <p class="hero-subtitle">{subtitle}</p>
       <div class="hero-chips">
         {topics.map((topic) => <span class="hero-chip">{topic}</span>)}
@@ -59,7 +59,17 @@ const rules = [
     font-size: 1.875rem; line-height: 1.15;
   }
   .hero-title { text-wrap: balance; }
-  .hero-title__hl { color: var(--primary-text); white-space: nowrap; }
+  .hero-title__hl { position: relative; display: inline-block; color: var(--primary-text); white-space: nowrap; }
+  /* Nét bút gạch chân như vừa tô lên trang sổ. Mặc định vẽ sẵn (không JS / giảm chuyển
+     động vẫn thấy); motion.ts vẽ lại nét từ trái sang phải sau khi tiêu đề hiện. */
+  .hero-underline {
+    position: absolute; left: -2%; bottom: -0.16em; width: 104%; height: 0.32em;
+    overflow: visible; pointer-events: none;
+  }
+  .hero-underline path {
+    fill: none; stroke: var(--primary); stroke-width: 3.5; stroke-linecap: round;
+    vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 0; opacity: 0.85;
+  }
   .hero-subtitle { margin: 0; max-width: 36rem; text-wrap: pretty; font-size: 1rem; color: var(--muted-foreground); }
   /* Nhãn chủ đề, không phải nút: không viền/nền/pill, chỉ chữ mờ nhỏ cách đều. */
   .hero-chips { margin-top: 24px; display: flex; max-width: 42rem; flex-wrap: wrap; justify-content: center; gap: 4px 20px; }
