@@ -305,15 +305,43 @@ html.dark .hero-notebook-ruled-paper { opacity: 0.24; }
   100% { opacity: 1; transform: translate3d(0,0,0); }
 }
 
-/* ---------- Mực loang theo chuột (cursor.ts) ----------
-   Một canvas cố định phủ màn, dưới header (z 50), không bắt chuột. Blend multiply nhuộm
-   giấy mà chữ vẫn đen; nền tối dùng screen để vệt sáng nhẹ thay vì làm tối thêm. Con trỏ
-   hệ thống giữ nguyên. Canvas chỉ được tạo khi (pointer: fine) và không giảm chuyển động. */
-.ink-layer {
-  position: fixed; inset: 0; z-index: 40; width: 100%; height: 100%;
-  pointer-events: none; mix-blend-mode: multiply;
+/* ---------- Phản ứng theo chuột (cursor.ts, chọn bằng ?fx=) ----------
+   Con trỏ hệ thống luôn giữ nguyên. */
+
+/* spot: đèn rọi trong thẻ bài — quầng sáng rất nhẹ theo chuột + viền sáng phía gần chuột.
+   Chỉ khi chuột trên thẻ (data-spot do script gắn); --mx/--my là toạ độ trong thẻ. */
+.blog-card { position: relative; }
+.blog-card::before,
+.blog-card::after {
+  content: ''; position: absolute; inset: 0; z-index: 2; border-radius: inherit;
+  pointer-events: none; opacity: 0; transition: opacity 300ms ease-out;
 }
-html.dark .ink-layer { mix-blend-mode: screen; }
+.blog-card::before {
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in oklab, var(--primary) 9%, transparent), transparent 45%);
+}
+.blog-card::after {
+  padding: 1px;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in oklab, var(--primary) 70%, transparent), transparent 70%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.blog-card[data-spot]::before,
+.blog-card[data-spot]::after { opacity: 1; }
+
+/* grid: lưới chấm trên nền trang, chỉ lộ trong vòng quanh chuột. Nằm dưới nội dung (z -1)
+   nên chỉ thấy ở vùng nền trống, không đè thẻ hay chữ. */
+.fx-grid {
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background-image: radial-gradient(circle, color-mix(in oklab, var(--foreground) 22%, transparent) 1px, transparent 1.6px);
+  background-size: 22px 22px;
+  -webkit-mask-image: radial-gradient(280px circle at var(--mx, -999px) var(--my, -999px), #000 0%, transparent 70%);
+  mask-image: radial-gradient(280px circle at var(--mx, -999px) var(--my, -999px), #000 0%, transparent 70%);
+  opacity: 0; transition: opacity 400ms ease-out;
+}
+.fx-grid[data-on] { opacity: 1; }
 
 /* ---------- Reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
@@ -341,6 +369,6 @@ html.dark .ink-layer { mix-blend-mode: screen; }
   }
   [data-reveal] { opacity: 1; transform: none; }
   .hero-annotation-rule { animation: none !important; }
-  /* Mực loang tắt sạch khi reduce (JS teardown gỡ canvas; CSS chốt cửa). */
-  .ink-layer { display: none !important; }
+  /* Lưới theo chuột tắt khi reduce (script không tạo; CSS chốt cửa). */
+  .fx-grid { display: none !important; }
 }

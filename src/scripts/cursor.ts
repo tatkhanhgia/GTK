@@ -1,11 +1,12 @@
-// Chuột như ngòi bút trên trang sổ: con trỏ hệ thống giữ nguyên, đi tới đâu một vệt màu
-// nước (terracotta/hổ phách) nở ra rồi tan trong ~1,6s, kèm một quầng mềm bám theo chuột.
-// Vẽ trên MỘT canvas cố định dưới header, pointer-events none, blend multiply (tối: screen)
-// nên chữ vẫn đen/đọc rõ — mực chỉ nhuộm giấy. Canvas nửa độ phân giải: vệt vốn mềm, rẻ GPU.
-// rAF chỉ chạy khi còn vệt đang tan hoặc quầng đang trôi; đứng yên là nhả.
-// Kèm nam châm CTA hero (spring tự tính trên gsap.ticker) — giữ từ bản con trỏ cũ.
-// Gate kép: chỉ chạy khi (pointer: fine) VÀ không prefers-reduced-motion; flip giữa phiên
-// -> teardown/re-init sạch. Lỗi thì không có gì tồn tại, trang như thường.
+// Phản ứng theo chuột — con trỏ hệ thống luôn giữ nguyên. Ba phương án để sir so trên preview,
+// chọn bằng ?fx= trên URL (nhớ trong phiên khi chuyển trang):
+//   spot (mặc định) — đèn rọi trong thẻ bài: quầng sáng nhẹ + viền sáng phía gần chuột, chỉ
+//                      khi chuột nằm trên thẻ (CSS .blog-card[data-spot], biến --mx/--my).
+//   grid            — lưới chấm trên nền trang chỉ lộ ra quanh chuột (lớp .fx-grid dưới nội dung).
+//   none            — không gì cả.
+// Kèm nam châm CTA hero (spring tự tính trên gsap.ticker). Mọi ghi style gộp trong một rAF.
+// Gate: chỉ chạy khi (pointer: fine); grid tắt khi giảm chuyển động (spot là chỉ báo vị trí
+// tĩnh, không chuyển động tự thân, nên giữ). Lỗi thì không có gì tồn tại.
 import gsap from 'gsap'
 
 const fine = matchMedia('(pointer: fine)')
@@ -14,123 +15,87 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)')
 const MAGNET_RADIUS = 80 // bán kính hút (px)
 const MAGNET_MAX = 7 // dịch tối đa (px)
 
-const SCALE = 0.5 // độ phân giải canvas so với CSS px
-const SPAWN_GAP = 22 // px chuột phải đi thêm mới nhỏ một giọt
-const LIFE = 1600 // ms một giọt từ nở tới tan
-const MAX_BLOBS = 80
-// Màu mực: [r, g, b]. Sáng: nhân màu trên giấy kem; tối: cộng sáng trên nền tối.
-const INKS: [number, number, number][] = [
-  [217, 119, 87], // terracotta
-  [232, 161, 92], // hổ phách
-  [201, 98, 74], // gạch
-]
-
-type Blob = { x: number; y: number; r0: number; r1: number; born: number; ink: number; spots: [number, number, number][] }
+type Fx = 'spot' | 'grid' | 'none'
+function pickFx(): Fx {
+  const valid = (v: string | null): v is Fx => v === 'spot' || v === 'grid' || v === 'none'
+  const fromUrl = new URLSearchParams(location.search).get('fx')
+  try {
+    if (valid(fromUrl)) sessionStorage.setItem('gtk-fx', fromUrl)
+    const saved = sessionStorage.getItem('gtk-fx')
+    if (valid(saved)) return saved
+  } catch {}
+  return valid(fromUrl) ? fromUrl : 'spot'
+}
 
 let running = false
 let teardown: Array<() => void> = []
 
 function start() {
   running = true
+  const fx = pickFx()
   const root = document.documentElement
+  root.dataset.fx = fx
 
-  const canvas = document.createElement('canvas')
-  canvas.className = 'ink-layer'
-  canvas.setAttribute('aria-hidden', 'true')
-  document.body.appendChild(canvas)
-  const ctx = canvas.getContext('2d')
-  if (!ctx) { canvas.remove(); running = false; return }
-
-  let w = 0
-  let h = 0
-  const resize = () => {
-    w = window.innerWidth
-    h = window.innerHeight
-    canvas.width = Math.ceil(w * SCALE)
-    canvas.height = Math.ceil(h * SCALE)
-    ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0)
-    schedule()
-  }
-
-  const blobs: Blob[] = []
   const mouse = { x: -999, y: -999 }
-  const halo = { x: -999, y: -999, a: 0 }
   let shown = false
-  let last = { x: -999, y: -999 }
   let frame = 0
+  let spotCard: HTMLElement | null = null
+  let spotDirty = false
 
-  // Một giọt = vài đốm lệch tâm, bán kính khác nhau -> mép loang lổ như màu nước thấm giấy.
-  const spawn = (x: number, y: number, speed: number) => {
-    const size = Math.min(1.8, 0.8 + speed / 60)
-    const spots: [number, number, number][] = Array.from({ length: 3 }, () => [
-      (Math.random() - 0.5) * 34 * size,
-      (Math.random() - 0.5) * 34 * size,
-      0.55 + Math.random() * 0.6,
-    ])
-    blobs.push({ x, y, r0: 14 * size, r1: (46 + Math.random() * 30) * size, born: performance.now(), ink: Math.floor(Math.random() * INKS.length), spots })
-    if (blobs.length > MAX_BLOBS) blobs.shift()
+  let grid: HTMLDivElement | null = null
+  if (fx === 'grid' && !reduce.matches) {
+    grid = document.createElement('div')
+    grid.className = 'fx-grid'
+    grid.setAttribute('aria-hidden', 'true')
+    document.body.appendChild(grid)
   }
 
-  const dot = (x: number, y: number, r: number, [cr, cg, cb]: [number, number, number], a: number) => {
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r)
-    g.addColorStop(0, `rgba(${cr},${cg},${cb},${a})`)
-    g.addColorStop(0.55, `rgba(${cr},${cg},${cb},${a * 0.45})`)
-    g.addColorStop(1, `rgba(${cr},${cg},${cb},0)`)
-    ctx.fillStyle = g
-    ctx.beginPath()
-    ctx.arc(x, y, r, 0, Math.PI * 2)
-    ctx.fill()
-  }
-
-  const draw = () => {
+  const paint = () => {
     frame = 0
-    const now = performance.now()
-    const dark = root.classList.contains('dark')
-    const peak = dark ? 0.09 : 0.12
-    ctx.clearRect(0, 0, w, h)
-
-    // Quầng bám chuột: trôi trễ, mờ dần khi chuột rời cửa sổ.
-    halo.x += (mouse.x - halo.x) * 0.14
-    halo.y += (mouse.y - halo.y) * 0.14
-    halo.a += ((shown ? 1 : 0) - halo.a) * 0.12
-    if (halo.a > 0.01) dot(halo.x, halo.y, 130, INKS[0], (dark ? 0.06 : 0.07) * halo.a)
-
-    for (let i = blobs.length - 1; i >= 0; i--) {
-      const b = blobs[i]
-      const t = (now - b.born) / LIFE
-      if (t >= 1) { blobs.splice(i, 1); continue }
-      const grow = 1 - Math.pow(1 - t, 3) // nở nhanh rồi chậm lại như mực thấm
-      const r = b.r0 + (b.r1 - b.r0) * grow
-      const a = peak * Math.pow(1 - t, 1.6)
-      for (const [dx, dy, k] of b.spots) dot(b.x + dx * grow, b.y + dy * grow, r * k, INKS[b.ink], a)
+    if (spotCard && spotDirty) {
+      const r = spotCard.getBoundingClientRect()
+      spotCard.style.setProperty('--mx', `${mouse.x - r.left}px`)
+      spotCard.style.setProperty('--my', `${mouse.y - r.top}px`)
+      spotDirty = false
     }
-
-    const drifting = Math.abs(mouse.x - halo.x) > 0.5 || Math.abs(mouse.y - halo.y) > 0.5 || Math.abs((shown ? 1 : 0) - halo.a) > 0.01
-    if (blobs.length || drifting) frame = requestAnimationFrame(draw)
+    if (grid) {
+      grid.style.setProperty('--mx', `${mouse.x}px`)
+      grid.style.setProperty('--my', `${mouse.y}px`)
+      grid.toggleAttribute('data-on', shown)
+    }
   }
-  function schedule() { if (!frame) frame = requestAnimationFrame(draw) }
+  const schedule = () => { if (!frame) frame = requestAnimationFrame(paint) }
 
   const onMove = (e: PointerEvent) => {
     mouse.x = e.clientX
     mouse.y = e.clientY
-    if (!shown) { shown = true; halo.x = mouse.x; halo.y = mouse.y; last = { x: mouse.x, y: mouse.y } }
-    const dist = Math.hypot(mouse.x - last.x, mouse.y - last.y)
-    if (dist >= SPAWN_GAP) {
-      spawn(mouse.x, mouse.y, dist)
-      last = { x: mouse.x, y: mouse.y }
+    shown = true
+    if (fx === 'spot') {
+      const card = e.target instanceof Element ? e.target.closest<HTMLElement>('.blog-card') : null
+      if (card !== spotCard) {
+        spotCard?.removeAttribute('data-spot')
+        spotCard = card
+        spotCard?.setAttribute('data-spot', '')
+      }
+      spotDirty = !!spotCard
     }
     schedule()
   }
-  const onLeaveDoc = () => { shown = false; schedule() }
+  const onLeaveDoc = () => {
+    shown = false
+    spotCard?.removeAttribute('data-spot')
+    spotCard = null
+    schedule()
+  }
 
   // Nam châm CTA hero: hút tối đa 7px trong bán kính 80px, thả overshoot đàn hồi về 0.
   // Đọc rect trước, ghi transform sau; trừ offset hiện tại vì rect gồm translate đã áp.
-  const magnets = Array.from(document.querySelectorAll<HTMLElement>('.hero-cta')).map((el) => {
+  // Nam châm là chuyển động thật -> tắt khi giảm chuyển động.
+  const magnets = (reduce.matches ? [] : Array.from(document.querySelectorAll<HTMLElement>('.hero-cta'))).map((el) => {
     gsap.set(el, { force3D: true })
     return { el, x: 0, y: 0, vx: 0, vy: 0 }
   })
   const update = () => {
-    if (!magnets.length) return
     const rects = magnets.map((m) => m.el.getBoundingClientRect())
     magnets.forEach((m, i) => {
       const r = rects[i]
@@ -160,8 +125,6 @@ function start() {
   }
   if (magnets.length) gsap.ticker.add(update)
 
-  resize()
-  window.addEventListener('resize', resize)
   document.addEventListener('pointermove', onMove, { passive: true })
   root.addEventListener('mouseleave', onLeaveDoc)
 
@@ -169,10 +132,11 @@ function start() {
     () => {
       if (magnets.length) gsap.ticker.remove(update)
       cancelAnimationFrame(frame)
-      window.removeEventListener('resize', resize)
       document.removeEventListener('pointermove', onMove)
       root.removeEventListener('mouseleave', onLeaveDoc)
-      canvas.remove()
+      spotCard?.removeAttribute('data-spot')
+      grid?.remove()
+      delete root.dataset.fx
       magnets.forEach((m) => {
         gsap.killTweensOf(m.el)
         gsap.set(m.el, { clearProps: 'x,y' })
@@ -190,13 +154,10 @@ function stop() {
 
 function sync() {
   try {
-    if (fine.matches && !reduce.matches) {
-      if (!running) start()
-    } else {
-      stop()
-    }
+    stop()
+    if (fine.matches) start()
   } catch {
-    stop() // lỗi -> không để lại canvas nửa vời
+    stop()
   }
 }
 fine.addEventListener('change', sync)
