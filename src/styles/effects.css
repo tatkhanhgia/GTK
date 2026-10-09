@@ -284,6 +284,8 @@ html.dark .hero-notebook-ruled-paper { opacity: 0.24; }
 
 /* ---------- Reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
+  /* Gentler, not zero (AUDIT.md cat.6): zero mọi animation/transition làm mặc định,
+     rồi trả lại fade opacity ngắn cho phần tử chức năng — chỉ movement bị bỏ. */
   *, *::before, *::after,
   ::view-transition-old(root), ::view-transition-new(root) {
     animation-duration: 0.01ms !important;
@@ -291,6 +293,18 @@ html.dark .hero-notebook-ruled-paper { opacity: 0.24; }
     animation-delay: 0.01ms !important;
     transition-duration: 0.01ms !important;
     transition-delay: 0.01ms !important;
+  }
+  /* Menu điện thoại: fade opacity 150ms; đóng thì visibility chờ fade xong;
+     [data-instant] (đóng ngay trước snapshot chuyển cảnh) vẫn tắt hẳn transition. */
+  .mobile-menu {
+    transform: none !important;
+    transition: opacity 150ms ease, visibility 0s linear 150ms !important;
+  }
+  .mobile-menu[data-open] {
+    transition: opacity 150ms ease, visibility 0s linear 0s !important;
+  }
+  .mobile-menu[data-instant] {
+    transition: none !important;
   }
   [data-reveal] { opacity: 1; transform: none; }
   .hero-annotation-rule { animation: none !important; }

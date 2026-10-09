@@ -82,6 +82,9 @@ mm.add(
     }
 
     ScrollTrigger.refresh()
+// Font swap (Google Fonts, display=swap) đổi chiều cao -> vị trí trigger lệch;
+// skill gsap-scrolltrigger: refresh lại sau khi layout đổi vì fonts.
+document.fonts?.ready.then(() => ScrollTrigger.refresh())
 
     return () => {
       // matchMedia tự revert tween/ScrollTrigger tạo trong context này.
@@ -92,6 +95,11 @@ mm.add(
 // Reduced-motion (hoặc mọi trường hợp khác): đảm bảo không có gì kẹt ẩn.
 mm.add('(prefers-reduced-motion: reduce)', () => {
   gsap.set('[data-reveal]', { clearProps: 'all' })
+  // Flip reduce GIỮA PHIÊN: context vừa revert inline của hero timeline -> hero rơi về
+  // CSS ẩn html.js-reveal … {opacity:0} và kẹt vĩnh viễn (failsafe 2.5s đã qua). Gỡ class
+  // ẩn là fix gốc; clearProps hero là phòng hờ cho inline còn sót.
+  document.documentElement.classList.remove('js-reveal')
+  gsap.set('.hero-title, .hero-subtitle, .hero-chip, .hero-cta', { clearProps: 'all' })
 })
 
 // Thanh tiến độ đọc: phản ánh vị trí cuộn thật, kể cả khi reduced-motion (không làm mượt, không

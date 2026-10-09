@@ -76,13 +76,17 @@ const rules = [
     background: var(--primary); color: var(--primary-foreground);
     box-shadow: 0 12px 30px color-mix(in oklab, var(--primary) 20%, transparent);
   }
-  .hero-cta--primary:hover { transform: translateY(-2px); opacity: 0.9; }
+  @media (hover: hover) {
+    .hero-cta--primary:hover { transform: translateY(-2px); opacity: 0.9; }
+  }
   .hero-cta--secondary {
     border: 1px solid var(--border);
     background: color-mix(in oklab, var(--secondary) 90%, transparent);
     color: var(--secondary-foreground); backdrop-filter: blur(4px);
   }
-  .hero-cta--secondary:hover { transform: translateY(-2px); background: var(--secondary); }
+  @media (hover: hover) {
+    .hero-cta--secondary:hover { transform: translateY(-2px); background: var(--secondary); }
+  }
   /* Nhấn lún nhẹ; rút ngắn transition trong lúc nhấn cho đúng nhịp micro. */
   .hero-cta:active { transform: scale(0.97); transition-duration: var(--duration-fast); }
   @media (min-width: 640px) { .hero-title { font-size: 2.25rem; } }
