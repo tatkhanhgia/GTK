@@ -162,7 +162,11 @@ html.dark .hero-notebook-ruled-paper { opacity: 0.24; }
    ngay sau chữ, làm rối đoạn mô tả. Bỏ tờ rời, làm nhạt dòng kẻ. */
 @media (max-width: 639px) {
   .hero-notebook-sheet, .hero-annotation-rule { display: none; }
+  /* Trang sổ ôm trọn khối chữ: cao theo khung hero (khung đã đệm 80px trên/dưới) thay vì cố
+     định 430px, rộng hơn cột chữ một chút mỗi bên, nghiêng ít hơn vì trang giờ cao. */
   .hero-notebook-spread {
+    height: calc(100% - 64px); width: calc(100% - 16px); border-radius: 22px;
+    transform: translate(-50%, -50%) rotate(-1deg);
     background:
       linear-gradient(90deg, transparent 0 49%, color-mix(in oklab, var(--border) 30%, transparent) 49% 50%, transparent 50%),
       repeating-linear-gradient(0deg, transparent 0 31px, color-mix(in oklab, var(--foreground) 2.5%, transparent) 31px 32px),

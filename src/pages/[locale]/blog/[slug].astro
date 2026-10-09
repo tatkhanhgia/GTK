@@ -30,9 +30,10 @@ const date = post.publishedAt
   : null
 const reading = post.readingTime ? `${post.readingTime} ${isVi ? 'phút đọc' : 'min read'}` : null
 const meta = [post.author?.name, date, reading].filter(Boolean).join(' · ')
-// Thẻ “đọc tiếp” khi đọc xong: ưu tiên bài kế trong danh sách (cũ hơn), hết thì bài mới hơn.
+// Thẻ “đọc tiếp” gần cuối bài: ưu tiên bài kế trong danh sách (cũ hơn), hết thì bài mới hơn;
+// nhãn trùng với khung điều hướng cuối bài để hai lối ra không mang hai tên.
 const next = older
-  ? { label: isVi ? 'Bài tiếp theo' : 'Up next', post: older }
+  ? { label: isVi ? 'Bài cũ hơn' : 'Older', post: older }
   : newer ? { label: isVi ? 'Bài mới hơn' : 'Newer', post: newer } : null
 ---
 
@@ -72,6 +73,14 @@ const next = older
       </nav>
     )}
 
+    {toc.length > 2 && (
+      <details class="toc-inline">
+        <summary class="toc-inline__summary">{isVi ? 'Trong bài này' : 'In this article'} <span class="toc-inline__count">{toc.length} phần</span></summary>
+        <ol class="toc-inline__list">
+          {toc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}
+        </ol>
+      </details>
+    )}
     <div class="article-prose">
       <Content />
     </div>
@@ -97,7 +106,7 @@ const next = older
   {next && (
     <aside class="next-up" aria-label={isVi ? 'Đọc tiếp' : 'Read next'}>
       <a href={`/${locale}/blog/${next.post.slug}/`} class="next-up__link">
-        <span class="next-up__label">{isVi ? 'Đọc xong' : 'Finished'} · {next.label}</span>
+        <span class="next-up__label">{isVi ? 'Đọc tiếp' : 'Read next'} · {next.label}</span>
         <span class="next-up__title">{next.post.title}</span>
       </a>
       <button type="button" class="next-up__close" aria-label={isVi ? 'Đóng' : 'Close'}>
@@ -124,7 +133,10 @@ const next = older
   const toc = document.querySelector<HTMLElement>('.toc')
   const tocLinks = [...document.querySelectorAll<HTMLAnchorElement>('.toc__link')]
   const targets = tocLinks.map((a) => document.getElementById(a.dataset.toc ?? ''))
+  // Đã tắt thì tắt cho cả phiên — sang bài khác không hiện lại.
+  const NEXT_OFF = 'gtk-next-up-off'
   let dismissed = false
+  try { dismissed = sessionStorage.getItem(NEXT_OFF) === '1' } catch {}
   if (bar && fill && body) {
     let frame = 0
     let active = -1
@@ -160,6 +172,7 @@ const next = older
     new ResizeObserver(schedule).observe(body)
     nextUp?.querySelector('.next-up__close')?.addEventListener('click', () => {
       dismissed = true
+      try { sessionStorage.setItem(NEXT_OFF, '1') } catch {}
       nextUp.removeAttribute('data-on')
     })
   }
@@ -332,7 +345,19 @@ const next = older
     transition: opacity 0s, visibility 0s linear 350ms;
   }
   .next-up[data-on] { opacity: 1; visibility: visible; transform: none; transition: none; }
-  @media (max-width: 639px) { .next-up { right: 1rem; bottom: 1rem; } }
+  /* Màn hẹp: dải mỏng hai dòng sát đáy (nhãn + tiêu đề cắt “…”), không phải thẻ nổi che 1–2 dòng
+     chữ đang đọc; trang chừa chỗ dưới để chân trang không bị dải che. */
+  @media (max-width: 639px) {
+    .next-up {
+      left: 0; right: 0; bottom: 0; width: 100%; align-items: center;
+      border-radius: 0; border-width: 1px 0 0;
+      padding: 0.5rem 0.5rem max(0.5rem, env(safe-area-inset-bottom)) 1rem;
+      box-shadow: 0 -8px 24px color-mix(in oklab, var(--foreground) 8%, transparent);
+    }
+    .next-up__link { min-width: 0; }
+    .next-up__title { min-width: 0; font-size: 0.875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    :global(body:has(.next-up[data-on])) { padding-bottom: 3.5rem; }
+  }
   @media (prefers-reduced-motion: no-preference) {
     .next-up { transition: opacity 250ms ease-out, transform 350ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 350ms; }
     .next-up[data-on] { transition: opacity 250ms ease-out, transform 350ms cubic-bezier(0.22, 1, 0.36, 1); }
@@ -383,4 +408,30 @@ const next = older
   @media (prefers-reduced-motion: no-preference) {
     .toc__list::before { transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), height 300ms cubic-bezier(0.22, 1, 0.36, 1); }
   }
+
+  /* Mục lục thu gọn ở đầu bài cho màn < 1280px (màn rộng đã có mục lục bên lề). Đóng sẵn;
+     mở ra là danh sách phần, bấm là nhảy. */
+  .toc-inline {
+    margin: 0 0 2rem; border: 1px solid var(--border); border-radius: var(--radius-lg);
+    background: var(--card);
+  }
+  @media (min-width: 1280px) { .toc-inline { display: none; } }
+  .toc-inline__summary {
+    display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1rem;
+    font-family: var(--font-heading); font-size: 0.9375rem; font-weight: 600; cursor: pointer; list-style: none;
+  }
+  .toc-inline__summary::-webkit-details-marker { display: none; }
+  .toc-inline__summary::after {
+    content: ''; margin-left: auto; width: 0.5rem; height: 0.5rem;
+    border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+    transform: translateY(-2px) rotate(45deg); transition: transform 200ms ease-out;
+  }
+  .toc-inline[open] .toc-inline__summary::after { transform: translateY(2px) rotate(-135deg); }
+  .toc-inline__count { font-size: 0.8125rem; font-weight: 400; color: var(--muted-foreground); }
+  .toc-inline__list {
+    margin: 0; padding: 0.25rem 1rem 0.875rem 2.25rem; display: grid; gap: 0.375rem;
+    font-family: var(--font-heading); font-size: 0.875rem; line-height: 1.45;
+  }
+  .toc-inline__list a { color: var(--muted-foreground); text-decoration: none; }
+  .toc-inline__list a:hover { color: var(--foreground); }
 </style>
