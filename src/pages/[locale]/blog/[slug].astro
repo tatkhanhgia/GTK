@@ -100,7 +100,7 @@ const meta = [post.author?.name, date, reading].filter(Boolean).join(' · ')
   .article__hero { display: block; margin-bottom: 32px; }
 
   /* Markdown render từ vault: khung do component lo, phần này tạo dáng HTML thô. */
-  .article-prose { font-size: 1.075rem; line-height: 1.75; }
+  .article-prose { font-size: 1.125rem; line-height: 1.75; }
   .article-prose > :first-child { margin-top: 0; }
   /* Tiêu đề bài đã in ở header trang; ẩn H1 đầu tiên trong nội dung để không lặp. */
   .article-prose > :global(h1:first-of-type) { display: none; }
@@ -202,5 +202,25 @@ const meta = [post.author?.name, date, reading].filter(Boolean).join(' · ')
     float: left;
     margin: 0.06em 0.08em 0 0;
     color: var(--foreground);
+  }
+  /* Đoạn mở bằng chữ in đậm (thuật ngữ được định nghĩa): drop-cap tách chữ cái đầu khỏi phần
+     đậm còn lại (“H” + “arness”), nên bỏ. */
+  .article-prose > :global(:is(p:first-child, h1:first-child + p):has(> strong:first-child)::first-letter) {
+    font: inherit; float: none; margin: 0; color: inherit;
+  }
+
+  /* Sơ đồ SVG trong bài: dưới 640px, ảnh 1200 đơn vị co xuống ~350px làm chữ trong hình
+     còn ~5px. Giữ ảnh rộng 820px (chữ nhỏ nhất ~11px) và cho vuốt ngang, kèm dòng gợi ý
+     dính mép trái. */
+  @media (max-width: 639px) {
+    .article-prose :global(p:has(> img[src$='.svg']:only-child)) {
+      overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
+    }
+    .article-prose :global(p > img[src$='.svg']:only-child) { width: 820px; max-width: none; height: auto; }
+    .article-prose :global(p:has(> img[src$='.svg']:only-child))::after {
+      content: 'Vuốt ngang để xem hết hình →';
+      display: block; position: sticky; left: 0; width: 100%;
+      margin-top: 0.5rem; font-size: 0.8125rem; color: var(--muted-foreground);
+    }
   }
 </style>

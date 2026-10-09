@@ -41,6 +41,16 @@ const t = isVi
   .page-sub { margin: 12px 0 0; font-size: 1.05rem; color: var(--muted-foreground); }
   .grid { display: grid; grid-template-columns: 1fr; gap: 24px; }
   @media (min-width: 640px) { .grid { grid-template-columns: repeat(2, 1fr); } }
-  @media (min-width: 1024px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+  @media (min-width: 1024px) {
+    .grid { grid-template-columns: repeat(3, 1fr); }
+    /* Số bài chia 3 dư 1: bài đầu (mới nhất) trải trọn hàng, ảnh trái chữ phải — hàng cuối
+       không còn một thẻ lẻ loi. */
+    .grid > :global(.blog-card:first-child:nth-last-child(3n + 1)) {
+      grid-column: 1 / -1;
+      display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: center;
+    }
+    .grid > :global(.blog-card:first-child:nth-last-child(3n + 1) .blog-card__body) { padding: 32px; }
+    .grid > :global(.blog-card:first-child:nth-last-child(3n + 1) .blog-card__title) { font-size: 1.625rem; }
+  }
   .empty { color: var(--muted-foreground); }
 </style>
