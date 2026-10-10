@@ -1,0 +1,75 @@
+---
+// Trang thử nghiệm (không index): ảnh bìa bài harness do GPT tạo (skill imagegen của Codex) ở
+// ba phong cách, mỗi cái hiện ở cỡ lớn, cỡ thẻ, cỡ thumbnail 160px, trên nền sáng và nền tối,
+// để sir chọn phong cách trước khi làm cả bộ. Chưa gắn vào bài thật, không đụng vault.
+import Base from '@/layouts/Base.astro'
+import { Image } from 'astro:assets'
+import a from '@/assets/lab/covers/harness-A-flat.jpg'
+import b from '@/assets/lab/covers/harness-B-ink.jpg'
+import c from '@/assets/lab/covers/harness-C-3d.jpg'
+import type { Locale } from '@/lib/snapshot'
+
+export function getStaticPaths() {
+  return [{ params: { locale: 'vi' } }]
+}
+const locale = Astro.params.locale as Locale
+const styles = [
+  { key: 'A', name: 'Minh hoạ phẳng kiểu biên tập', src: a, note: 'Khối đơn giản, ít màu, có hạt giấy nhẹ. Sạch và hiện đại, gần với chất của taste.' },
+  { key: 'B', name: 'Mực trên giấy', src: b, note: 'Nét bút vẽ tay trên trang sổ kẻ dòng, tô mảng cam đất. Ăn khớp với cuốn sổ ở hero của main.' },
+  { key: 'C', name: '3D mềm', src: c, note: 'Khối tròn kiểu đất sét, ánh sáng dịu. Bắt mắt nhất, nhưng xa chất ghi chép kỹ thuật nhất.' },
+]
+---
+
+<Base title="Thử nghiệm ảnh bìa | GTK Blog" lang={locale} noindex>
+  <div class="lab">
+    <header class="lab__head">
+      <p class="lab__eyebrow">THỬ NGHIỆM</p>
+      <h1>Ảnh bìa do GPT tạo: ba phong cách</h1>
+      <p>Cùng một chủ thể cho bài harness (đội agent được một bộ dây đai giữ lại). Mỗi phong cách hiện ở cỡ lớn, cỡ thẻ và cỡ thumbnail 160px, trên nền sáng và nền tối.</p>
+    </header>
+
+    {styles.map((s) => (
+      <section class="lab__item">
+        <h2><span>{s.key}</span> {s.name}</h2>
+        <p class="lab__note">{s.note}</p>
+        <Image src={s.src} alt={`Phong cách ${s.key}: ${s.name}`} width={1000} class="lab__big" />
+        <div class="lab__sizes">
+          {['light', 'dark'].map((tone) => (
+            <div class={`lab__panel lab__panel--${tone}`}>
+              <p>{tone === 'light' ? 'Trên nền sáng' : 'Trên nền tối'}</p>
+              <div class="lab__row">
+                <Image src={s.src} alt="" width={732} class="lab__card" />
+                <Image src={s.src} alt="" width={320} class="lab__thumb" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    ))}
+  </div>
+</Base>
+
+<style>
+  .lab { margin: 0 auto; max-width: 1000px; padding: 64px 24px 32px; }
+  .lab__eyebrow { margin: 0 0 12px; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.18em; color: var(--muted-foreground); }
+  .lab__head h1 { margin: 0; font-family: var(--font-heading); font-size: 2.25rem; font-weight: 700; letter-spacing: -0.03em; }
+  .lab__head p:last-child { margin: 12px 0 0; max-width: 44rem; color: var(--muted-foreground); }
+  .lab__item { margin-top: 72px; }
+  .lab__item h2 { margin: 0; display: flex; align-items: center; gap: 12px; font-family: var(--font-heading); font-size: 1.375rem; font-weight: 700; letter-spacing: -0.02em; }
+  .lab__item h2 span {
+    display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 50%;
+    background: var(--primary); color: var(--primary-foreground); font-size: 0.875rem;
+  }
+  .lab__note { margin: 10px 0 20px; max-width: 46rem; font-size: 0.9375rem; line-height: 1.6; color: var(--muted-foreground); }
+  .lab__big { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--border); }
+  .lab__sizes { margin-top: 16px; display: grid; gap: 16px; }
+  @media (min-width: 800px) { .lab__sizes { grid-template-columns: 1fr 1fr; } }
+  .lab__panel { padding: 16px; border-radius: 12px; border: 1px solid var(--border); }
+  .lab__panel p { margin: 0 0 12px; font-family: var(--font-mono); font-size: 0.75rem; }
+  /* Hai nền cố định (không theo theme của trang) để so cùng lúc. */
+  .lab__panel--light { background: #F5F0E8; color: #6B635C; }
+  .lab__panel--dark { background: #141413; color: #918778; border-color: #38342F; }
+  .lab__row { display: flex; align-items: flex-end; gap: 16px; }
+  .lab__card { display: block; width: min(100%, 366px); flex: 1 1 0; min-width: 0; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; }
+  .lab__thumb { display: block; width: 160px; flex: none; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; }
+</style>
