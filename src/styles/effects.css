@@ -371,3 +371,87 @@ html.dark .page-glow {
   [data-reveal] { opacity: 1; transform: none; }
   .hero-annotation-rule { animation: none !important; }
 }
+
+/* ---------- Hình minh hoạ nhúng thẳng vào trang ----------
+   File SVG trong vault do scripts/make-diagrams.py sinh, được src/lib/remark-inline-diagrams.mjs
+   nhúng lúc build. Các lớp d-* nhận font và màu của trang ở đây (CSS thắng thuộc tính dự phòng
+   trong file), nên hình tự đổi theo chế độ tối. Script trang bài gắn is-armed/is-in + --i để
+   từng bước (d-step) nổi lên và nét (d-draw) tự vẽ khi hình vào khung nhìn. */
+svg.diagram {
+  display: block; width: 100%; height: auto;
+  border: 1px solid var(--border); border-radius: 12px;
+  background: color-mix(in oklab, var(--card) 55%, transparent);
+  --d-ok: #5B8C5A; --d-ok-text: #2F5A2E;
+}
+html.dark svg.diagram { --d-ok: #7FB07E; --d-ok-text: #A9D3A8; }
+.diagram .d-canvas { fill: transparent; }
+.diagram text { font-family: var(--font-body); }
+.diagram .d-cap, .diagram .d-title { font-family: var(--font-heading); fill: var(--foreground); }
+.diagram .d-row { fill: var(--foreground); }
+.diagram .d-sub, .diagram .d-note { fill: var(--muted-foreground); }
+.diagram .d-label, .diagram .d-code { font-family: var(--font-mono); }
+.diagram .d-label { fill: var(--muted-foreground); }
+.diagram .d-chip { fill: var(--background); }
+.diagram .d-tag--accent, .diagram .d-big--accent, .diagram .d-sub--accent, .diagram .d-label--accent { fill: var(--primary-text); }
+.diagram .d-tag--ok, .diagram .d-big--ok { fill: var(--d-ok-text); }
+
+.diagram .d-shape { fill: var(--card); stroke: var(--border); }
+.diagram .d-code { fill: var(--foreground); }
+.diagram .d-box--dark .d-shape { fill: var(--foreground); stroke: var(--foreground); }
+.diagram .d-box--dark :is(.d-title, .d-code) { fill: var(--background); }
+.diagram .d-box--dark .d-sub { fill: color-mix(in oklab, var(--background) 68%, var(--foreground)); }
+.diagram .d-box--accent .d-shape, .diagram .d-hl { fill: var(--primary); stroke: var(--primary); }
+.diagram .d-box--accent .d-title, .diagram .d-code--hl { fill: var(--primary-foreground); }
+.diagram .d-box--accent .d-sub { fill: color-mix(in oklab, var(--primary-foreground) 84%, var(--primary)); }
+.diagram .d-box--ok .d-shape { fill: color-mix(in oklab, var(--d-ok) 13%, var(--card)); stroke: var(--d-ok); }
+.diagram .d-box--ok .d-title { fill: var(--d-ok-text); }
+.diagram .d-box--ok .d-sub { fill: color-mix(in oklab, var(--d-ok-text) 75%, var(--muted-foreground)); }
+.diagram .d-box--bad .d-shape { fill: color-mix(in oklab, var(--primary) 11%, var(--card)); stroke: var(--primary); }
+.diagram .d-box--bad .d-title { fill: var(--primary-text); }
+.diagram .d-box--bad .d-sub { fill: color-mix(in oklab, var(--primary-text) 65%, var(--foreground)); }
+.diagram .d-box--warn .d-shape { stroke: var(--primary); }
+
+.diagram .d-line { stroke: var(--muted-foreground); }
+.diagram .d-edge--ok .d-line { stroke: var(--d-ok); }
+.diagram .d-edge--ok .d-label { fill: var(--d-ok-text); }
+.diagram .d-edge--accent .d-line, .diagram .d-ceil, .diagram .d-gap { stroke: var(--primary); }
+.diagram .d-rule, .diagram .d-life { stroke: var(--border); }
+.diagram .d-grid { stroke: color-mix(in oklab, var(--border) 60%, transparent); }
+.diagram .d-axis { stroke: color-mix(in oklab, var(--muted-foreground) 55%, transparent); }
+.diagram .d-bar--bad { fill: color-mix(in oklab, var(--primary) 46%, var(--card)); }
+.diagram .d-bar--ok { fill: color-mix(in oklab, var(--d-ok) 46%, var(--card)); }
+.diagram .d-bar--info { fill: color-mix(in oklab, var(--foreground) 30%, var(--card)); }
+.diagram .d-bar--mute { fill: color-mix(in oklab, var(--foreground) 16%, var(--card)); }
+.diagram .d-bar--plain { fill: var(--card); stroke: var(--border); }
+.diagram .d-bartext { fill: var(--foreground); }
+.diagram .d-dot--dark { fill: var(--foreground); }
+.diagram .d-dot--mute { fill: var(--muted-foreground); }
+.diagram .d-dot--ok { fill: var(--d-ok); }
+
+.diagram.is-armed .d-step { opacity: 0; transform: translateY(8px); }
+.diagram.is-armed .d-draw { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.diagram.is-armed.is-in .d-step {
+  opacity: 1; transform: none;
+  transition: opacity 380ms ease-out, transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: calc(var(--i, 0) * 70ms);
+}
+.diagram.is-armed.is-in .d-draw {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 520ms cubic-bezier(0.45, 0, 0.25, 1);
+  transition-delay: calc(var(--i, 0) * 70ms + 120ms);
+}
+/* Màn rộng: hình rộng hơn cột chữ một chút (như ảnh bìa) để chữ trong hình đủ lớn; 780px vừa
+   chạm mép mục lục bên lề. */
+@media (min-width: 900px) {
+  p > svg.diagram { width: min(780px, calc(100vw - 48px)); max-width: none; position: relative; left: 50%; translate: -50% 0; }
+}
+/* Màn hẹp: giữ hình rộng 820px (chữ nhỏ nhất ~10px) và cho vuốt ngang, kèm dòng gợi ý. */
+@media (max-width: 639px) {
+  p:has(> svg.diagram) { overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+  p > svg.diagram { width: 820px; max-width: none; }
+  p:has(> svg.diagram)::after {
+    content: 'Vuốt ngang để xem hết hình →';
+    display: block; position: sticky; left: 0; width: 100%;
+    margin-top: 0.5rem; font-size: 0.8125rem; color: var(--muted-foreground);
+  }
+}

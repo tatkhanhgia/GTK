@@ -3,6 +3,7 @@ import react from '@astrojs/react'
 
 import cloudflare from "@astrojs/cloudflare";
 import remarkWikilinks from './src/lib/remark-wikilinks.mjs'
+import remarkInlineDiagrams from './src/lib/remark-inline-diagrams.mjs'
 import { KNOWLEDGE_DIR } from './src/lib/vault.mjs'
 
 // Tĩnh thuần cho Cloudflare Pages. Không SSR, không adapter Node.
@@ -12,7 +13,7 @@ export default defineConfig({
   integrations: [react()],
 
   // Wikilink Obsidian trong thân bài -> link thật (xem src/lib/remark-wikilinks.mjs).
-  markdown: { remarkPlugins: [[remarkWikilinks, { dir: KNOWLEDGE_DIR }]] },
+  markdown: { remarkPlugins: [[remarkWikilinks, { dir: KNOWLEDGE_DIR }], [remarkInlineDiagrams, { dir: KNOWLEDGE_DIR }]] },
 
   i18n: {
     locales: ['vi'],

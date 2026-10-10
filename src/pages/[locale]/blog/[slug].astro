@@ -177,6 +177,19 @@ const next = older
       nextUp.removeAttribute('data-on')
     })
   }
+  // Hình minh hoạ nhúng thẳng (svg.diagram): từng bước nổi lên, nét tự vẽ khi hình vào khung nhìn.
+  // Không JS / giảm chuyển động: hình hiện sẵn đầy đủ.
+  const diagrams = document.querySelectorAll<SVGElement>('svg.diagram')
+  if (diagrams.length && !matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target) }
+    }, { threshold: 0.25 })
+    diagrams.forEach((d) => {
+      d.querySelectorAll<SVGElement>('.d-step').forEach((s, i) => s.style.setProperty('--i', String(i)))
+      d.classList.add('is-armed')
+      io.observe(d)
+    })
+  }
 </script>
 
 <style>
