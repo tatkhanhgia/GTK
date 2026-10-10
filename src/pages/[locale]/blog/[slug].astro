@@ -1,6 +1,7 @@
 ---
 import Base from '@/layouts/Base.astro'
 import TopicBadge from '@/components/TopicBadge.astro'
+import { Image } from 'astro:assets'
 import { getArticles, entryToPost, render, type ArticleEntry, type Locale } from '@/lib/snapshot'
 
 type Neighbor = { slug: string; title: string } | null
@@ -56,16 +57,20 @@ const next = older
       <div class="article__hero post-cover cover-art" style={`view-transition-name: cover-${post.slug}`} set:html={post.featuredImage.svg} />
     )}
     {post.featuredImage && !post.featuredImage.svg && (
-      <img
-        src={post.featuredImage.url}
-        alt={post.featuredImage.alt ?? ''}
-        width={post.featuredImage.width ?? undefined}
-        height={post.featuredImage.height ?? undefined}
-        fetchpriority="high"
-        decoding="async"
-        class="article__hero post-cover"
-        style={`view-transition-name: cover-${post.slug}`}
-      />
+      post.featuredImage.meta ? (
+        <Image src={post.featuredImage.meta} alt={post.featuredImage.alt ?? ''} widths={[800, 1400]} sizes="(min-width: 768px) 656px, 100vw" class="article__hero post-cover" style={`view-transition-name: cover-${post.slug}`} loading="eager" fetchpriority="high" decoding="async" />
+      ) : (
+        <img
+          src={post.featuredImage.url}
+          alt={post.featuredImage.alt ?? ''}
+          width={post.featuredImage.width ?? undefined}
+          height={post.featuredImage.height ?? undefined}
+          fetchpriority="high"
+          decoding="async"
+          class="article__hero post-cover"
+          style={`view-transition-name: cover-${post.slug}`}
+        />
+      )
     )}
 
     {toc.length > 2 && (

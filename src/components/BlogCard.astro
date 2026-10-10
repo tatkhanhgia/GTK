@@ -3,6 +3,7 @@
 // badge chủ đề, tiêu đề, excerpt, ngày + thời lượng đọc. Hover nhấc nhẹ.
 import type { Post } from '../lib/snapshot'
 import TopicBadge from './TopicBadge.astro'
+import { Image } from 'astro:assets'
 interface Props { post: Post; locale: string; index?: number; headingLevel?: 2 | 3 }
 const { post, locale, index = 0, headingLevel = 2 } = Astro.props
 const Heading = `h${headingLevel}` as 'h2' | 'h3'
@@ -22,7 +23,11 @@ const reading = post.readingTime ? `${post.readingTime} ${isVi ? 'phút đọc' 
       {post.featuredImage?.svg ? (
         <div class="blog-card__img motion-media post-cover cover-art" style={`view-transition-name: cover-${post.slug}`} set:html={post.featuredImage.svg} />
       ) : post.featuredImage ? (
-        <img src={post.featuredImage.url} alt={post.featuredImage.alt ?? ''} class="blog-card__img motion-media post-cover" loading="lazy" style={`view-transition-name: cover-${post.slug}`} />
+        post.featuredImage.meta ? (
+          <Image src={post.featuredImage.meta} alt={post.featuredImage.alt ?? ''} widths={[400, 800, 1400]} sizes="(min-width: 1024px) 700px, 100vw" class="blog-card__img motion-media post-cover" loading="lazy" style={`view-transition-name: cover-${post.slug}`} />
+        ) : (
+          <img src={post.featuredImage.url} alt={post.featuredImage.alt ?? ''} class="blog-card__img motion-media post-cover" loading="lazy" style={`view-transition-name: cover-${post.slug}`} />
+        )
       ) : (
         <div class="blog-card__placeholder" aria-hidden="true">
           <div class="blog-card__note">

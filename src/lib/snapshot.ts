@@ -1,6 +1,7 @@
 // Cổng dữ liệu duy nhất của site. Bài viết đọc thẳng từ vault Obsidian qua content
 // collection `articles` (xem src/content.config.ts) — không backend/DB. Chỉ chạy lúc build (Astro SSG).
 import { getCollection, render, type CollectionEntry } from 'astro:content'
+import type { ImageMetadata } from 'astro'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { topicLabel } from './topics'
@@ -17,6 +18,8 @@ export interface MediaRef {
   height: number | null
   /** Ảnh bìa dạng SVG nhúng thẳng (đã theo theme của trang); null thì dùng `url` như ảnh thường. */
   svg?: string | null
+  /** Ảnh gốc đã qua astro:assets, để <Image> sinh nhiều cỡ WebP cho từng vị trí hiển thị. */
+  meta?: ImageMetadata | null
 }
 
 export interface Post {
@@ -79,6 +82,7 @@ export function entryToPost(entry: ArticleEntry): Post {
           height: d.image.height,
           alt: d.imageAlt ?? null,
           svg: coverSvg(entry.id, d.imageAlt ?? null),
+          meta: d.image,
         }
       : null,
     category: d.topic ? { name: topicLabel(d.topic), slug: d.topic } : null,
