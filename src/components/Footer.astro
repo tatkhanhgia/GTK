@@ -1,72 +1,113 @@
 ---
-// Footer tối 2 cột (thương hiệu + Khám phá) — port từ footer.tsx (blog); bỏ cột Pháp lý/Kết nối vì chưa có đích thật.
+// Footer "trang cuối cuốn sổ": cùng nền giấy với trang (không đổi sang khối tối giữa trang
+// sáng), câu kết lớn có nét gạch chân vẽ tay như hero, ba bài mới nhất để đọc tiếp, nút lên
+// đầu trang. Chỉ giữ link có đích thật; không cột "Khám phá" một link, không chữ mẫu.
+import { getPosts, type Locale } from '../lib/snapshot'
+
 const path = Astro.url.pathname
 const segments = path.split('/').filter(Boolean)
-const locale = segments[0] === 'en' ? 'en' : 'vi'
+const locale: Locale = segments[0] === 'en' ? 'en' : 'vi'
 const isVi = locale === 'vi'
 const year = new Date().getFullYear()
-
-const explore = [
-  { href: '/blog', label: isVi ? 'Blog' : 'Blog' },
-  // Tạm ẩn theo yêu cầu sir — mở lại khi triển khai products.
-  // { href: '/products', label: isVi ? 'Sản phẩm' : 'Products' },
-  // Tạm ẩn cho tới khi trang có nội dung thật (route /about và /me vẫn còn).
-  // { href: '/about', label: isVi ? 'Về blog' : 'About' },
-  // { href: '/me', label: isVi ? 'Tác giả' : 'Me' },
-]
+// `created` trong vault là ngày trơn (nửa đêm UTC) -> định dạng theo UTC để không lệch ngày.
+const fmt = (iso: string | null) =>
+  iso ? new Date(iso).toLocaleDateString(isVi ? 'vi-VN' : 'en-US', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' }) : null
+const recent = (await getPosts(locale)).slice(0, 3)
 ---
 
 <footer class="site-footer">
   <div class="site-footer__inner">
     <div class="site-footer__grid">
-      <div class="site-footer__brand">
-        <a href={`/${locale}/`} class="site-footer__logo">GTKBlog</a>
+      <div class="site-footer__closing">
+        <p class="site-footer__line">
+          <span class="site-footer__line-1">{isVi ? 'Hết trang.' : 'End of page.'}</span>
+          {isVi ? 'Hẹn ở' : 'See you in the'}
+          <span class="site-footer__hl">{isVi ? 'ghi chép sau' : 'next note'}<svg viewBox="0 0 200 14" preserveAspectRatio="none" aria-hidden="true"><path d="M3 9.5 C 38 4.5, 82 3.5, 118 6 S 176 11, 197 5" /></svg></span>.
+        </p>
         <p class="site-footer__tagline">
-          {isVi
-            ? 'Ghi chép của tôi về backend, kiểm thử và AI agent.'
-            : 'My notes on backend, testing, and AI agents.'}
+          {isVi ? 'Ghi chép của tôi về backend, kiểm thử và AI agent.' : 'My notes on backend, testing, and AI agents.'}
         </p>
       </div>
 
-      <div>
-        <h2 class="site-footer__heading">{isVi ? 'Khám phá' : 'Explore'}</h2>
-        <ul class="site-footer__list">
-          {explore.map((l) => <li><a href={`/${locale}${l.href}/`}>{l.label}</a></li>)}
-        </ul>
-      </div>
+      {recent.length > 0 && (
+        <nav class="site-footer__recent" aria-label={isVi ? 'Bài mới nhất' : 'Latest posts'}>
+          <h2 class="site-footer__heading">{isVi ? 'Bài mới nhất' : 'Latest posts'}</h2>
+          <ul class="site-footer__list">
+            {recent.map((p) => (
+              <li>
+                <a href={`/${locale}/blog/${p.slug}/`}>
+                  <span class="site-footer__post">{p.title}</span>
+                  {fmt(p.publishedAt) && <time datetime={p.publishedAt ?? undefined}>{fmt(p.publishedAt)}</time>}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
     </div>
 
     <div class="site-footer__bottom">
-      <p>© {year} GTKBlog. {isVi ? 'Bảo lưu mọi quyền.' : 'All rights reserved.'}</p>
-      <p>{isVi ? 'Được xây dựng với Astro & Astryx' : 'Built with Astro & Astryx'}</p>
+      <p>© {year} GTKBlog · <a href={`/${locale}/blog/`}>{isVi ? 'Tất cả bài viết' : 'All posts'}</a></p>
+      <a href="#top" class="site-footer__top">{isVi ? 'Lên đầu trang' : 'Back to top'} <span aria-hidden="true">↑</span></a>
     </div>
   </div>
 </footer>
 
 <style>
-  .site-footer { margin-top: 96px; background: #1A1715; color: #FAF8F5; }
-  :global(html.dark) .site-footer { background: #0F0D0B; }
-  .site-footer__inner { margin: 0 auto; max-width: 1200px; padding: 56px 24px; }
-  .site-footer__grid {
-    display: grid; grid-template-columns: 1fr; gap: 40px;
+  .site-footer { margin-top: 96px; border-top: 1px solid var(--border); }
+  .site-footer__inner { margin: 0 auto; max-width: 1200px; padding: 56px 24px 40px; }
+  .site-footer__grid { display: grid; grid-template-columns: 1fr; gap: 48px; }
+  @media (min-width: 900px) {
+    .site-footer__inner { padding: 72px 24px 40px; }
+    .site-footer__grid { grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); gap: 64px; align-items: start; }
   }
-  @media (min-width: 768px) {
-    .site-footer__inner { padding: 64px 24px; }
-    .site-footer__grid { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 32px; }
+
+  .site-footer__line {
+    margin: 0;
+    font-family: var(--font-heading); font-weight: 700; letter-spacing: -0.03em; line-height: 1.12;
+    font-size: clamp(2rem, 1.2rem + 3.2vw, 3.25rem); color: var(--foreground);
   }
-  .site-footer__logo {
-    font-family: var(--font-heading); font-size: 1.5rem; font-weight: 700;
-    color: #FAF8F5; text-decoration: none; transition: color var(--duration-fast) var(--ease-enter);
+  /* Ngắt dòng có chủ đích sau câu đầu, không để trình duyệt ngắt giữa “Hẹn / ở”. */
+  .site-footer__line-1 { display: block; }
+  .site-footer__hl { position: relative; display: inline-block; color: var(--primary-text); white-space: nowrap; }
+  .site-footer__hl svg {
+    position: absolute; left: -2%; bottom: -0.16em; width: 104%; height: 0.32em;
+    overflow: visible; pointer-events: none;
   }
-  .site-footer__logo:hover { color: var(--primary); }
-  .site-footer__tagline { margin-top: 16px; max-width: 20rem; font-size: 0.875rem; line-height: 1.6; text-wrap: pretty; color: #B8AEA5; }
-  .site-footer__heading { margin-bottom: 16px; font-family: var(--font-heading); font-size: 0.875rem; font-weight: 600; color: #FAF8F5; }
-  .site-footer__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-  .site-footer__list a { font-size: 0.875rem; color: #B8AEA5; text-decoration: none; transition: color var(--duration-fast) var(--ease-enter); }
-  .site-footer__list a:hover { color: #FAF8F5; }
+  .site-footer__hl path {
+    fill: none; stroke: var(--primary); stroke-width: 3.5; stroke-linecap: round;
+    vector-effect: non-scaling-stroke; opacity: 0.85;
+  }
+  .site-footer__tagline { margin: 20px 0 0; max-width: 28rem; font-size: 0.9375rem; line-height: 1.6; color: var(--muted-foreground); }
+
+  .site-footer__heading {
+    margin: 0 0 8px; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+  .site-footer__list { list-style: none; margin: 0; padding: 0; }
+  .site-footer__list li + li { border-top: 1px solid var(--border); }
+  .site-footer__list a {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
+    padding: 14px 0; text-decoration: none; color: var(--foreground);
+  }
+  .site-footer__post {
+    font-family: var(--font-heading); font-size: 1rem; font-weight: 600; line-height: 1.35;
+    transition: color var(--duration-fast) var(--ease-enter);
+  }
+  .site-footer__list time { flex: none; font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted-foreground); }
+  .site-footer__list a:hover .site-footer__post { color: var(--primary-text); }
+
   .site-footer__bottom {
-    margin-top: 48px; padding-top: 32px; border-top: 1px solid rgba(255,255,255,0.1);
-    display: flex; flex-direction: column; gap: 16px; font-size: 0.875rem; color: #B8AEA5;
+    margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--border);
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px;
+    font-size: 0.875rem; color: var(--muted-foreground);
   }
-  @media (min-width: 640px) { .site-footer__bottom { flex-direction: row; align-items: center; justify-content: space-between; } }
+  .site-footer__bottom p { margin: 0; }
+  .site-footer__bottom a { color: inherit; text-underline-offset: 0.2em; transition: color var(--duration-fast) var(--ease-enter); }
+  .site-footer__bottom a:hover { color: var(--foreground); }
+  .site-footer__top { text-decoration: none; font-weight: 500; }
+  .site-footer__top span { display: inline-block; transition: transform var(--duration-fast) var(--ease-enter); }
+  @media (hover: hover) {
+    .site-footer__top:hover span { transform: translateY(-3px); }
+  }
 </style>
