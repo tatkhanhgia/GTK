@@ -1,12 +1,14 @@
 ---
-// Trang thử nghiệm (không index): ảnh bìa bài harness do GPT tạo (skill imagegen của Codex) ở
-// ba phong cách, mỗi cái hiện ở cỡ lớn, cỡ thẻ, cỡ thumbnail 160px, trên nền sáng và nền tối,
-// để sir chọn phong cách trước khi làm cả bộ. Chưa gắn vào bài thật, không đụng vault.
+// Trang thử nghiệm (không index): ảnh bìa bài harness do GPT tạo (skill imagegen của Codex).
+// Sir đã chọn phong cách mực trên giấy; vòng 2 là ba Ý TƯỞNG trong phong cách đó với nét vẽ tinh
+// hơn. Mỗi ảnh hiện ở cỡ lớn, cỡ thẻ, cỡ thumbnail 160px, trên nền sáng và nền tối. Ảnh vòng 1
+// giữ ở cuối để đối chiếu. Chưa gắn vào bài thật, không đụng vault.
 import Base from '@/layouts/Base.astro'
 import { Image } from 'astro:assets'
-import a from '@/assets/lab/covers/harness-A-flat.jpg'
-import b from '@/assets/lab/covers/harness-B-ink.jpg'
-import c from '@/assets/lab/covers/harness-C-3d.jpg'
+import climb from '@/assets/lab/covers/harness2-1-climb.jpg'
+import bench from '@/assets/lab/covers/harness2-2-bench.jpg'
+import sketch from '@/assets/lab/covers/harness2-3-sketch.jpg'
+import old from '@/assets/lab/covers/harness-B-ink.jpg'
 import type { Locale } from '@/lib/snapshot'
 
 export function getStaticPaths() {
@@ -14,9 +16,10 @@ export function getStaticPaths() {
 }
 const locale = Astro.params.locale as Locale
 const styles = [
-  { key: 'A', name: 'Minh hoạ phẳng kiểu biên tập', src: a, note: 'Khối đơn giản, ít màu, có hạt giấy nhẹ. Sạch và hiện đại, gần với chất của taste.' },
-  { key: 'B', name: 'Mực trên giấy', src: b, note: 'Nét bút vẽ tay trên trang sổ kẻ dòng, tô mảng cam đất. Ăn khớp với cuốn sổ ở hero của main.' },
-  { key: 'C', name: '3D mềm', src: c, note: 'Khối tròn kiểu đất sét, ánh sáng dịu. Bắt mắt nhất, nhưng xa chất ghi chép kỹ thuật nhất.' },
+  { key: '1', name: 'Đội leo núi buộc chung một dây', src: climb, note: 'Ba robot nối dây an toàn leo sườn đá; sợi dây cam đất chạy chéo dẫn mắt, nửa phải là khoảng trắng. Dây đai là thứ giúp cả đội đi cùng nhau an toàn.' },
+  { key: '2', name: 'Chỉnh dây đai trên bàn thợ', src: bench, note: 'Đôi tay người thợ siết khoá bộ dây đai, dụng cụ cạnh bên, ba robot đứng chờ. Sát nghĩa “tối ưu harness” nhất; nhiều chi tiết nên khó đọc hơn ở cỡ nhỏ.' },
+  { key: '3', name: 'Trang sổ kỹ sư', src: sketch, note: 'Cuốn sổ mở với bản phác thảo kỹ thuật bộ dây đai và cây bút cạnh bên. Ăn khớp với cuốn sổ ở hero của main.' },
+  { key: '0', name: 'Vòng 1 (để đối chiếu)', src: old, note: 'Ảnh mực trên giấy của vòng trước: bố cục đối xứng, robot kiểu hoạt hình.' },
 ]
 ---
 
@@ -24,15 +27,15 @@ const styles = [
   <div class="lab">
     <header class="lab__head">
       <p class="lab__eyebrow">THỬ NGHIỆM</p>
-      <h1>Ảnh bìa do GPT tạo: ba phong cách</h1>
-      <p>Cùng một chủ thể cho bài harness (đội agent được một bộ dây đai giữ lại). Mỗi phong cách hiện ở cỡ lớn, cỡ thẻ và cỡ thumbnail 160px, trên nền sáng và nền tối.</p>
+      <h1>Ảnh bìa do GPT tạo: ba ý tưởng, nét mực trên giấy</h1>
+      <p>Ba ý tưởng cho bài harness, cùng phong cách mực trên giấy sir đã chọn nhưng nét vẽ tinh hơn và có câu chuyện. Mỗi ảnh hiện ở cỡ lớn, cỡ thẻ và cỡ thumbnail 160px, trên nền sáng và nền tối.</p>
     </header>
 
     {styles.map((s) => (
       <section class="lab__item">
         <h2><span>{s.key}</span> {s.name}</h2>
         <p class="lab__note">{s.note}</p>
-        <Image src={s.src} alt={`Phong cách ${s.key}: ${s.name}`} width={1000} class="lab__big" />
+        <Image src={s.src} alt={`Ý tưởng ${s.key}: ${s.name}`} width={1000} class="lab__big" />
         <div class="lab__sizes">
           {['light', 'dark'].map((tone) => (
             <div class={`lab__panel lab__panel--${tone}`}>
