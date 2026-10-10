@@ -455,3 +455,27 @@ html.dark svg.diagram { --d-ok: #7FB07E; --d-ok-text: #A9D3A8; }
     margin-top: 0.5rem; font-size: 0.8125rem; color: var(--muted-foreground);
   }
 }
+
+/* ---------- Ảnh bìa nhúng thẳng (cover-art) ----------
+   SVG data-diagram="cover" do scripts/make-diagrams.py sinh, lib/snapshot.ts nhúng lúc build.
+   Lớp c-* nhận màu của trang nên ảnh bìa đổi theo chế độ tối; khung luôn 16:9, SVG tự phủ kín. */
+.cover-art { display: block; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; }
+.cover-art > svg { display: block; width: 100%; height: 100%; }
+.cover-svg { --c-ok: #5B8C5A; --c-on-ok: #FFFFFF; }
+html.dark .cover-svg { --c-ok: #7FB07E; --c-on-ok: #141413; }
+.cover-svg .c-bg { fill: color-mix(in oklab, var(--primary) 9%, var(--card)); }
+.cover-svg .c-ink { fill: var(--foreground); }
+.cover-svg .c-accent { fill: var(--primary); }
+.cover-svg .c-ok { fill: var(--c-ok); }
+.cover-svg .c-card { fill: var(--card); stroke: var(--border); }
+.cover-svg .c-soft { fill: color-mix(in oklab, var(--foreground) 15%, var(--card)); }
+.cover-svg .c-on-ink { fill: var(--background); }
+.cover-svg .c-on-accent { fill: var(--primary-foreground); }
+.cover-svg .c-tint { fill: color-mix(in oklab, var(--primary) 24%, var(--card)); }
+.cover-svg .c-tint-ink { fill: color-mix(in oklab, var(--foreground) 12%, var(--card)); }
+.cover-svg .c-line { stroke: var(--muted-foreground); }
+.cover-svg .c-ink-line, .cover-svg .c-ink-stroke { stroke: var(--foreground); }
+.cover-svg .c-accent-line { stroke: var(--primary); }
+.cover-svg .c-ok-line, .cover-svg .c-ok-stroke { stroke: var(--c-ok); }
+.cover-svg .c-on-ok-line { stroke: var(--c-on-ok); }
+.cover-svg .c-word { font-family: var(--font-heading); fill: var(--primary-text); }

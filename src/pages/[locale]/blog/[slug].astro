@@ -52,7 +52,10 @@ const next = older
 
     <div class="article__divider"></div>
 
-    {post.featuredImage && (
+    {post.featuredImage?.svg && (
+      <div class="article__hero post-cover cover-art" style={`view-transition-name: cover-${post.slug}`} set:html={post.featuredImage.svg} />
+    )}
+    {post.featuredImage && !post.featuredImage.svg && (
       <img
         src={post.featuredImage.url}
         alt={post.featuredImage.alt ?? ''}
@@ -208,6 +211,7 @@ const next = older
   .article__meta { margin: 0; font-size: 0.875rem; color: var(--muted-foreground); }
   .article__divider { height: 1px; background: var(--border); margin: 32px 0; }
   .article__hero { display: block; margin-bottom: 32px; }
+  .article__hero.cover-art { border-radius: var(--radius-lg); border: 1px solid var(--border); }
 
   /* Markdown render từ vault: khung do component lo, phần này tạo dáng HTML thô. */
   .article-prose { font-size: 1.125rem; line-height: 1.75; }

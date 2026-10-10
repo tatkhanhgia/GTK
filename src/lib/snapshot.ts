@@ -1,7 +1,11 @@
 // Cổng dữ liệu duy nhất của site. Bài viết đọc thẳng từ vault Obsidian qua content
 // collection `articles` (xem src/content.config.ts) — không backend/DB. Chỉ chạy lúc build (Astro SSG).
 import { getCollection, render, type CollectionEntry } from 'astro:content'
+import { existsSync, readFileSync } from 'node:fs'
+import path from 'node:path'
 import { topicLabel } from './topics'
+import { KNOWLEDGE_DIR } from './vault.mjs'
+import { inlineSvg } from './remark-inline-diagrams.mjs'
 
 export type Locale = 'vi' | 'en'
 
@@ -11,6 +15,8 @@ export interface MediaRef {
   alt: string | null
   width: number | null
   height: number | null
+  /** Ảnh bìa dạng SVG nhúng thẳng (đã theo theme của trang); null thì dùng `url` như ảnh thường. */
+  svg?: string | null
 }
 
 export interface Post {
@@ -40,6 +46,22 @@ function readingTimeOf(body: string | undefined): number | null {
   return words > 0 ? Math.max(1, Math.round(words / 200)) : null
 }
 
+// Ảnh bìa do scripts/make-diagrams.py sinh (data-diagram="cover") được nhúng thẳng vào trang để
+// ăn màu theo theme. Đọc lại dòng `image:` trong note vì schema đã đổi nó thành ảnh đã xử lý.
+function coverSvg(id: string, alt: string | null): string | null {
+  try {
+    const note = readFileSync(path.join(KNOWLEDGE_DIR, `${id}.md`), 'utf8')
+    const m = note.match(/^image:\s*["']?(?:\[\[)?([^\]"'|\n]+?)(?:\|[^\]\n]*)?(?:\]\])?["']?\s*$/m)
+    if (!m || !/\.svg$/i.test(m[1])) return null
+    const file = path.resolve(KNOWLEDGE_DIR, m[1].trim())
+    if (!existsSync(file)) return null
+    const svg = readFileSync(file, 'utf8')
+    return /<svg\b[^>]*\bdata-diagram="cover"/.test(svg) ? inlineSvg(svg, alt ?? '', `cover-${id}`) : null
+  } catch {
+    return null
+  }
+}
+
 export function entryToPost(entry: ArticleEntry): Post {
   const d = entry.data
   return {
@@ -56,6 +78,7 @@ export function entryToPost(entry: ArticleEntry): Post {
           width: d.image.width,
           height: d.image.height,
           alt: d.imageAlt ?? null,
+          svg: coverSvg(entry.id, d.imageAlt ?? null),
         }
       : null,
     category: d.topic ? { name: topicLabel(d.topic), slug: d.topic } : null,

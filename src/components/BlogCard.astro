@@ -19,7 +19,9 @@ const reading = post.readingTime ? `${post.readingTime} ${isVi ? 'phút đọc' 
   {/* Ảnh chỉ là lối tắt cho chuột: tiêu đề bên dưới là link chính, nên ảnh không chiếm thêm một tab stop. */}
   <a href={href} class="blog-card__thumb-link" tabindex="-1" aria-hidden="true">
     <div class="blog-card__thumb aspect-video">
-      {post.featuredImage ? (
+      {post.featuredImage?.svg ? (
+        <div class="blog-card__img motion-media post-cover cover-art" style={`view-transition-name: cover-${post.slug}`} set:html={post.featuredImage.svg} />
+      ) : post.featuredImage ? (
         <img src={post.featuredImage.url} alt={post.featuredImage.alt ?? ''} class="blog-card__img motion-media post-cover" loading="lazy" style={`view-transition-name: cover-${post.slug}`} />
       ) : (
         <div class="blog-card__placeholder" aria-hidden="true">

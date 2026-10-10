@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sinh hình minh hoạ SVG cho bài viết theo một bộ quy tắc chung ("hình dựng bằng code của trang").
+"""Sinh hình minh hoạ và ảnh bìa SVG cho bài viết theo một bộ quy tắc chung ("hình dựng bằng code của trang").
 
 Mỗi phần tử mang TÊN LỚP (d-box, d-line, d-title...) để CSS của trang phủ font, màu, chế độ
 tối và hiệu ứng vẽ dần khi hình được nhúng thẳng vào trang lúc build (src/lib/
@@ -9,9 +9,11 @@ phòng để file vẫn xem được trong Obsidian hay khi mở riêng.
 Quy tắc: khung rộng 1200, lưới 8px, nét 1.5px, bo 10px, một màu nhấn, chú thích nhỏ ở đầu
 thay cho tiêu đề lớn, đường nối vuông góc bo góc. Nhóm d-step = một bước xuất hiện.
 
-Chạy:  python3 scripts/make-diagrams.py <thư-mục-ra>
+Chạy:  python3 scripts/make-diagrams.py <thư mục Knowledge của vault>
+(hình trong bài ghi vào thư mục con của bài, ảnh bìa bia-*.svg ghi ở gốc Knowledge)
 """
 import math
+import re
 import sys
 from html import escape
 from pathlib import Path
@@ -272,16 +274,130 @@ def d6():
     ))
 
 
+# ================================================================ ẢNH BÌA
+# Quy tắc ảnh bìa: khung 1280x720 (16:9), MỘT chủ thể lớn chiếm ~70% khung, nét dày để còn rõ
+# ở thumbnail 160px, không chữ (tối đa một từ rất lớn), không hình trang trí. Lớp c-* để trang
+# phủ màu theo theme; thuộc tính dự phòng để file vẫn xem được riêng.
+C_FALLBACK = {
+    'c-bg': f'fill="#F6EEE6"', 'c-ink': f'fill="{FG}"', 'c-accent': f'fill="{ACCENT}"', 'c-ok': f'fill="{OK}"',
+    'c-card': f'fill="{CARD}" stroke="{BORDER}"', 'c-soft': 'fill="#E2D9CD"', 'c-on-ink': 'fill="#F5F0E8"',
+    'c-on-accent': 'fill="#FFFFFF"', 'c-tint': 'fill="#F3DACD"', 'c-tint-ink': 'fill="#E6DED3"',
+    'c-line': 'fill="none" stroke="#8A8278"', 'c-ink-line': f'fill="none" stroke="{FG}"',
+    'c-accent-line': f'fill="none" stroke="{ACCENT}"', 'c-ok-line': f'fill="none" stroke="{OK}"',
+    'c-on-ok-line': 'fill="none" stroke="#FFFFFF"',
+    # Đổi riêng màu viền của một hình có nền (đặt SAU lớp nền): c-card c-ink-stroke...
+    'c-ink-stroke': f'stroke="{FG}"', 'c-ok-stroke': f'stroke="{OK}"',
+}
+
+
+def _fb(cls, extra=''):
+    """Thuộc tính dự phòng của các lớp (lớp sau thắng lớp trước), trừ những cái `extra` tự khai."""
+    given = set(re.findall(r'([\w-]+)=', extra))
+    attrs = dict(re.findall(r'([\w-]+)="([^"]*)"', ' '.join(C_FALLBACK[c] for c in cls.split() if c in C_FALLBACK)))
+    return ' '.join(f'{k}="{v}"' for k, v in attrs.items() if k not in given)
+
+
+def R(x, y, w, h, rx, cls, extra=''):
+    return f'<rect class="{cls}" x="{x}" y="{y}" width="{w}" height="{h}" rx="{rx}" {_fb(cls, extra)} {extra}/>'
+
+
+def Ci(cx, cy, r, cls, extra=''):
+    return f'<circle class="{cls}" cx="{cx}" cy="{cy}" r="{r}" {_fb(cls, extra)} {extra}/>'
+
+
+def Pa(d, cls, extra=''):
+    return f'<path class="{cls}" d="{d}" {_fb(cls, extra)} stroke-linecap="round" stroke-linejoin="round" {extra}/>'
+
+
+def cover(*parts):
+    return (
+        '<svg xmlns="http://www.w3.org/2000/svg" data-diagram="cover" class="cover-svg" width="1280" height="720" '
+        f'viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" font-family="{SANS}">\n'
+        + R(0, 0, 1280, 720, 0, 'c-bg') + '\n' + '\n'.join(parts) + '\n</svg>\n'
+    )
+
+
+def bars(x, y, w, cls='c-soft', h=18, gap=16, widths=(1, 0.62)):
+    return ''.join(R(x, y + i * (h + gap), round(w * k), h, h // 2, cls) for i, k in enumerate(widths))
+
+
+def cover_harness():
+    """Đội agent (sếp, điều phối, hai người làm) nằm trong một vòng "dây đai" nét đứt."""
+    return cover(
+        R(190, 60, 900, 600, 56, 'c-accent-line', 'stroke-width="7" stroke-dasharray="22 18"'),
+        Pa('M640 205 V262', 'c-line', 'stroke-width="9"'),
+        Pa('M640 372 V412 Q640 428 624 428 H436 Q420 428 420 444 V472', 'c-line', 'stroke-width="9"'),
+        Pa('M640 372 V412 Q640 428 656 428 H844 Q860 428 860 444 V472', 'c-line', 'stroke-width="9"'),
+        R(520, 112, 240, 92, 22, 'c-ink'), R(572, 148, 136, 20, 10, 'c-on-ink'),
+        R(470, 262, 340, 110, 24, 'c-accent'), R(532, 296, 216, 22, 11, 'c-on-accent'), R(576, 332, 128, 14, 7, 'c-on-accent', 'opacity="0.7"'),
+        R(290, 472, 260, 104, 22, 'c-card', 'stroke-width="5"'), bars(338, 502, 164),
+        R(730, 472, 260, 104, 22, 'c-card', 'stroke-width="5"'), bars(778, 502, 164),
+        Ci(1002, 470, 36, 'c-ok'), Pa('M986 470 L998 483 L1020 458', 'c-on-ok-line', 'stroke-width="8"'),
+    )
+
+
+def cover_owl():
+    """Con cú (Cú-AI) lớn giữa khung, quanh là các bong bóng trao đổi."""
+    def bubble(x, y, w, h, tail):
+        # Bong bóng + đuôi là MỘT đường khép kín (không ghép hai hình -> không hở mối nối).
+        r, tx = 30, x + (w - 60 if tail == 'r' else 60)
+        tip = tx + (30 if tail == 'r' else -30)
+        d = (f'M{x + r} {y} H{x + w - r} Q{x + w} {y} {x + w} {y + r} V{y + h - r} Q{x + w} {y + h} {x + w - r} {y + h} '
+             f'H{tx + 20} L{tip} {y + h + 36} L{tx - 20} {y + h} H{x + r} Q{x} {y + h} {x} {y + h - r} V{y + r} Q{x} {y} {x + r} {y} Z')
+        return Pa(d, 'c-card', 'stroke-width="5"') + bars(x + 40, y + 34, w - 80, h=18, gap=14)
+    return cover(
+        bubble(110, 130, 250, 118, 'r'), bubble(920, 190, 250, 118, 'l'),
+        bubble(90, 430, 220, 110, 'r'), bubble(970, 440, 220, 110, 'l'),
+        Pa('M478 214 L452 76 L592 150 Z', 'c-ink'), Pa('M802 214 L828 76 L688 150 Z', 'c-ink'),
+        f'<ellipse class="c-ink" cx="640" cy="402" rx="214" ry="252" {_fb("c-ink")}/>',
+        f'<ellipse class="c-accent" cx="640" cy="508" rx="118" ry="124" {_fb("c-accent")}/>',
+        Ci(563, 300, 80, 'c-on-ink'), Ci(717, 300, 80, 'c-on-ink'),
+        Ci(574, 306, 35, 'c-ink'), Ci(706, 306, 35, 'c-ink'), Ci(586, 294, 11, 'c-on-ink'), Ci(718, 294, 11, 'c-on-ink'),
+        Pa('M612 344 L668 344 L640 384 Z', 'c-accent'),
+    )
+
+
+def cover_gates():
+    """Một mốc giờ đi qua hai cổng dịch (JVM rồi JDBC) trên một trục thời gian."""
+    def gate(cx, line, tint):
+        arch = f'M{cx - 112} 540 V330 A112 112 0 0 1 {cx + 112} 330 V540'
+        return (Pa(arch + ' Z', tint) + Pa(arch, line, 'stroke-width="15"')
+                + Ci(cx, 206, 58, 'c-card c-ink-stroke', 'stroke-width="9"') + Pa(f'M{cx} 206 V168 M{cx} 206 L{cx + 26} 222', 'c-ink-line', 'stroke-width="9"'))
+    return cover(
+        gate(450, 'c-accent-line', 'c-tint'), gate(830, 'c-ink-line', 'c-tint-ink'),
+        Pa('M228 430 H1004', 'c-line', 'stroke-width="9"'),
+        R(70, 386, 160, 88, 44, 'c-card', 'stroke-width="5"'), R(108, 420, 84, 20, 10, 'c-soft'),
+        R(1004, 386, 160, 88, 44, 'c-card c-ok-stroke', 'stroke-width="7"'), R(1042, 420, 84, 20, 10, 'c-soft'),
+        Ci(1160, 380, 30, 'c-ok'), Pa('M1146 380 L1156 391 L1175 369', 'c-on-ok-line', 'stroke-width="7"'),
+    )
+
+
+def cover_api():
+    """Bản hợp đồng API bị hai má kẹp TDD siết lại, chấm đỏ "red test" ở góc."""
+    def plate(y, slot_y):
+        return (R(330, y, 620, 172, 28, 'c-ink') + R(440, slot_y, 400, 12, 6, 'c-on-ink', 'opacity="0.28"')
+                + Ci(384, y + 86, 13, 'c-on-ink', 'opacity="0.5"') + Ci(896, y + 86, 13, 'c-on-ink', 'opacity="0.5"'))
+    return cover(
+        R(560, 78, 160, 60, 18, 'c-ink'), plate(112, 152), plate(436, 556),
+        R(350, 292, 580, 136, 18, 'c-card', 'stroke-width="5"'),
+        f'<text class="c-word" x="640" y="404" text-anchor="middle" font-size="124" font-weight="700" letter-spacing="14" fill="{ACCENT}">API</text>',
+        Ci(1016, 606, 44, 'c-accent'), Ci(1016, 606, 16, 'c-on-accent'),
+    )
+
+
+NOTE_DIR = '2026-10-08-toi-uu-harness-doi-ai-agent'
 FILES = {
-    '1-so-do-doi-agent.svg': d1, '2-mot-tang-chay-test.svg': d2, '3-ngan-sach-test.svg': d3,
-    '4-chuong-khong-ai-nghe.svg': d4, '5-pkill-n.svg': d5, '6-merge-chua-phai-chay.svg': d6,
+    f'{NOTE_DIR}/1-so-do-doi-agent.svg': d1, f'{NOTE_DIR}/2-mot-tang-chay-test.svg': d2, f'{NOTE_DIR}/3-ngan-sach-test.svg': d3,
+    f'{NOTE_DIR}/4-chuong-khong-ai-nghe.svg': d4, f'{NOTE_DIR}/5-pkill-n.svg': d5, f'{NOTE_DIR}/6-merge-chua-phai-chay.svg': d6,
+    'bia-toi-uu-harness.svg': cover_harness, 'bia-cu-ai-hop-nhom.svg': cover_owl,
+    'bia-hai-cong-dich.svg': cover_gates, 'bia-mint-api.svg': cover_api,
 }
 
 if __name__ == '__main__':
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     out = Path(sys.argv[1])
-    out.mkdir(parents=True, exist_ok=True)
     for name, fn in FILES.items():
+        (out / name).parent.mkdir(parents=True, exist_ok=True)
         (out / name).write_text(fn(), encoding='utf-8')
         print(f'wrote {out / name}')
