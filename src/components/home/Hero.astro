@@ -21,10 +21,11 @@ const sheets = [
   'bottom:14%; left:18%; height:9rem; width:13rem; transform:rotate(3deg);',
 ]
 // Nội dung từng tờ; t = độ trễ (giây) trong chu kỳ 14s, ok = dòng kết quả tô màu nhấn.
+// Dòng sau bắt đầu ngay khi dòng trước gõ xong (~1s); tờ sau lệch 1,2s — đủ chữ ở ~5,4s.
 const logs: { text: string; t: number; ok?: boolean }[][] = [
-  [{ text: '$ mvn test', t: 0 }, { text: 'running 4192', t: 1.1 }, { text: '✓ all green', t: 2.2, ok: true }, { text: '12m 04s', t: 3.1 }],
-  [{ text: 'GET /api 200', t: 3.6 }, { text: 'POST /sign 201', t: 4.6 }, { text: 'p95 38ms', t: 5.6 }, { text: '✓ healthy', t: 6.5, ok: true }],
-  [{ text: 'agent:lead → peer', t: 7.2 }, { text: 'peer: done, CI ●', t: 8.3 }, { text: '✓ shipped', t: 9.4, ok: true }],
+  [{ text: '$ mvn test', t: 0 }, { text: 'running 4192', t: 1.0 }, { text: '✓ all green', t: 2.0, ok: true }, { text: '12m 04s', t: 3.0 }],
+  [{ text: 'GET /api 200', t: 1.2 }, { text: 'POST /sign 201', t: 2.2 }, { text: 'p95 38ms', t: 3.2 }, { text: '✓ healthy', t: 4.2, ok: true }],
+  [{ text: 'agent:lead → peer', t: 2.4 }, { text: 'peer: done, CI ●', t: 3.4 }, { text: '✓ shipped', t: 4.4, ok: true }],
 ]
 
 const rules = [
