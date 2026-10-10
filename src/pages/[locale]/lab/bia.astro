@@ -1,14 +1,13 @@
 ---
-// Trang thử nghiệm (không index): ảnh bìa bài harness do GPT tạo (skill imagegen của Codex).
-// Sir đã chọn phong cách mực trên giấy; vòng 2 là ba Ý TƯỞNG trong phong cách đó với nét vẽ tinh
-// hơn. Mỗi ảnh hiện ở cỡ lớn, cỡ thẻ, cỡ thumbnail 160px, trên nền sáng và nền tối. Ảnh vòng 1
-// giữ ở cuối để đối chiếu. Chưa gắn vào bài thật, không đụng vault.
+// Trang thử nghiệm (không index): so ảnh bìa theo phong cách trang sổ sir đã chọn.
+// GPT (skill imagegen của Codex) vẽ ảnh harness làm chuẩn; gói ChatGPT hết hạn mức nên thử hai
+// model chữ viết SVG cho bài Cú-AI: GLM 5.3 Flash và DeepSeek V4.1 Flash (cùng một đề bài).
+// Mỗi ảnh hiện ở cỡ lớn, cỡ thẻ, cỡ thumbnail 160px, trên nền sáng và nền tối.
 import Base from '@/layouts/Base.astro'
 import { Image } from 'astro:assets'
-import climb from '@/assets/lab/covers/harness2-1-climb.jpg'
-import bench from '@/assets/lab/covers/harness2-2-bench.jpg'
+import glm from '@/assets/lab/covers/cu-ai-glm.svg'
+import deepseek from '@/assets/lab/covers/cu-ai-deepseek.svg'
 import sketch from '@/assets/lab/covers/harness2-3-sketch.jpg'
-import old from '@/assets/lab/covers/harness-B-ink.jpg'
 import type { Locale } from '@/lib/snapshot'
 
 export function getStaticPaths() {
@@ -16,10 +15,9 @@ export function getStaticPaths() {
 }
 const locale = Astro.params.locale as Locale
 const styles = [
-  { key: '1', name: 'Đội leo núi buộc chung một dây', src: climb, note: 'Ba robot nối dây an toàn leo sườn đá; sợi dây cam đất chạy chéo dẫn mắt, nửa phải là khoảng trắng. Dây đai là thứ giúp cả đội đi cùng nhau an toàn.' },
-  { key: '2', name: 'Chỉnh dây đai trên bàn thợ', src: bench, note: 'Đôi tay người thợ siết khoá bộ dây đai, dụng cụ cạnh bên, ba robot đứng chờ. Sát nghĩa “tối ưu harness” nhất; nhiều chi tiết nên khó đọc hơn ở cỡ nhỏ.' },
-  { key: '3', name: 'Trang sổ kỹ sư', src: sketch, note: 'Cuốn sổ mở với bản phác thảo kỹ thuật bộ dây đai và cây bút cạnh bên. Ăn khớp với cuốn sổ ở hero của main.' },
-  { key: '0', name: 'Vòng 1 (để đối chiếu)', src: old, note: 'Ảnh mực trên giấy của vòng trước: bố cục đối xứng, robot kiểu hoạt hình.' },
+  { key: 'G', name: 'GLM 5.3 Flash (SVG)', src: glm, note: 'Bài Cú-AI. Bố cục gọn: con cú lớn ở trang phải đậu trên chồng khối giao diện, trang trái là các phác thảo phụ. File vector 59 KB.' },
+  { key: 'D', name: 'DeepSeek V4.1 Flash (SVG)', src: deepseek, note: 'Bài Cú-AI, cùng đề bài. Nhiều chi tiết và gạch bóng hơn, bàn gỗ có vân; trang phải có một hình đầu cú nhìn nghiêng hơi lạc. File vector 75 KB.' },
+  { key: '★', name: 'Chuẩn để so: GPT (ảnh sir đã chọn)', src: sketch, note: 'Bài harness, ảnh điểm do GPT vẽ. Có chiều sâu ánh sáng và chất giấy mà SVG không làm được.' },
 ]
 ---
 
@@ -27,15 +25,15 @@ const styles = [
   <div class="lab">
     <header class="lab__head">
       <p class="lab__eyebrow">THỬ NGHIỆM</p>
-      <h1>Ảnh bìa do GPT tạo: ba ý tưởng, nét mực trên giấy</h1>
-      <p>Ba ý tưởng cho bài harness, cùng phong cách mực trên giấy sir đã chọn nhưng nét vẽ tinh hơn và có câu chuyện. Mỗi ảnh hiện ở cỡ lớn, cỡ thẻ và cỡ thumbnail 160px, trên nền sáng và nền tối.</p>
+      <h1>Ảnh bìa trang sổ: GLM, DeepSeek và GPT</h1>
+      <p>Hai model chữ (GLM 5.3 Flash, DeepSeek V4.1 Flash) viết SVG cho bài Cú-AI theo cùng một đề, đặt cạnh ảnh GPT của bài harness làm chuẩn. Mỗi ảnh hiện ở cỡ lớn, cỡ thẻ và cỡ thumbnail 160px, trên nền sáng và nền tối.</p>
     </header>
 
     {styles.map((s) => (
       <section class="lab__item">
         <h2><span>{s.key}</span> {s.name}</h2>
         <p class="lab__note">{s.note}</p>
-        <Image src={s.src} alt={`Ý tưởng ${s.key}: ${s.name}`} width={1000} class="lab__big" />
+        <Image src={s.src} alt={s.name} width={1000} class="lab__big" />
         <div class="lab__sizes">
           {['light', 'dark'].map((tone) => (
             <div class={`lab__panel lab__panel--${tone}`}>
