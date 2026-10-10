@@ -40,7 +40,6 @@ const rules = [
     <div class="hero-intelligence-background" aria-hidden="true">
       <div class="hero-bg-gradient"></div>
       <div class="hero-notebook-ruled-paper"></div>
-      <canvas class="hero-field"></canvas>
       <div class="hero-notebook-spread"></div>
       {sheets.map((s, i) => (
         <span class="hero-notebook-sheet" style={s}>
@@ -70,20 +69,7 @@ const rules = [
   </div>
 </section>
 
-<script>
-  import '../../scripts/hero-field.ts'
-</script>
-
 <style>
-  /* Trường hạt mực (scripts/hero-field.ts): phủ cả nền hero, mờ dần ra mép; khi chạy được thì
-     thay lớp giấy kẻ dòng tĩnh (JS lỗi -> không có data-field -> giấy kẻ dòng cũ còn nguyên). */
-  .hero-field {
-    position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
-    -webkit-mask-image: radial-gradient(ellipse at 50% 45%, #000 0%, #000 35%, transparent 78%);
-    mask-image: radial-gradient(ellipse at 50% 45%, #000 0%, #000 35%, transparent 78%);
-  }
-  :global([data-field]) .hero-notebook-ruled-paper { display: none; }
-
   /* ---------- Tờ giấy rời “đang được ghi chép” ---------- */
   .sheet-log { display: grid; align-content: start; justify-items: start; gap: 6px; position: absolute; inset: 14px 10px 10px 12px; text-align: left; }
   .sheet-log__line {
