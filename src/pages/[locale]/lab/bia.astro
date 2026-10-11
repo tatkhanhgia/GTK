@@ -1,12 +1,13 @@
 ---
-// Trang thử nghiệm (không index): so ảnh bìa theo phong cách trang sổ sir đã chọn.
-// GPT (skill imagegen của Codex) vẽ ảnh harness làm chuẩn; gói ChatGPT hết hạn mức nên thử hai
-// model chữ viết SVG cho bài Cú-AI: GLM 5.3 Flash và DeepSeek V4.1 Flash (cùng một đề bài).
-// Mỗi ảnh hiện ở cỡ lớn, cỡ thẻ, cỡ thumbnail 160px, trên nền sáng và nền tối.
+// Trang thử nghiệm (không index): ảnh bìa bài Cú-AI vẽ lại bằng GLM 5.3 Flash (SVG). Sir bác bản
+// lấy con cú làm trung tâm: bài là bản tổng hợp kiến thức lập trình. Hai hướng mới: trang sổ đầy
+// phác thảo kỹ thuật, và bản đồ kiến thức (phong cách khác). Kèm bản con cú cũ và ảnh GPT của bài
+// harness để đối chiếu. Mỗi ảnh hiện ở cỡ lớn, cỡ thẻ, thumbnail 160px, trên nền sáng và tối.
 import Base from '@/layouts/Base.astro'
 import { Image } from 'astro:assets'
-import glm from '@/assets/lab/covers/cu-ai-glm.svg'
-import deepseek from '@/assets/lab/covers/cu-ai-deepseek.svg'
+import book from '@/assets/lab/covers/cu-ai-v2-sketchbook.svg'
+import map from '@/assets/lab/covers/cu-ai-v2-map.svg'
+import owl from '@/assets/lab/covers/cu-ai-glm.svg'
 import sketch from '@/assets/lab/covers/harness2-3-sketch.jpg'
 import type { Locale } from '@/lib/snapshot'
 
@@ -15,9 +16,10 @@ export function getStaticPaths() {
 }
 const locale = Astro.params.locale as Locale
 const styles = [
-  { key: 'G', name: 'GLM 5.3 Flash (SVG)', src: glm, note: 'Bài Cú-AI. Bố cục gọn: con cú lớn ở trang phải đậu trên chồng khối giao diện, trang trái là các phác thảo phụ. File vector 59 KB.' },
-  { key: 'D', name: 'DeepSeek V4.1 Flash (SVG)', src: deepseek, note: 'Bài Cú-AI, cùng đề bài. Nhiều chi tiết và gạch bóng hơn, bàn gỗ có vân; trang phải có một hình đầu cú nhìn nghiêng hơi lạc. File vector 75 KB.' },
-  { key: '★', name: 'Chuẩn để so: GPT (ảnh sir đã chọn)', src: sketch, note: 'Bài harness, ảnh điểm do GPT vẽ. Có chiều sâu ánh sáng và chất giấy mà SVG không làm được.' },
+  { key: 'A', name: 'Trang sổ ghi chép buổi họp', src: book, note: 'Cuốn sổ trên bàn gỗ, hai trang kín phác thảo kỹ thuật: khối giao diện, cây component, trình duyệt và server, cơ sở dữ liệu, đường cong animation, khối 3D. Con cú chỉ còn là con tem nhỏ ở góc. Cùng khung cảnh với ảnh harness.' },
+  { key: 'B', name: 'Bản đồ kiến thức', src: map, note: 'Phong cách khác: nhìn thẳng từ trên xuống, mười một thẻ kiến thức ghim trên giấy, nối nhau bằng dây cam đất thành một mạng lưới. Không có sổ, bàn hay bút.' },
+  { key: '0', name: 'Bản con cú (đã bị bác)', src: owl, note: 'Để đối chiếu: bản trước lấy con cú làm trung tâm.' },
+  { key: '★', name: 'Ảnh GPT của bài harness', src: sketch, note: 'Để xem ảnh mới có đứng chung một bộ với ảnh sir đã chọn không.' },
 ]
 ---
 
@@ -25,8 +27,8 @@ const styles = [
   <div class="lab">
     <header class="lab__head">
       <p class="lab__eyebrow">THỬ NGHIỆM</p>
-      <h1>Ảnh bìa trang sổ: GLM, DeepSeek và GPT</h1>
-      <p>Hai model chữ (GLM 5.3 Flash, DeepSeek V4.1 Flash) viết SVG cho bài Cú-AI theo cùng một đề, đặt cạnh ảnh GPT của bài harness làm chuẩn. Mỗi ảnh hiện ở cỡ lớn, cỡ thẻ và cỡ thumbnail 160px, trên nền sáng và nền tối.</p>
+      <h1>Ảnh bìa bài Cú-AI: tổng hợp kiến thức lập trình</h1>
+      <p>GLM 5.3 Flash vẽ lại ảnh bìa bài Cú-AI theo đúng nội dung bài (tổng hợp kiến thức lập trình), hai hướng A và B. Mỗi ảnh hiện ở cỡ lớn, cỡ thẻ và cỡ thumbnail 160px, trên nền sáng và nền tối.</p>
     </header>
 
     {styles.map((s) => (

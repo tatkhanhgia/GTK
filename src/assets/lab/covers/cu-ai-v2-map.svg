@@ -1,0 +1,436 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900">
+  <defs>
+    <radialGradient id="gVign" cx="50%" cy="46%" r="76%">
+      <stop offset="0" stop-color="#EFE8DA" stop-opacity="0"/>
+      <stop offset="0.66" stop-color="#E7DFCC" stop-opacity="0"/>
+      <stop offset="1" stop-color="#C4B899" stop-opacity="0.38"/>
+    </radialGradient>
+    <pattern id="pDots" width="34" height="34" patternUnits="userSpaceOnUse">
+      <circle cx="17" cy="17" r="1.15" fill="#141413" opacity="0.085"/>
+    </pattern>
+    <filter id="fBlur" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="5"/>
+    </filter>
+    <filter id="fWobble" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="2" seed="11" result="w"/>
+      <feDisplacementMap in="SourceGraphic" in2="w" scale="4.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="fWash" x="-14%" y="-14%" width="128%" height="128%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="7" result="w"/>
+      <feDisplacementMap in="SourceGraphic" in2="w" scale="14" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="fGrain" x="-2%" y="-2%" width="104%" height="104%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="19" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.32  0 0 0 0 0.27  0 0 0 0 0.19  0 0 0 0.5 0"/>
+    </filter>
+  </defs>
+
+  <!-- paper -->
+  <rect x="0" y="0" width="1600" height="900" fill="#F5F0E8"/>
+  <rect x="0" y="0" width="1600" height="900" fill="url(#pDots)"/>
+
+  <!-- under-marks -->
+  <g fill="none" stroke="#141413" stroke-linecap="round">
+    <ellipse cx="805" cy="465" rx="218" ry="168" transform="rotate(-7 805 465)" stroke-width="1.6" stroke-dasharray="9 9" opacity="0.12"/>
+    <circle cx="1150" cy="705" r="185" stroke-width="1.5" stroke-dasharray="9 9" opacity="0.1"/>
+    <path d="M 60 74 C 100 52 150 44 202 52" stroke-width="1.5" stroke-dasharray="6 7" opacity="0.28"/>
+    <path d="M 499 312 L 511 324 M 511 312 L 499 324" stroke-width="1.6" opacity="0.38"/>
+    <path d="M 764 284 L 776 296 M 776 284 L 764 296" stroke-width="1.5" opacity="0.32"/>
+    <path d="M 1229 550 L 1241 562 M 1241 550 L 1229 562" stroke-width="1.5" opacity="0.32"/>
+    <path d="M 394 474 L 406 486 M 406 474 L 394 486" stroke-width="1.5" opacity="0.34"/>
+    <circle cx="146" cy="406" r="2" fill="#141413" stroke="none" opacity="0.35"/>
+    <circle cx="157" cy="413" r="2" fill="#141413" stroke="none" opacity="0.3"/>
+    <circle cx="150" cy="422" r="2" fill="#141413" stroke="none" opacity="0.35"/>
+    <circle cx="462" cy="302" r="3" fill="#D97757" stroke="none" opacity="0.55"/>
+    <circle cx="1300" cy="240" r="3" fill="#5B8C5A" stroke="none" opacity="0.45"/>
+    <circle cx="985" cy="66" r="2.2" fill="#141413" stroke="none" opacity="0.3"/>
+    <circle cx="600" cy="616" r="2.2" fill="#141413" stroke="none" opacity="0.3"/>
+    <circle cx="1562" cy="652" r="5" stroke-width="1.4" opacity="0.3"/>
+  </g>
+
+  <!-- vignette -->
+  <rect x="0" y="0" width="1600" height="900" fill="url(#gVign)"/>
+
+  <!-- ======================= CARD 1 : UI components (hub) ======================= -->
+  <g transform="translate(110 120) rotate(-2.2 150 115)">
+    <path d="M 17 3 C 90 0 210 0.5 283 3 C 292 3.5 297 9 297.5 18 C 300 80 300.5 150 297.5 212 C 297 221 292 226.5 283 227 C 210 230 90 230 17 227 C 8 226.5 3 221 2.5 212 C 0 150 0.5 80 3 18 C 3.5 9 8 3.5 17 3 Z" fill="#3A2F20" opacity="0.16" filter="url(#fBlur)" transform="translate(5 8)"/>
+    <g stroke="#141413" stroke-width="1.2" opacity="0.26" stroke-linecap="round">
+      <path d="M 226 231 L 240 247"/>
+      <path d="M 240 231.5 L 254 247.5"/>
+      <path d="M 254 232 L 268 248"/>
+      <path d="M 268 232 L 282 248"/>
+      <path d="M 282 232 L 294 246"/>
+    </g>
+    <path d="M 17 3 C 90 0 210 0.5 283 3 C 292 3.5 297 9 297.5 18 C 300 80 300.5 150 297.5 212 C 297 221 292 226.5 283 227 C 210 230 90 230 17 227 C 8 226.5 3 221 2.5 212 C 0 150 0.5 80 3 18 C 3.5 9 8 3.5 17 3 Z" fill="#FDFAF1" stroke="#141413" stroke-width="3.6" stroke-linejoin="round"/>
+    <path d="M 17 3 C 90 0 210 0.5 283 3 C 292 3.5 297 9 297.5 18 C 300 80 300.5 150 297.5 212 C 297 221 292 226.5 283 227 C 210 230 90 230 17 227 C 8 226.5 3 221 2.5 212 C 0 150 0.5 80 3 18 C 3.5 9 8 3.5 17 3 Z" fill="#D97757" opacity="0.07" filter="url(#fWash)"/>
+    <g filter="url(#fWobble)">
+      <rect x="40" y="52" width="220" height="28" rx="9" fill="#F3EDDD" stroke="#141413" stroke-width="2.4"/>
+      <circle cx="58" cy="66" r="3" fill="#141413"/>
+      <circle cx="72" cy="66" r="3" fill="none" stroke="#141413" stroke-width="1.6"/>
+      <circle cx="86" cy="66" r="3" fill="none" stroke="#141413" stroke-width="1.6"/>
+      <path d="M 204 66 L 242 66" stroke="#141413" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <rect x="40" y="98" width="78" height="26" rx="13" fill="#D97757" fill-opacity="0.85" stroke="#141413" stroke-width="2.4"/>
+      <path d="M 60 111 L 98 111" stroke="#FDFAF1" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <rect x="140" y="98" width="52" height="26" rx="13" fill="#F3EDDD" stroke="#141413" stroke-width="2.4"/>
+      <circle cx="179" cy="111" r="10" fill="#5B8C5A" stroke="#141413" stroke-width="2.2"/>
+      <rect x="214" y="98" width="24" height="24" rx="5" fill="#FFFFFF" stroke="#141413" stroke-width="2.2"/>
+      <path d="M 219 110 L 226 117 L 237 101" fill="none" stroke="#5B8C5A" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 40 158 L 260 158" stroke="#141413" stroke-width="2" opacity="0.75" fill="none" stroke-linecap="round"/>
+      <path d="M 40 158 L 152 158" stroke="#D97757" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <circle cx="152" cy="158" r="8" fill="#FDFAF1" stroke="#141413" stroke-width="2.4"/>
+      <rect x="40" y="180" width="56" height="24" rx="6" fill="#5B8C5A" fill-opacity="0.22" stroke="#141413" stroke-width="2"/>
+      <rect x="108" y="180" width="56" height="24" rx="6" fill="#FFFFFF" stroke="#141413" stroke-width="2"/>
+      <path d="M 176 192 L 258 192" stroke="#141413" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.8"/>
+    </g>
+    <ellipse cx="151" cy="17" rx="8" ry="3.2" fill="#141413" opacity="0.15"/>
+    <circle cx="150" cy="12" r="6.6" fill="#D97757" stroke="#141413" stroke-width="2"/>
+    <path d="M 146.5 9.5 C 148 8.2 150.5 7.8 152.5 8.6" stroke="#FFFFFF" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.75"/>
+  </g>
+
+  <!-- ======================= CARD 2 : browser window ======================= -->
+  <g transform="translate(470 80) rotate(1.3 115 85)">
+    <path d="M 15 2.5 C 75 0.5 155 1 215 3 C 222 3.5 226 8 226.5 15 C 229 60 229 110 226.5 155 C 226 162 222 166.5 215 167 C 155 169.5 75 169.5 15 167 C 8 166.5 3.5 162 3 155 C 0.5 110 0.5 60 3 15 C 3.5 8 8 3 15 2.5 Z" fill="#3A2F20" opacity="0.16" filter="url(#fBlur)" transform="translate(5 8)"/>
+    <path d="M 15 2.5 C 75 0.5 155 1 215 3 C 222 3.5 226 8 226.5 15 C 229 60 229 110 226.5 155 C 226 162 222 166.5 215 167 C 155 169.5 75 169.5 15 167 C 8 166.5 3.5 162 3 155 C 0.5 110 0.5 60 3 15 C 3.5 8 8 3 15 2.5 Z" fill="#FFFFFF" stroke="#141413" stroke-width="3" stroke-linejoin="round"/>
+    <g filter="url(#fWobble)">
+      <rect x="18" y="18" width="194" height="134" rx="9" fill="#FBF7EC" stroke="#141413" stroke-width="2.6"/>
+      <path d="M 18 44 L 212 44" stroke="#141413" stroke-width="2.2" fill="none"/>
+      <circle cx="34" cy="31" r="3.6" fill="#D97757" stroke="#141413" stroke-width="1.4"/>
+      <circle cx="48" cy="31" r="3.6" fill="#5B8C5A" stroke="#141413" stroke-width="1.4"/>
+      <circle cx="62" cy="31" r="3.6" fill="none" stroke="#141413" stroke-width="1.6"/>
+      <rect x="80" y="24" width="108" height="15" rx="7.5" fill="none" stroke="#141413" stroke-width="1.6"/>
+      <rect x="32" y="58" width="92" height="56" rx="5" fill="#FFFFFF" stroke="#141413" stroke-width="2.2"/>
+      <path d="M 38 106 L 60 82 L 76 98 L 92 78 L 116 106" fill="none" stroke="#141413" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="104" cy="70" r="5.5" fill="none" stroke="#141413" stroke-width="1.8"/>
+      <path d="M 36 108 C 50 92 68 78 82 92 C 94 104 108 86 120 104 L 120 110 L 36 110 Z" fill="#5B8C5A" opacity="0.2" filter="url(#fWash)"/>
+      <path d="M 136 62 L 200 62" stroke="#141413" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      <path d="M 136 76 L 192 76" stroke="#141413" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      <path d="M 136 90 L 200 90" stroke="#141413" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      <path d="M 32 128 L 198 128" stroke="#141413" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+      <path d="M 32 140 L 148 140" stroke="#141413" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    </g>
+    <g transform="rotate(-42 22 20)">
+      <rect x="-14" y="9" width="72" height="21" rx="2" fill="#E9DBB8" fill-opacity="0.72" stroke="#C8B385" stroke-width="1"/>
+      <path d="M -13 12 L -13 27 M 57 12 L 57 27" stroke="#C8B385" stroke-width="1" fill="none" opacity="0.6"/>
+    </g>
+  </g>
+
+  <!-- ======================= CARD 3 : isometric cube ======================= -->
+  <g transform="translate(1330 110) rotate(2.4 110 105)">
+    <path d="M 14 2.5 C 70 0.5 150 1 206 3 C 213 3.5 217 8 217.5 15 C 220 70 220 140 217.5 195 C 217 202 213 206.5 206 207 C 150 209.5 70 209.5 14 207 C 7 206.5 3 202 2.5 195 C 0 140 0 70 2.5 15 C 3 8 7 3 14 2.5 Z" fill="#3A2F20" opacity="0.16" filter="url(#fBlur)" transform="translate(5 8)"/>
+    <path d="M 14 2.5 C 70 0.5 150 1 206 3 C 213 3.5 217 8 217.5 15 C 220 70 220 140 217.5 195 C 217 202 213 206.5 206 207 C 150 209.5 70 209.5 14 207 C 7 206.5 3 202 2.5 195 C 0 140 0 70 2.5 15 C 3 8 7 3 14 2.5 Z" fill="#FBF6EA" stroke="#141413" stroke-width="3" stroke-linejoin="round"/>
+    <g filter="url(#fWobble)">
+      <circle cx="110" cy="115" r="92" fill="none" stroke="#141413" stroke-width="1.4" stroke-dasharray="7 6" opacity="0.3"/>
+      <path d="M 110 42 L 174 79 L 174 152 L 110 189 L 46 152 L 46 79 Z" fill="#FDFAF1" stroke="#141413" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M 110 42 L 174 79 L 110 116 L 46 79 Z" fill="#5B8C5A" opacity="0.22" filter="url(#fWash)"/>
+      <path d="M 174 79 L 174 152 L 110 189 L 110 116 Z" fill="#D97757" opacity="0.25" filter="url(#fWash)"/>
+      <path d="M 46 79 L 110 116 L 174 79" fill="none" stroke="#141413" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M 110 116 L 110 189" fill="none" stroke="#141413" stroke-width="2.6"/>
+      <g stroke="#141413" stroke-width="1.3" opacity="0.5" fill="none" stroke-linecap="round">
+        <path d="M 55 96 L 100 122"/>
+        <path d="M 55 112 L 96 136"/>
+        <path d="M 55 128 L 92 150"/>
+        <path d="M 57 144 L 88 164"/>
+      </g>
+      <path d="M 30 52 L 42 46" stroke="#141413" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      <path d="M 26 66 L 40 62" stroke="#141413" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+    </g>
+    <g transform="rotate(38 196 16)">
+      <rect x="158" y="6" width="76" height="21" rx="2" fill="#E9DBB8" fill-opacity="0.72" stroke="#C8B385" stroke-width="1"/>
+      <path d="M 159 9 L 159 24 M 233 9 L 233 24" stroke="#C8B385" stroke-width="1" fill="none" opacity="0.6"/>
+    </g>
+  </g>
+
+  <!-- ======================= CARD 4 : easing curve ======================= -->
+  <g transform="translate(1000 90) rotate(-1.2 125 92.5)">
+    <path d="M 16 2.5 C 80 0.5 170 1 234 3 C 241 3.5 245 8 245.5 15 C 248 65 248 120 245.5 170 C 245 177 241 181.5 234 182 C 170 184.5 80 184.5 16 182 C 9 181.5 4 177 3.5 170 C 1 120 1 65 3.5 15 C 4 8 9 3 16 2.5 Z" fill="#3A2F20" opacity="0.16" filter="url(#fBlur)" transform="translate(5 8)"/>
+    <g stroke="#141413" stroke-width="1.2" opacity="0.26" stroke-linecap="round">
+      <path d="M 186 183 L 200 199"/>
+      <path d="M 200 183.5 L 214 199.5"/>
+      <path d="M 214 184 L 228 200"/>
+      <path d="M 228 184 L 240 196"/>
+    </g>
+    <path d="M 16 2.5 C 80 0.5 170 1 234 3 C 241 3.5 245 8 245.5 15 C 248 65 248 120 245.5 170 C 245 177 241 181.5 234 182 C 170 184.5 80 184.5 16 182 C 9 181.5 4 177 3.5 170 C 1 120 1 65 3.5 15 C 4 8 9 3 16 2.5 Z" fill="#FFFFFF" stroke="#141413" stroke-width="3" stroke-linejoin="round"/>
+    <g filter="url(#fWobble)">
+      <path d="M 45 82 L 218 82" stroke="#141413" stroke-width="1.2" stroke-dasharray="4 7" opacity="0.35" fill="none"/>
+      <path d="M 130 40 L 130 142" stroke="#141413" stroke-width="1.2" stroke-dasharray="4 7" opacity="0.35" fill="none"/>
+      <path d="M 45 32 L 45 142 L 218 142" fill="none" stroke="#141413" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 150 74 L 150 142" stroke="#141413" stroke-width="1.2" stroke-dasharray="5 6" opacity="0.5" fill="none"/>
+      <path d="M 150 74 L 45 74" stroke="#141413" stroke-width="1.2" stroke-dasharray="5 6" opacity="0.5" fill="none"/>
+      <path d="M 45 142 C 105 142 88 44 210 42" fill="none" stroke="#D97757" stroke-width="4" stroke-linecap="round"/>
+      <path d="M 202 34 L 213 42 L 201 49" fill="none" stroke="#D97757" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 45 134 L 53 142 L 45 150 L 37 142 Z" fill="#FDFAF1" stroke="#141413" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M 98 119 L 106 127 L 98 135 L 90 127 Z" fill="#FDFAF1" stroke="#141413" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M 150 66 L 158 74 L 150 82 L 142 74 Z" fill="#FDFAF1" stroke="#141413" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M 212 34 L 220 42 L 212 50 L 204 42 Z" fill="#D97757" stroke="#141413" stroke-width="2.2" stroke-linejoin="round"/>
+    </g>
+    <ellipse cx="225" cy="19" rx="8" ry="3.2" fill="#141413" opacity="0.15"/>
+    <circle cx="224" cy="14" r="6.2" fill="#5B8C5A" stroke="#141413" stroke-width="2"/>
+    <path d="M 220.5 11.5 C 222 10.2 224.5 9.8 226.5 10.6" stroke="#FFFFFF" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.75"/>
+  </g>
+
+  <!-- ======================= CARD 5 : component tree (hub) ======================= -->
+  <g transform="translate(640 330) rotate(-1 165 135)">
+    <path d="M 18 3 C 100 0.5 230 1 312 3 C 322 3.5 327 9 327.5 19 C 330 90 330.5 180 327.5 251 C 327 261 322 266.5 312 267 C 230 270 100 270 18 267 C 8 266.5 3 261 2.5 251 C 0 180 0.5 90 3 19 C 3.5 9 8 3.5 18 3 Z" fill="#3A2F20" opacity="0.17" filter="url(#fBlur)" transform="translate(6 9)"/>
+    <path d="M 18 3 C 100 0.5 230 1 312 3 C 322 3.5 327 9 327.5 19 C 330 90 330.5 180 327.5 251 C 327 261 322 266.5 312 267 C 230 270 100 270 18 267 C 8 266.5 3 261 2.5 251 C 0 180 0.5 90 3 19 C 3.5 9 8 3.5 18 3 Z" fill="#FDFAF1" stroke="#141413" stroke-width="3.8" stroke-linejoin="round"/>
+    <path d="M 18 3 C 100 0.5 230 1 312 3 C 322 3.5 327 9 327.5 19 C 330 90 330.5 180 327.5 251 C 327 261 322 266.5 312 267 C 230 270 100 270 18 267 C 8 266.5 3 261 2.5 251 C 0 180 0.5 90 3 19 C 3.5 9 8 3.5 18 3 Z" fill="#D97757" opacity="0.08" filter="url(#fWash)"/>
+    <g filter="url(#fWobble)">
+      <path d="M 158 72 C 130 95 112 102 96 117" fill="none" stroke="#141413" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M 172 72 C 200 95 220 102 236 117" fill="none" stroke="#141413" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M 84 141 C 70 165 62 172 57 187" fill="none" stroke="#141413" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M 99 141 C 112 165 118 172 124 187" fill="none" stroke="#141413" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M 232 141 C 218 165 212 172 207 188" fill="none" stroke="#141413" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M 247 141 C 260 165 268 172 273 188" fill="none" stroke="#141413" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="165" cy="57" r="17" fill="#D97757" fill-opacity="0.5" stroke="#141413" stroke-width="3"/>
+      <circle cx="165" cy="57" r="5" fill="#FDFAF1" stroke="#141413" stroke-width="1.6"/>
+      <circle cx="92" cy="130" r="13" fill="#FDFAF1" stroke="#141413" stroke-width="2.8"/>
+      <circle cx="240" cy="130" r="13" fill="#5B8C5A" fill-opacity="0.35" stroke="#141413" stroke-width="2.8"/>
+      <circle cx="54" cy="198" r="10.5" fill="#D97757" fill-opacity="0.8" stroke="#141413" stroke-width="2.4"/>
+      <circle cx="126" cy="198" r="10.5" fill="#FDFAF1" stroke="#141413" stroke-width="2.4"/>
+      <circle cx="204" cy="198" r="10.5" fill="#FDFAF1" stroke="#141413" stroke-width="2.4"/>
+      <circle cx="276" cy="198" r="10.5" fill="#5B8C5A" fill-opacity="0.4" stroke="#141413" stroke-width="2.4"/>
+      <path d="M 193 38 C 202 41 209 47 213 55" fill="none" stroke="#141413" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M 137 38 C 128 41 121 47 117 55" fill="none" stroke="#141413" stroke-width="1.8" stroke-linecap="round"/>
+    </g>
+    <ellipse cx="166" cy="17" rx="8" ry="3.2" fill="#141413" opacity="0.15"/>
+    <circle cx="165" cy="12" r="6.6" fill="#D97757" stroke="#141413" stroke-width="2"/>
+    <path d="M 161.5 9.5 C 163 8.2 165.5 7.8 167.5 8.6" stroke="#FFFFFF" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.75"/>
+  </g>
+
+  <!-- ======================= CARD 6 : server ======================= -->
+  <g transform="translate(1030 330) rotate(1.8 120 92.5)">
+    <path d="M 15 2.5 C 75 0.5 165 1 225 3 C 232 3.5 236 8 236.5 15 C 239 65 239 120 236.5 170 C 236 177 232 181.5 225 182 C 165 184.5 75 184.5 15 182 C 8 181.5 3.5 177 3 170 C 0.5 120 0.5 65 3 15 C 3.5 8 8 3 15 2.5 Z" fill="#3A2F20" opacity="0.16" filter="url(#fBlur)" transform="translate(5 8)"/>
+    <path d="M 15 2.5 C 75 0.5 165 1 225 3 C 232 3.5 236 8 236.5 15 C 239 65 239 120 236.5 170 C 236 177 232 181.5 225 182 C 165 184.5 75 184.5 15 182 C 8 181.5 3.5 177 3 170 C 0.5 120 0.5 65 3 15 C 3.5 8 8 3 15 2.5 Z" fill="#F8F3E7" stroke="#141413" stroke-width="3" stroke-linejoin="round"/>
+    <g filter="url(#fWobble)">
+      <path d="M 20 66 C 34 66 42 66 52 66" fill="none" stroke="#141413" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M 44 59 L 54 66 L 44 72" fill="none" stroke="#141413" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="58" y="42" width="124" height="100" rx="10" fill="#FBF7EC" stroke="#141413" stroke-width="2.8"/>
+      <rect x="72" y="58" width="96" height="24" rx="7" fill="#FFFFFF" stroke="#141413" stroke-width="2.2"/>
+      <circle cx="86" cy="70" r="4" fill="#D97757" stroke="#141413" stroke-width="1.3"/>
+      <path d="M 98 70 L 148 70" stroke="#141413" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      <circle cx="158" cy="70" r="3" fill="none" stroke="#141413" stroke-width="1.4"/>
+      <rect x="72" y="94" width="96" height="24" rx="7" fill="#FFFFFF" stroke="#141413" stroke-width="2.2"/>
+      <circle cx="86" cy="106" r="4" fill="#5B8C5A" stroke="#141413" stroke-width="1.3"/>
+      <path d="M 98 106 L 148 106" stroke="#141413" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      <circle cx="158" cy="106" r="3" fill="none" stroke="#141413" stroke-width="1.4"/>
+      <path d="M 72 130 L 128 130" stroke="#141413" stroke-width="1.8" fill="none" stroke-linecap="round" opacity="0.7"/>
+      <path d="M 188 112 C 200 112 208 112 219 112" fill="none" stroke="#141413" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M 210 106 L 220 112 L 210 118" fill="none" stroke="#141413" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <g transform="rotate(-40 24 18)">
+      <rect x="-12" y="8" width="70" height="20" rx="2" fill="#E9DBB8" fill-opacity="0.72" stroke="#C8B385" stroke-width="1"/>
+      <path d="M -11 11 L -11 26 M 57 11 L 57 26" stroke="#C8B385" stroke-width="1" fill="none" opacity="0.6"/>
+    </g>
+  </g>
+
+  <!-- ======================= CARD 7 : headless stack ======================= -->
+  <g transform="translate(1340 400) rotate(-2 115 110)">
+    <path d="M 15 2.5 C 75 0.5 155 1 215 3 C 222 3.5 226 8 226.5 15 C 229 70 229 150 226.5 205 C 226 212 222 216.5 215 217 C 155 219.5 75 219.5 15 217 C 8 216.5 3.5 212 3 205 C 0.5 150 0.5 70 3 15 C 3.5 8 8 3 15 2.5 Z" fill="#3A2F20" opacity="0.16" filter="url(#fBlur)" transform="translate(5 8)"/>
+    <g stroke="#141413" stroke-width="1.2" opacity="0.26" stroke-linecap="round">
+      <path d="M 160 218 L 174 234"/>
+      <path d="M 174 218.5 L 188 234.5"/>
+      <path d="M 188 219 L 202 235"/>
+      <path d="M 202 219 L 214 231"/>
+    </g>
+    <path d="M 15 2.5 C 75 0.5 155 1 215 3 C 222 3.5 226 8 226.5 15 C 229 70 229 150 226.5 205 C 226 212 222 216.5 215 217 C 155 219.5 75 219.5 15 217 C 8 216.5 3.5 212 3 205 C 0.5 150 0.5 70 3 15 C 3.5 8 8 3 15 2.5 Z" fill="#FFFFFF" stroke="#141413" stroke-width="3" stroke-linejoin="round"/>
+    <g filter="url(#fWobble)">
+      <path d="M 36 76 L 36 106" stroke="#141413" stroke-width="1.4" stroke-dasharray="3 4" opacity="0.6" fill="none"/>
+      <path d="M 194 76 L 194 106" stroke="#141413" stroke-width="1.4" stroke-dasharray="3 4" opacity="0.6" fill="none"/>
+      <rect x="42" y="34" width="146" height="42" rx="9" fill="#FBF7EC" stroke="#141413" stroke-width="2.6"/>
+      <circle cx="66" cy="53" r="8" fill="none" stroke="#141413" stroke-width="2.2"/>
+      <path d="M 54 70 C 58 62 74 62 78 70" fill="none" stroke="#141413" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M 96 48 L 168 48" stroke="#141413" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M 96 61 L 152 61" stroke="#141413" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.8"/>
+      <path d="M 42 88 L 188 88" stroke="#141413" stroke-width="2" stroke-dasharray="7 6" fill="none" opacity="0.75"/>
+      <rect x="42" y="100" width="146" height="42" rx="9" fill="#FDFAF1" stroke="#141413" stroke-width="2.6"/>
+      <path d="M 58 115 L 130 115" stroke="#141413" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M 58 128 L 160 128" stroke="#141413" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.8"/>
+      <rect x="168" y="110" width="13" height="13" rx="3" fill="#D97757" fill-opacity="0.8" stroke="#141413" stroke-width="1.4"/>
+      <rect x="42" y="154" width="146" height="42" rx="9" fill="#FDFAF1" stroke="#141413" stroke-width="2.6"/>
+      <path d="M 58 169 L 140 169" stroke="#141413" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M 58 182 L 122 182" stroke="#141413" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.8"/>
+      <circle cx="172" cy="175" r="5.5" fill="#5B8C5A" fill-opacity="0.8" stroke="#141413" stroke-width="1.6"/>
+    </g>
+  </g>
+
+  <!-- ======================= CARD 8 : magnifier over nested boxes ======================= -->
+  <g transform="translate(120 470) rotate(1.6 125 105)">
+    <path d="M 16 2.5 C 80 0.5 170 1 234 3 C 241 3.5 245 8 245.5 15 C 248 70 248 140 245.5 195 C 245 202 241 206.5 234 207 C 170 209.5 80 209.5 16 207 C 9 206.5 4 202 3.5 195 C 1 140 1 70 3.5 15 C 4 8 9 3 16 2.5 Z" fill="#3A2F20" opacity="0.16" filter="url(#fBlur)" transform="translate(5 8)"/>
+    <path d="M 16 2.5 C 80 0.5 170 1 234 3 C 241 3.5 245 8 245.5 15 C 248 70 248 140 245.5 195 C 245 202 241 206.5 234 207 C 170 209.5 80 209.5 16 207 C 9 206.5 4 202 3.5 195 C 1 140 1 70 3.5 15 C 4 8 9 3 16 2.5 Z" fill="#F8F3E7" stroke="#141413" stroke-width="3" stroke-linejoin="round"/>
+    <g filter="url(#fWobble)">
+      <rect x="30" y="40" width="150" height="120" rx="8" fill="#FBF7EC" stroke="#141413" stroke-width="2.4"/>
+      <circle cx="42" cy="50" r="2.4" fill="#141413" opacity="0.6"/>
+      <circle cx="52" cy="50" r="2.4" fill="#141413" opacity="0.45"/>
+      <circle cx="62" cy="50" r="2.4" fill="#141413" opacity="0.45"/>
+      <rect x="48" y="58" width="114" height="84" rx="6" fill="none" stroke="#141413" stroke-width="2"/>
+      <rect x="66" y="76" width="78" height="48" rx="5" fill="#FDFAF1" stroke="#141413" stroke-width="1.8"/>
+      <rect x="78" y="88" width="30" height="22" rx="3" fill="#D97757" fill-opacity="0.25" stroke="#D97757" stroke-width="2"/>
+      <path d="M 186 152 L 208 176" stroke="#141413" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+      <circle cx="162" cy="128" r="33" fill="#FDFAF1" fill-opacity="0.6" stroke="#141413" stroke-width="3.4"/>
+      <path d="M 141 111 C 147 103 157 99 167 101" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" opacity="0.85"/>
+      <circle cx="156" cy="122" r="4" fill="#141413"/>
+      <path d="M 156 122 L 172 136 M 156 122 L 142 138" stroke="#141413" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      <circle cx="173" cy="138" r="3" fill="none" stroke="#141413" stroke-width="1.6"/>
+      <circle cx="141" cy="139" r="3" fill="none" stroke="#141413" stroke-width="1.6"/>
+    </g>
+    <ellipse cx="231" cy="19" rx="8" ry="3.2" fill="#141413" opacity="0.15"/>
+    <circle cx="230" cy="14" r="6.2" fill="#D97757" stroke="#141413" stroke-width="2"/>
+    <path d="M 226.5 11.5 C 228 10.2 230.5 9.8 232.5 10.6" stroke="#FFFFFF" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.75"/>
+  </g>
+
+  <!-- ======================= CARD 9 : rich-text editor ======================= -->
+  <g transform="translate(430 640) rotate(-1.5 130 100)">
+    <path d="M 16 2.5 C 85 0.5 175 1 244 3 C 251 3.5 255 8 255.5 15 C 258 65 258 135 255.5 185 C 255 192 251 196.5 244 197 C 175 199.5 85 199.5 16 197 C 9 196.5 4 192 3.5 185 C 1 135 1 65 3.5 15 C 4 8 9 3 16 2.5 Z" fill="#3A2F20" opacity="0.16" filter="url(#fBlur)" transform="translate(5 8)"/>
+    <path d="M 16 2.5 C 85 0.5 175 1 244 3 C 251 3.5 255 8 255.5 15 C 258 65 258 135 255.5 185 C 255 192 251 196.5 244 197 C 175 199.5 85 199.5 16 197 C 9 196.5 4 192 3.5 185 C 1 135 1 65 3.5 15 C 4 8 9 3 16 2.5 Z" fill="#FFFFFF" stroke="#141413" stroke-width="3" stroke-linejoin="round"/>
+    <g filter="url(#fWobble)">
+      <rect x="24" y="22" width="212" height="156" rx="9" fill="#FBF7EC" stroke="#141413" stroke-width="2.8"/>
+      <path d="M 24 52 L 236 52" stroke="#141413" stroke-width="2.2" fill="none"/>
+      <rect x="38" y="30" width="16" height="16" rx="4" fill="#FFFFFF" stroke="#141413" stroke-width="1.8"/>
+      <rect x="64" y="30" width="16" height="16" rx="4" fill="#FFFFFF" stroke="#141413" stroke-width="1.8"/>
+      <rect x="90" y="30" width="16" height="16" rx="4" fill="#FFFFFF" stroke="#141413" stroke-width="1.8"/>
+      <rect x="116" y="30" width="16" height="16" rx="4" fill="#FFFFFF" stroke="#141413" stroke-width="1.8"/>
+      <path d="M 43 38.5 L 49 38.5" stroke="#141413" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      <path d="M 68 42 L 76 34" stroke="#141413" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M 94 36.5 L 102 36.5 M 94 41 L 102 41" stroke="#141413" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <circle cx="124" cy="38" r="4" fill="#D97757" stroke="#141413" stroke-width="1.3"/>
+      <path d="M 56 96 L 56 144" stroke="#D97757" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+      <path d="M 50 96 L 62 96 M 50 144 L 62 144" stroke="#D97757" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <rect x="140" y="112" width="66" height="18" rx="5" fill="#5B8C5A" fill-opacity="0.12" stroke="#5B8C5A" stroke-width="2"/>
+      <path d="M 76 104 L 210 104" stroke="#141413" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.9"/>
+      <path d="M 76 121 L 134 121" stroke="#141413" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.9"/>
+      <path d="M 212 121 L 216 121" stroke="#141413" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.9"/>
+      <path d="M 76 140 L 160 140" stroke="#141413" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.9"/>
+    </g>
+    <g transform="rotate(38 234 18)">
+      <rect x="196" y="8" width="72" height="20" rx="2" fill="#E9DBB8" fill-opacity="0.72" stroke="#C8B385" stroke-width="1"/>
+      <path d="M 197 11 L 197 26 M 267 11 L 267 26" stroke="#C8B385" stroke-width="1" fill="none" opacity="0.6"/>
+    </g>
+  </g>
+
+  <!-- ======================= CARD 10 : database (hub) ======================= -->
+  <g transform="translate(1000 590) rotate(1.5 150 115)">
+    <path d="M 17 3 C 90 0.5 210 1 283 3 C 292 3.5 297 9 297.5 18 C 300 80 300.5 150 297.5 212 C 297 221 292 226.5 283 227 C 210 230 90 230 17 227 C 8 226.5 3 221 2.5 212 C 0 150 0.5 80 3 18 C 3.5 9 8 3.5 17 3 Z" fill="#3A2F20" opacity="0.17" filter="url(#fBlur)" transform="translate(6 9)"/>
+    <path d="M 17 3 C 90 0.5 210 1 283 3 C 292 3.5 297 9 297.5 18 C 300 80 300.5 150 297.5 212 C 297 221 292 226.5 283 227 C 210 230 90 230 17 227 C 8 226.5 3 221 2.5 212 C 0 150 0.5 80 3 18 C 3.5 9 8 3.5 17 3 Z" fill="#FDFAF1" stroke="#141413" stroke-width="3.8" stroke-linejoin="round"/>
+    <path d="M 17 3 C 90 0.5 210 1 283 3 C 292 3.5 297 9 297.5 18 C 300 80 300.5 150 297.5 212 C 297 221 292 226.5 283 227 C 210 230 90 230 17 227 C 8 226.5 3 221 2.5 212 C 0 150 0.5 80 3 18 C 3.5 9 8 3.5 17 3 Z" fill="#5B8C5A" opacity="0.08" filter="url(#fWash)"/>
+    <g filter="url(#fWobble)">
+      <path d="M 46 80 L 46 156 C 46 170 70 176 100 176 C 130 176 154 170 154 156 L 154 80" fill="#FDFAF1" stroke="#141413" stroke-width="2.8" stroke-linecap="round"/>
+      <path d="M 48 84 L 48 152 C 48 165 72 172 100 172 C 128 172 152 165 152 152 L 152 84 Z" fill="#D97757" opacity="0.15" filter="url(#fWash)"/>
+      <path d="M 46 112 C 46 124 70 130 100 130 C 130 130 154 124 154 112" fill="none" stroke="#141413" stroke-width="1.8" opacity="0.75"/>
+      <path d="M 46 140 C 46 152 70 158 100 158 C 130 158 154 152 154 140" fill="none" stroke="#141413" stroke-width="1.4" opacity="0.5"/>
+      <ellipse cx="100" cy="80" rx="54" ry="15" fill="#FFFFFF" stroke="#141413" stroke-width="2.8"/>
+      <ellipse cx="100" cy="80" rx="34" ry="8" fill="none" stroke="#141413" stroke-width="1.4" opacity="0.6"/>
+      <rect x="186" y="66" width="88" height="112" rx="6" fill="#FFFFFF" stroke="#141413" stroke-width="2.6"/>
+      <path d="M 188 92 L 272 92" stroke="#141413" stroke-width="2" fill="none"/>
+      <path d="M 188 68 L 272 68 L 272 90 L 188 90 Z" fill="#5B8C5A" opacity="0.2" filter="url(#fWash)"/>
+      <path d="M 186 120 L 274 120 M 186 148 L 274 148" stroke="#141413" stroke-width="1.4" fill="none"/>
+      <path d="M 230 66 L 230 178" stroke="#141413" stroke-width="1.4" fill="none"/>
+      <rect x="231" y="121" width="42" height="26" fill="#D97757" opacity="0.28"/>
+      <path d="M 158 116 C 168 113 176 113 183 116" fill="none" stroke="#141413" stroke-width="2" stroke-linecap="round"/>
+      <path d="M 176 110 L 185 116 L 175 121" fill="none" stroke="#141413" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 182 148 C 172 151 164 151 157 148" fill="none" stroke="#141413" stroke-width="2" stroke-linecap="round"/>
+      <path d="M 164 143 L 155 148 L 165 153" fill="none" stroke="#141413" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <ellipse cx="151" cy="17" rx="8" ry="3.2" fill="#141413" opacity="0.15"/>
+    <circle cx="150" cy="12" r="6.6" fill="#D97757" stroke="#141413" stroke-width="2"/>
+    <path d="M 146.5 9.5 C 148 8.2 150.5 7.8 152.5 8.6" stroke="#FFFFFF" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.75"/>
+  </g>
+
+  <!-- ======================= CARD 11 : two chat bubbles ======================= -->
+  <g transform="translate(720 680) rotate(-2.5 120 90)">
+    <path d="M 15 2.5 C 75 0.5 165 1 225 3 C 232 3.5 236 8 236.5 15 C 239 60 239 120 236.5 165 C 236 172 232 176.5 225 177 C 165 179.5 75 179.5 15 177 C 8 176.5 3.5 172 3 165 C 0.5 120 0.5 60 3 15 C 3.5 8 8 3 15 2.5 Z" fill="#3A2F20" opacity="0.16" filter="url(#fBlur)" transform="translate(5 8)"/>
+    <g stroke="#141413" stroke-width="1.2" opacity="0.26" stroke-linecap="round">
+      <path d="M 160 178 L 174 194"/>
+      <path d="M 174 178.5 L 188 194.5"/>
+      <path d="M 188 179 L 202 195"/>
+      <path d="M 202 179 L 212 189"/>
+    </g>
+    <path d="M 15 2.5 C 75 0.5 165 1 225 3 C 232 3.5 236 8 236.5 15 C 239 60 239 120 236.5 165 C 236 172 232 176.5 225 177 C 165 179.5 75 179.5 15 177 C 8 176.5 3.5 172 3 165 C 0.5 120 0.5 60 3 15 C 3.5 8 8 3 15 2.5 Z" fill="#FBF6EA" stroke="#141413" stroke-width="3" stroke-linejoin="round"/>
+    <g filter="url(#fWobble)">
+      <path d="M 44 82 C 38 94 30 102 20 108 C 34 104 48 96 56 86 L 44 82 Z" fill="#FFFFFF" stroke="#141413" stroke-width="2.4" stroke-linejoin="round"/>
+      <rect x="22" y="30" width="104" height="56" rx="14" fill="#FFFFFF" stroke="#141413" stroke-width="2.6"/>
+      <path d="M 52 58 L 66 72 L 92 44" fill="none" stroke="#5B8C5A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 196 96 C 202 84 210 76 220 70 C 206 74 192 82 184 92 Z" fill="#FFFFFF" stroke="#141413" stroke-width="2.4" stroke-linejoin="round"/>
+      <rect x="114" y="92" width="104" height="56" rx="14" fill="#FFFFFF" stroke="#141413" stroke-width="2.6"/>
+      <path d="M 146 108 L 186 132 M 186 108 L 146 132" stroke="#D97757" stroke-width="5" stroke-linecap="round"/>
+      <path d="M 116 66 L 122 60" stroke="#141413" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      <path d="M 124 76 L 131 72" stroke="#141413" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      <circle cx="112" cy="84" r="1.6" fill="#141413"/>
+    </g>
+  </g>
+
+  <!-- ======================= threads ======================= -->
+  <g fill="none" stroke="#D97757" stroke-width="2.8" stroke-linecap="round" filter="url(#fWobble)" opacity="0.92">
+    <path d="M 409 227 C 432 220 448 190 467 161"/>
+    <path d="M 336 353 C 440 394 588 382 686 333"/>
+    <path d="M 244 353 C 238 392 240 432 246 467"/>
+    <path d="M 606 251 C 640 284 690 310 740 333"/>
+    <path d="M 1032 274 C 1006 296 984 314 964 333"/>
+    <path d="M 973 451 C 1006 448 1000 446 1027 441"/>
+    <path d="M 692 601 C 650 614 606 624 566 637"/>
+    <path d="M 818 601 C 822 630 828 654 834 677"/>
+    <path d="M 1271 431 C 1296 444 1316 456 1337 467"/>
+    <path d="M 1152 516 C 1150 542 1150 566 1150 587"/>
+    <path d="M 999 741 C 984 750 972 756 961 761"/>
+    <path d="M 369 636 C 392 660 410 682 429 699"/>
+    <path d="M 701 151 C 800 128 906 174 997 157" stroke-dasharray="9 7"/>
+    <path d="M 1329 243 C 1302 236 1278 226 1251 213"/>
+    <path d="M 1441 322 C 1446 348 1448 374 1450 397" stroke-dasharray="9 7"/>
+    <path d="M 356 353 C 420 440 462 540 516 637"/>
+    <path d="M 1438 623 C 1394 646 1346 662 1301 671" stroke-dasharray="9 7"/>
+  </g>
+
+  <!-- knots at joins -->
+  <g fill="#D97757" stroke="#141413" stroke-width="1.3">
+    <circle cx="409" cy="227" r="4"/>
+    <circle cx="467" cy="161" r="4"/>
+    <circle cx="336" cy="353" r="4"/>
+    <circle cx="686" cy="333" r="4"/>
+    <circle cx="244" cy="353" r="4"/>
+    <circle cx="246" cy="467" r="4"/>
+    <circle cx="606" cy="251" r="4"/>
+    <circle cx="740" cy="333" r="4"/>
+    <circle cx="1032" cy="274" r="4"/>
+    <circle cx="964" cy="333" r="4"/>
+    <circle cx="973" cy="451" r="4"/>
+    <circle cx="1027" cy="441" r="4"/>
+    <circle cx="692" cy="601" r="4"/>
+    <circle cx="566" cy="637" r="4"/>
+    <circle cx="818" cy="601" r="4"/>
+    <circle cx="834" cy="677" r="4"/>
+    <circle cx="1271" cy="431" r="4"/>
+    <circle cx="1337" cy="467" r="4"/>
+    <circle cx="1152" cy="516" r="4"/>
+    <circle cx="1150" cy="587" r="4"/>
+    <circle cx="999" cy="741" r="4"/>
+    <circle cx="961" cy="761" r="4"/>
+    <circle cx="369" cy="636" r="4"/>
+    <circle cx="429" cy="699" r="4"/>
+    <circle cx="701" cy="151" r="4"/>
+    <circle cx="997" cy="157" r="4"/>
+    <circle cx="1329" cy="243" r="4"/>
+    <circle cx="1251" cy="213" r="4"/>
+    <circle cx="1441" cy="322" r="4"/>
+    <circle cx="1450" cy="397" r="4"/>
+    <circle cx="356" cy="353" r="4"/>
+    <circle cx="516" cy="637" r="4"/>
+    <circle cx="1438" cy="623" r="4"/>
+    <circle cx="1301" cy="671" r="4"/>
+  </g>
+  <g fill="#D97757" stroke="#141413" stroke-width="1.1">
+    <circle cx="560" cy="378" r="3"/>
+    <circle cx="400" cy="668" r="3"/>
+  </g>
+
+  <!-- over-marks -->
+  <g fill="none" stroke="#141413" stroke-linecap="round">
+    <path d="M 764 286 L 774 296 M 774 286 L 764 296" stroke-width="1.4" opacity="0.3"/>
+    <path d="M 1236 552 L 1246 562 M 1246 552 L 1236 562" stroke-width="1.4" opacity="0.3"/>
+    <path d="M 86 842 C 130 828 180 824 226 832" stroke-width="1.4" stroke-dasharray="6 7" opacity="0.25"/>
+    <path d="M 1534 852 L 1544 862 M 1544 852 L 1534 862" stroke-width="1.4" opacity="0.28"/>
+    <circle cx="988" cy="872" r="2.2" fill="#141413" stroke="none" opacity="0.3"/>
+    <circle cx="330" cy="880" r="2.2" fill="#141413" stroke="none" opacity="0.3"/>
+    <circle cx="70" cy="180" r="2.4" fill="#D97757" stroke="none" opacity="0.45"/>
+  </g>
+
+  <!-- grain -->
+  <rect x="0" y="0" width="1600" height="900" filter="url(#fGrain)" opacity="0.55"/>
+</svg>
