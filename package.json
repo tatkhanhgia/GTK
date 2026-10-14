@@ -9,7 +9,7 @@
     "dev": "npm run sync && astro dev",
     "build": "npm run sync && astro build --force",
     "preview": "npm run build && wrangler dev",
-    "deploy": "npm run build && wrangler deploy --route gtk.ai.vn/*",
+    "deploy": "npm run build && wrangler deploy --domain gtk.ai.vn --domain www.gtk.ai.vn",
     "cf-typegen": "wrangler types"
   },
   "dependencies": {
