@@ -41,7 +41,7 @@ sản phẩm nhỏ thành hệ thống chạy thật."
   article at build time. Frontmatter fields used: `title`, `description`, `created`, `topic`,
   `image`, `imageAlt` (`source` is no longer shown).
 - The site is static (Astro SSG), deployed to Cloudflare Workers at
-  https://gtk-web.gtk-public-proto.workers.dev. Publishing a note requires a rebuild and deploy.
+  https://gtk.ai.vn. Publishing a note requires a rebuild and deploy.
 - Reading happens on phones and desktops alike **[assumption: no analytics in the repo]**.
 
 ## Capabilities and Constraints

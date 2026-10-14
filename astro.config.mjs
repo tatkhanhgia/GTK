@@ -8,7 +8,7 @@ import { KNOWLEDGE_DIR } from './src/lib/vault.mjs'
 
 // Tĩnh thuần cho Cloudflare Pages. Không SSR, không adapter Node.
 export default defineConfig({
-  site: 'https://gtk-web.gtk-public-proto.workers.dev',
+  site: 'https://gtk.ai.vn',
   output: 'static',
   integrations: [react()],
 
