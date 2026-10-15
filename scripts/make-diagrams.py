@@ -273,10 +273,102 @@ def d6():
     ))
 
 
+# ================================================================ Bài: luồng CI/CD GoPaperless
+# ---------------------------------------------------------------- c1. Ba nhánh, ba đường
+def c1():
+    rows = [
+        (0, 'push dev', ['Build + test', 'deploy-self-hosted.yml'], ['Deploy prddev', 'tự động'], 'ok', None),
+        (120, 'push prd', ['Build + test', 'deploy-self-hosted.yml'], ['Deploy prd', 'có thể chờ duyệt tay'], 'warn', None),
+        (240, 'push master', ['Build + test', 'ci-linux.yml + config live'], ['Release vX.Y.Z', 'gắn file WAR'], 'accent',
+         ['Máy live', 'tải WAR, cài tay']),
+    ]
+    parts = []
+    for y, src, mid, out, kind, last in rows:
+        cy = y + 36
+        parts += [box(40, y, 200, 72, 'dark', [src]), edge([(240, cy), (296, cy)]),
+                  box(300, y, 280, 72, 'plain', mid), edge([(580, cy), (636, cy)], 'ok' if kind == 'ok' else 'plain'),
+                  box(640, y, 240, 72, kind, out)]
+        if last:
+            parts += [edge([(880, cy), (936, cy)], dashed=True), box(940, y, 220, 72, 'plain', last)]
+    parts.append(step(text(40, 352, 'PR vào dev hoặc master: chỉ chạy kiểm tra, build và test, không giao gì đi đâu.', 'd-note', 15, MUTED, anchor='start')))
+    return svg(360, 'Ba nhánh, ba đường đi khác nhau', nl(*parts))
+
+
+# ---------------------------------------------------------------- c2. Công tắc CI_RUNNER
+def c2():
+    return svg(232, 'Một biến của repo quyết định job chạy ở đâu', nl(
+        box(450, 0, 300, 64, 'dark', ['Biến CI_RUNNER', 'đặt trong cài đặt repo']),
+        edge([(600, 64), (600, 96), (310, 96), (310, 132)], label=(455, 101, 'bỏ trống')),
+        edge([(600, 64), (600, 96), (890, 96), (890, 132)], 'ok', label=(745, 101, 'self-hosted')),
+        box(100, 136, 420, 96, 'plain', ['Máy ubuntu của GitHub', 'build + test được, không deploy', 'WAR không có config live']),
+        box(680, 136, 420, 96, 'ok', ['Máy Windows ở công ty', 'với tới mạng nội bộ nên deploy được', 'WAR của master có config live']),
+    ))
+
+
+# ---------------------------------------------------------------- c3. Năm bước làm ra WAR live
+def c3():
+    steps = [(40, 'accent', ['1. Cài config', 'từ máy runner', 'đặt env=live']), (270, 'plain', ['2. Build lại WAR', 'config nằm trong WAR']),
+             (500, 'plain', ['3. Kiểm WAR', 'so từng byte, env', 'danh sách jar']), (730, 'ok', ['4. Tạo release', 'gắn WAR + .sha256']),
+             (960, 'plain', ['5. Xoá config', 'khỏi máy runner'])]
+    parts = [box(x, 0, 200, 88, kind, lines) for x, kind, lines in steps]
+    parts += [edge([(x + 200, 44), (x + 226, 44)], 'ok') for x, _, _ in steps[:-1]]
+    parts += [edge([(600, 88), (600, 148)], 'accent', label=(600, 124, 'sai một chỗ')),
+              box(380, 152, 440, 56, 'bad', ['Dừng ngay, không có release nào']),
+              edge([(820, 180), (1060, 180), (1060, 92)], dashed=True, label=(940, 185, 'vẫn chạy'))]
+    return svg(212, 'Push master: năm bước làm ra file WAR live', nl(*parts))
+
+
+# ---------------------------------------------------------------- c4. Bẫy 1: workflow theo nhánh
+def c4():
+    dots = [(200, '25/9', FG, 'dark'), (470, '28/9', '#8A8278', 'mute'), (1000, '14/10', ACCENT, 'ok')]
+    axis = step(rule(100, 108, 1100, 108, 'axis', width=2, col='#B9AE9F'),
+                rule(470, 108, 1000, 108, 'gap', width=3, col=ACCENT),
+                ''.join(f'<circle class="d-dot d-dot--{k}" cx="{x}" cy="108" r="7" fill="{c}"/>' + text(x, 138, s, 'd-label', 14, MUTED, mono=True) for x, s, c, k in dots))
+    return svg(280, 'Tính năng có trên dev, nhưng master chưa từng nhận', nl(
+        box(80, 0, 240, 68, 'dark', ['dev → master lần cuối', 'release v3.0.0']),
+        box(350, 0, 240, 68, 'plain', ['dev thêm flow mới', 'WAR có config live']),
+        box(860, 0, 280, 68, 'bad', ['Push master', 'vẫn chạy workflow cũ']),
+        axis,
+        box(300, 164, 600, 56, 'ok', ['Sửa: một PR riêng đưa phần CI sang master trước']),
+        step(text(600, 268, 'GitHub luôn chạy file workflow nằm trong chính commit được push.', 'd-note', 16, FG)),
+    ))
+
+
+# ---------------------------------------------------------------- c5. Bẫy 2: bốn chỗ phải sửa
+def c5():
+    files = [(40, ['pom.xml', 'phiên bản thư viện'], 'plain'), (330, ['ci-linux.yml', 'tên bundle + sha256'], 'plain'),
+             (620, ['vendor-libs.sha256', 'hash từng jar'], 'plain'), (910, ['expected-war-libs.txt', 'danh sách jar trong WAR'], 'warn')]
+    parts = [box(400, 0, 400, 56, 'accent', ['Đổi SDK TBS 2.1.0 → 2.3.0'])]
+    parts += [edge([(600, 56), (600, 88), (x + 125, 88), (x + 125, 116)]) for x, _, _ in files]
+    parts += [box(x, 120, 250, 72, kind, lines) for x, lines, kind in files]
+    parts.append(step(text(1160, 228, 'Quên file này: build và test vẫn xanh, chỉ bước kiểm WAR đỏ.', 'd-sub d-sub--accent', 15, ACCENT_TEXT, anchor='end')))
+    return svg(236, 'Đổi một thư viện vendor: bốn file phải đổi cùng lúc', nl(*parts))
+
+
+# ---------------------------------------------------------------- c6. Bẫy 4: script chỉ đọc 1 commit
+def c6():
+    recs = [('Merge pull request #229 …\\0', 'plain', 'tiêu đề: Merge pull request #229'),
+            ('\\nfix(ci): count every commit …\\0', 'bad', 'tiêu đề: (rỗng)'),
+            ('\\nfeat(billing): send TBS …\\0', 'bad', 'tiêu đề: (rỗng)')]
+    parts = [tag(40, 14, 'GIT LOG TRẢ VỀ', 'accent'), tag(720, 14, 'SCRIPT ĐỌC RA', 'accent')]
+    for i, (raw, kind, read) in enumerate(recs):
+        y = 32 + i * 64
+        parts += [box(40, y, 560, 48, 'dark', [raw], mono_lines=True), edge([(600, y + 24), (716, y + 24)]),
+                  box(720, y, 440, 48, kind, [read])]
+    parts += [edge([(940, 208), (940, 236)], 'accent'),
+              box(720, 240, 440, 56, 'bad', ['Kết luận: không release, không WAR']),
+              box(40, 240, 560, 56, 'ok', ['Sửa: bỏ \\n ở đầu mỗi bản ghi → ra v3.1.0']),
+              step(text(40, 332, '\\0 là ký tự ngăn bản ghi; \\n là dấu xuống dòng git chèn thêm trước mỗi bản ghi sau.', 'd-note', 15, MUTED, anchor='start'))]
+    return svg(340, 'Script tính phiên bản chỉ thấy commit trên cùng', nl(*parts))
+
+
 NOTE_DIR = '2026-10-08-toi-uu-harness-doi-ai-agent'
+CI_DIR = '2026-10-15-luong-ci-cd-gopaperless-tu-merge-den-war-live'
 FILES = {
     f'{NOTE_DIR}/1-so-do-doi-agent.svg': d1, f'{NOTE_DIR}/2-mot-tang-chay-test.svg': d2, f'{NOTE_DIR}/3-ngan-sach-test.svg': d3,
     f'{NOTE_DIR}/4-chuong-khong-ai-nghe.svg': d4, f'{NOTE_DIR}/5-pkill-n.svg': d5, f'{NOTE_DIR}/6-merge-chua-phai-chay.svg': d6,
+    f'{CI_DIR}/1-ba-nhanh-ba-duong.svg': c1, f'{CI_DIR}/2-cong-tac-ci-runner.svg': c2, f'{CI_DIR}/3-nam-buoc-war-live.svg': c3,
+    f'{CI_DIR}/4-workflow-theo-nhanh.svg': c4, f'{CI_DIR}/5-bon-file-vendor.svg': c5, f'{CI_DIR}/6-script-doc-mot-commit.svg': c6,
 }
 
 if __name__ == '__main__':
