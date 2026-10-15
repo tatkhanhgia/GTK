@@ -5,6 +5,7 @@ const LABELS: Record<string, string> = {
   'cu-ai': 'Nhóm Cú-AI',
   'ai-agent-harness': 'AI agent',
   tdd: 'Kiểm thử TDD',
+  'elk-prd-log-pipeline': 'Log và ELK',
 }
 
 // Ba chủ đề đang có bài, theo thứ tự hiển thị ở trang chủ (chip hero, màn chào).

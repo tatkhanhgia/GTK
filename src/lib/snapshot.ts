@@ -93,9 +93,12 @@ export function entryToPost(entry: ArticleEntry): Post {
   }
 }
 
-// Bài đã publish, mới nhất trước.
+// Bài đã publish, mới nhất trước. GTK_INCLUDE_DRAFTS=<slug,slug> (chỉ cho build preview) nạp
+// thêm đúng các note publish: false được liệt kê, để xem thử trước khi bật publish trong vault.
+const DRAFT_SLUGS = new Set((process.env.GTK_INCLUDE_DRAFTS ?? '').split(',').map((s) => s.trim()).filter(Boolean))
+
 export async function getArticles(): Promise<ArticleEntry[]> {
-  const entries = await getCollection('articles', ({ data }) => data.publish === true)
+  const entries = await getCollection('articles', ({ id, data }) => data.publish === true || DRAFT_SLUGS.has(id))
   return entries.sort((a, b) => (b.data.created?.valueOf() ?? 0) - (a.data.created?.valueOf() ?? 0))
 }
 

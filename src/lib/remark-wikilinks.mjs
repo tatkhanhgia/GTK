@@ -55,7 +55,10 @@ function readFrontmatter(source) {
   return out
 }
 
-// stem (chữ thường) -> { slug, title } cho mọi bài publish: true.
+// GTK_INCLUDE_DRAFTS=<slug,slug>: bản nháp được nạp thêm ở build preview (xem snapshot.ts).
+const DRAFT_SLUGS = new Set((process.env.GTK_INCLUDE_DRAFTS ?? '').split(',').map((s) => s.trim()).filter(Boolean))
+
+// stem (chữ thường) -> { slug, title } cho mọi bài publish: true (hoặc nháp được liệt kê).
 function buildIndex(dir) {
   const index = new Map()
   for (const file of readdirSync(dir)) {
@@ -63,7 +66,7 @@ function buildIndex(dir) {
     const slug = file.slice(0, -3)
     if (!SLUG_RE.test(slug)) continue
     const fm = readFrontmatter(readFileSync(path.join(dir, file), 'utf8'))
-    if (!fm.publish) continue
+    if (!fm.publish && !DRAFT_SLUGS.has(slug)) continue
     index.set(slug, { slug, title: fm.title || slug })
   }
   return index

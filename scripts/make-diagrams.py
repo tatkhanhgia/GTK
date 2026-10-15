@@ -362,13 +362,120 @@ def c6():
     return svg(340, 'Script tính phiên bản chỉ thấy commit trên cùng', nl(*parts))
 
 
+# ================================================================ Bài: ELK trên PC công ty
+# ---------------------------------------------------------------- e1. Đường đi của một dòng log
+def e1():
+    return svg(300, 'Đường đi của một dòng log: từ máy chủ prd tới màn hình tìm kiếm', nl(
+        step(f'<rect class="d-shape" x="20" y="-12" width="520" height="96" rx="12" fill="none" stroke="{BORDER}" stroke-width="1.5" stroke-dasharray="6 5"/>'),
+        tag(32, 100, 'PHÍA MÁY CHỦ PRD · CHỈ BỊ ĐỌC', 'accent'),
+        box(40, 0, 200, 72, 'dark', ['Máy chủ prd', 'file log ứng dụng']),
+        edge([(240, 36), (296, 36)]),
+        box(300, 0, 220, 72, 'plain', ['Cổng SFTP chỉ đọc', 'khoá riêng, không shell']),
+        edge([(520, 36), (596, 36)], 'ok', label=(558, 22, 'VPN')),
+        box(600, 0, 240, 72, 'accent', ['Collector (WSL)', '30 giây/lượt, có checkpoint']),
+        edge([(840, 36), (896, 36)]),
+        box(900, 0, 260, 72, 'plain', ['Spool trên đĩa PC', 'bản tạm, ghi bền']),
+        edge([(1030, 72), (1030, 112), (140, 112), (140, 136)]),
+        box(40, 140, 200, 72, 'plain', ['Filebeat', 'đọc spool, gửi đi']),
+        edge([(240, 176), (296, 176)]),
+        box(300, 140, 240, 72, 'accent', ['Logstash', 'tách field, che dữ liệu, hàng đợi']),
+        edge([(540, 176), (596, 176)]),
+        box(600, 140, 240, 72, 'plain', ['Elasticsearch', 'lưu và lập chỉ mục, 7 ngày']),
+        edge([(840, 176), (896, 176)], 'ok'),
+        box(900, 140, 260, 72, 'ok', ['Kibana', 'màn hình tìm kiếm']),
+        step(text(40, 256, 'Từ collector trở đi mọi thứ nằm trên PC công ty (WSL + Docker). MacBook chỉ mở Kibana để xem, không nằm trên đường thu.', 'd-note', 15, MUTED, anchor='start')),
+    ))
+
+
+# ---------------------------------------------------------------- e2. Đẩy hay kéo
+def e2():
+    return svg(260, 'Hai chiều đã thử: prd đẩy ra PC, hay PC kéo từ prd', nl(
+        tag(60, 14, 'ĐẨY (PUSH)', 'accent'),
+        box(60, 36, 200, 64, 'dark', ['Máy chủ prd']),
+        edge([(260, 68), (336, 68)], dashed=True, label=(298, 54, 'bị chặn')),
+        box(340, 36, 220, 64, 'plain', ['PC công ty']),
+        box(60, 132, 500, 72, 'bad', ['Không đi được ở tầng mạng', 'và cũng không muốn cài thêm gì trên prd']),
+        tag(640, 14, 'KÉO (PULL)', 'ok'),
+        box(640, 36, 220, 64, 'accent', ['PC công ty']),
+        edge([(860, 68), (936, 68)], 'ok', label=(898, 22, 'VPN + SSH')),
+        box(940, 36, 200, 64, 'dark', ['Máy chủ prd']),
+        box(640, 132, 500, 72, 'ok', ['PC chủ động kéo, prd chỉ bị đọc', 'tài khoản chỉ đọc, không shell, giới hạn thư mục']),
+        step(text(600, 248, 'Chốt chiều kéo sau khi thử cả hai chiều bằng lệnh thật, không chốt trên giấy.', 'd-note', 15, MUTED)),
+    ))
+
+
+# ---------------------------------------------------------------- e3. Ghi bền trước, ghi nhớ sau
+def e3():
+    steps = [(40, 'plain', ['1. Đọc phần mới', 'từ file log trên prd']), (340, 'accent', ['2. Ghi vào spool', 'ép xuống đĩa xong mới tính']),
+             (640, 'plain', ['3. Cập nhật checkpoint', '“đã lấy tới byte này”']), (940, 'plain', ['4. Nghỉ 30 giây', 'rồi lặp lại'])]
+    parts = [box(x, 0, 220, 80, kind, lines) for x, kind, lines in steps]
+    parts += [edge([(x + 220, 40), (x + 296, 40)], 'ok') for x, _, _ in steps[:-1]]
+    parts += [edge([(560, 80), (560, 132)], 'accent', label=(560, 110, 'sập ở đây?')),
+              box(300, 136, 560, 72, 'ok', ['Lần sau đọc lại từ checkpoint cũ', 'dòng trùng bị Elasticsearch loại theo mã sự kiện, không mất dòng nào']),
+              box(40, 236, 1120, 56, 'warn', ['Chuyện thật 18/09: collector sập liên tục 64 phút, checkpoint đứng yên, vá xong tự bù đủ log của 64 phút đó.'])]
+    return svg(296, 'Một vòng lấy log: ghi bền trước, ghi nhớ tiến độ sau', nl(*parts))
+
+
+# ---------------------------------------------------------------- e4. Ba nơi, ba luật dọn
+def e4():
+    conds = [(300, 'file đã đóng', 'không còn ai ghi thêm'), (560, 'ES xác nhận đủ từng ID', 'hỏi bằng tài khoản chỉ đọc'), (820, 'đã quá 1 giờ', 'kể từ lúc đóng')]
+    parts = [box(40, 0, 220, 96, 'dark', ['Trên máy chủ prd', 'không bao giờ xoá', 'collector chỉ có quyền đọc']),
+             box(300, 0, 560, 96, 'accent', ['Spool trên PC', 'chỉ xoá khi đủ cả ba điều kiện']),
+             box(900, 0, 260, 96, 'plain', ['Elasticsearch', 'mỗi ngày một index mới', 'quá 7 ngày xoá cả cụm'])]
+    for x, a, b in conds:
+        parts += [edge([(x + 80, 96), (x + 80, 128)], 'accent'), box(x - 20, 132, 220, 64, 'warn', [a, b])]
+    parts += [step(text(40, 244, 'Elasticsearch không trả lời chắc chắn thì giữ file lại. Không suy “đã đủ” từ tổng số dòng hay từ offset lớn nhất.', 'd-note', 15, MUTED, anchor='start'))]
+    return svg(252, 'Ba nơi giữ dữ liệu, ba luật dọn khác nhau', nl(*parts))
+
+
+# ---------------------------------------------------------------- e5. Cái gì lộ ra ngoài
+def e5():
+    inner = [(40, ['Elasticsearch :9200', 'chỉ trong WSL']), (340, ['Logstash :5044 / :5045', 'chỉ trong WSL']), (640, ['Collector + spool', 'chỉ trong WSL'])]
+    parts = [step(f'<rect class="d-shape" x="20" y="-12" width="1160" height="176" rx="12" fill="none" stroke="{BORDER}" stroke-width="1.5" stroke-dasharray="6 5"/>'),
+             tag(32, 180, 'BÊN TRONG PC CÔNG TY', 'ok')]
+    parts += [box(x, 0, 260, 64, 'dark', lines) for x, lines in inner]
+    parts += [box(940, 0, 220, 64, 'ok', ['Kibana :5601', 'có đăng nhập']),
+              edge([(1050, 64), (1050, 96)], 'ok'),
+              box(900, 100, 260, 52, 'ok', ['đường hầm ra Internet']),
+              edge([(1050, 152), (1050, 216)], 'ok', label=(1050, 190, 'chỉ cổng này')),
+              box(900, 220, 260, 56, 'accent', ['Người xem, ở bất kỳ đâu']),
+              box(40, 212, 760, 64, 'warn', ['Nợ đang treo: Elasticsearch và Kibana trong WSL chưa bật lớp bảo mật riêng', 'lớp chắn hiện tại là đăng nhập Kibana và việc chỉ mở một cổng'])]
+    return svg(280, 'Chỉ một cổng được mở ra ngoài', nl(*parts))
+
+
+# ---------------------------------------------------------------- e6. Hai ngày đầu chạy thật
+def e6():
+    dots = [(140, '17/09 12:05', FG, 'dark'), (400, '17/09 18:00', '#8A8278', 'mute'), (640, '18/09 10:41', ACCENT, 'ok'), (860, '18/09 11:38', ACCENT, 'ok'), (1080, '18/09 11:45', OK, 'ok')]
+    axis = step(rule(80, 150, 1140, 150, 'axis', width=2, col='#B9AE9F'),
+                rule(640, 150, 1080, 150, 'gap', width=3, col=ACCENT),
+                ''.join(f'<circle class="d-dot d-dot--{k}" cx="{x}" cy="150" r="7" fill="{c}"/>' + text(x, 180, s, 'd-label', 14, MUTED, mono=True) for x, s, c, k in dots))
+    return svg(320, 'Hai ngày đầu chạy thật: hai lỗi, hai cách phát hiện', nl(
+        box(40, 0, 220, 110, 'bad', ['Sửa bộ tách field', '75.436 dòng cũ bị', 'đánh dấu tách hỏng']),
+        edge([(140, 110), (140, 142)]),
+        box(300, 20, 220, 72, 'plain', ['Bật thêm luồng', 'services']),
+        edge([(400, 92), (400, 142)]),
+        box(540, 0, 220, 110, 'bad', ['Luồng im lặng', 'collector sập và', 'tự khởi động lại 653 lần']),
+        edge([(640, 110), (640, 142)]),
+        box(780, 20, 180, 72, 'warn', ['Có người để ý', 'ES không có dòng mới']),
+        edge([(860, 92), (860, 142)]),
+        box(980, 0, 200, 110, 'ok', ['Vá 2 dòng', 'khởi động lại', 'tự bù 64 phút log']),
+        edge([(1080, 110), (1080, 142)], 'ok'),
+        axis,
+        box(40, 212, 1120, 60, 'warn', ['Bài học: báo cáo “0 lỗi” lần đầu đã đếm nhầm nhãn lỗi, và một lỗi ngủ 24 giờ mới nổ vì nó chỉ chạy khi có file đủ tuổi để dọn.']),
+        step(text(600, 308, 'Giờ Việt Nam. Lỗi thứ hai không ai nhận cảnh báo, chỉ thấy khi có người mở Kibana.', 'd-note', 15, MUTED)),
+    ))
+
+
 NOTE_DIR = '2026-10-08-toi-uu-harness-doi-ai-agent'
 CI_DIR = '2026-10-15-luong-ci-cd-gopaperless-tu-merge-den-war-live'
+ELK_DIR = '2026-10-15-elk-pc-cong-ty-doc-log-production'
 FILES = {
     f'{NOTE_DIR}/1-so-do-doi-agent.svg': d1, f'{NOTE_DIR}/2-mot-tang-chay-test.svg': d2, f'{NOTE_DIR}/3-ngan-sach-test.svg': d3,
     f'{NOTE_DIR}/4-chuong-khong-ai-nghe.svg': d4, f'{NOTE_DIR}/5-pkill-n.svg': d5, f'{NOTE_DIR}/6-merge-chua-phai-chay.svg': d6,
     f'{CI_DIR}/1-ba-nhanh-ba-duong.svg': c1, f'{CI_DIR}/2-cong-tac-ci-runner.svg': c2, f'{CI_DIR}/3-nam-buoc-war-live.svg': c3,
     f'{CI_DIR}/4-workflow-theo-nhanh.svg': c4, f'{CI_DIR}/5-bon-file-vendor.svg': c5, f'{CI_DIR}/6-script-doc-mot-commit.svg': c6,
+    f'{ELK_DIR}/1-duong-di-mot-dong-log.svg': e1, f'{ELK_DIR}/2-day-hay-keo.svg': e2, f'{ELK_DIR}/3-ghi-ben-truoc.svg': e3,
+    f'{ELK_DIR}/4-ba-noi-ba-luat-don.svg': e4, f'{ELK_DIR}/5-mot-cong-mo-ra-ngoai.svg': e5, f'{ELK_DIR}/6-hai-ngay-dau.svg': e6,
 }
 
 if __name__ == '__main__':
