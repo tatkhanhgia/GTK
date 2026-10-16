@@ -469,6 +469,55 @@ def e6():
 NOTE_DIR = '2026-10-08-toi-uu-harness-doi-ai-agent'
 CI_DIR = '2026-10-15-luong-ci-cd-gopaperless-tu-merge-den-war-live'
 ELK_DIR = '2026-10-15-elk-pc-cong-ty-doc-log-production'
+
+# ---------------------------------------------------------------- SỔ ANTI-PATTERN: 1. Trước / sau: reviewer đọc gì
+AP_DIR = '2026-10-16-so-anti-pattern-tu-phinh-thanh-rulebook'
+
+
+def a1():
+    return svg(392, 'Reviewer AI nhận gì trước mỗi PR', nl(
+        tag(60, 14, 'TRƯỚC', 'accent'),
+        box(60, 44, 150, 60, 'plain', ['PR', '16 file sửa']),
+        edge([(210, 74), (300, 74)]),
+        box(300, 36, 240, 76, 'bad', ['Cả sổ', '940 dòng · 41 mục']),
+        edge([(540, 74), (630, 74)], 'accent', label=(585, 60, 'nạp hết')),
+        box(630, 44, 200, 60, 'plain', ['Reviewer AI', 'tự lọc trong đầu']),
+        text(870, 80, '≈ 50 nghìn ký tự', 'd-big d-big--accent', 20, ACCENT_TEXT, 700, anchor='start'),
+        rule(60, 140, 1140, 140),
+        tag(60, 176, 'SAU', 'ok'),
+        box(60, 206, 150, 60, 'plain', ['PR', '16 file sửa']),
+        edge([(210, 236), (300, 236)]),
+        box(300, 198, 240, 76, 'plain', ['Script nhắc', 'so file PR với paths']),
+        edge([(420, 198), (420, 180), (700, 180), (700, 198)], dashed=True, label=(560, 174, 'đọc index 480 dòng')),
+        edge([(540, 236), (630, 236)], 'ok', label=(585, 222, '4 mục khớp')),
+        box(630, 206, 200, 60, 'ok', ['Reviewer AI', 'đọc đúng 4 mục']),
+        edge([(830, 236), (900, 236)], dashed=True, label=(865, 222, 'khi cần')),
+        box(900, 198, 240, 76, 'warn', ['File kể chuyện', 'một file mỗi mục, mở khi nhắc']),
+        text(60, 330, 'Số liệu đo trên file của một PR thật: 41 mục trong sổ, 4 mục khớp paths sau khi thu hẹp glob.', 'd-note', 15, MUTED, anchor='start'),
+    ))
+
+
+# ---------------------------------------------------------------- SỔ ANTI-PATTERN: 2. Vòng đời một mục
+def a2():
+    return svg(420, 'Một finding đi đâu sau khi review nêu nó', nl(
+        box(60, 120, 200, 64, 'plain', ['Finding trên PR', 'người, bot, CI, peer']),
+        edge([(260, 152), (340, 152)]),
+        box(340, 104, 260, 96, 'warn', ['Cổng nhập', '1. đã tới review?', '2. là lớp, không phải ca?']),
+        edge([(470, 200), (470, 260), (340, 260)], label=(560, 236, 'không')),
+        box(120, 236, 220, 56, 'plain', ['Kể trong PR', 'không ghi sổ']),
+        edge([(600, 152), (690, 152)], 'ok', label=(645, 138, 'đủ cả hai')),
+        box(690, 104, 240, 96, 'ok', ['Mục trong sổ', 'index ≈ 10 dòng', '+ file kể chuyện']),
+        edge([(930, 152), (1010, 152)]),
+        box(1010, 120, 130, 64, 'accent', ['CI nhắc', 'PR chạm paths']),
+        edge([(810, 200), (810, 300)], dashed=True, label=(900, 250, 'mỗi ~10 PR: quét')),
+        box(700, 304, 220, 60, 'dark', ['Người chủ sổ', 'thăng, giữ, hay loại']),
+        edge([(920, 334), (1010, 334)], 'ok'),
+        box(1010, 304, 130, 60, 'ok', ['Gate', 'test / lint']),
+        edge([(700, 334), (610, 334)]),
+        box(400, 304, 210, 60, 'plain', ['Lưu trữ', 'nguyên bản + lý do']),
+        text(60, 398, 'Loại khi: ca đã bị thay thế, mục tự nhận không có cách kiểm máy, hoặc 30 ngày không có thiết kế gate.', 'd-note', 15, MUTED, anchor='start'),
+    ))
+
 FILES = {
     f'{NOTE_DIR}/1-so-do-doi-agent.svg': d1, f'{NOTE_DIR}/2-mot-tang-chay-test.svg': d2, f'{NOTE_DIR}/3-ngan-sach-test.svg': d3,
     f'{NOTE_DIR}/4-chuong-khong-ai-nghe.svg': d4, f'{NOTE_DIR}/5-pkill-n.svg': d5, f'{NOTE_DIR}/6-merge-chua-phai-chay.svg': d6,
@@ -476,6 +525,7 @@ FILES = {
     f'{CI_DIR}/4-workflow-theo-nhanh.svg': c4, f'{CI_DIR}/5-bon-file-vendor.svg': c5, f'{CI_DIR}/6-script-doc-mot-commit.svg': c6,
     f'{ELK_DIR}/1-duong-di-mot-dong-log.svg': e1, f'{ELK_DIR}/2-day-hay-keo.svg': e2, f'{ELK_DIR}/3-ghi-ben-truoc.svg': e3,
     f'{ELK_DIR}/4-ba-noi-ba-luat-don.svg': e4, f'{ELK_DIR}/5-mot-cong-mo-ra-ngoai.svg': e5, f'{ELK_DIR}/6-hai-ngay-dau.svg': e6,
+    f'{AP_DIR}/1-truoc-sau-reviewer-doc-gi.svg': a1, f'{AP_DIR}/2-vong-doi-mot-muc.svg': a2,
 }
 
 if __name__ == '__main__':
