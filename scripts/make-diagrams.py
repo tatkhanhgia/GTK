@@ -518,7 +518,140 @@ def a2():
         text(60, 398, 'Loại khi: ca đã bị thay thế, mục tự nhận không có cách kiểm máy, hoặc 30 ngày không có thiết kế gate.', 'd-note', 15, MUTED, anchor='start'),
     ))
 
+# ================================================================ Bài: một repo, sáu harness
+MH_DIR = '2026-10-20-mot-repo-sau-harness-gopaperless'
+
+
+# ---------------------------------------------------------------- h1. Agent theo công cụ
+def h1():
+    x0, px = 260, 760 / 1150
+    rows = [('Claude Code', 1150, 'bad'), ('Codex', 224, 'info'), ('Pi', 91, 'info'),
+            ('Cursor', 11, 'mute'), ('Grok', 4, 'mute'), ('OpenCode', 1, 'mute')]
+    parts = []
+    for i, (name, n, kind) in enumerate(rows):
+        y = i * 44
+        w = max(4, round(n * px))
+        parts.append(step(text(240, y + 21, name, 'd-row', 16, FG, 600, anchor='end'), bar(x0, y, w, 30, kind),
+                          text(x0 + w + 12, y + 21, f'{n:,}'.replace(',', '.'), 'd-title', 16, FG, 600, anchor='start')))
+    parts.append(step(text(40, 292, '528 agent trong số này làm việc ở repo GoPaperless. Đếm từ dữ liệu Paseo, 17/08 tới 20/10/2026.', 'd-note', 15, MUTED, anchor='start')))
+    return svg(300, '1.481 agent đã chạy trên máy, chia theo công cụ', nl(*parts))
+
+
+# ---------------------------------------------------------------- h2. Dòng thời gian của harness
+def h2():
+    ev = [('05/2026', ['Thêm Codex', 'chép nguyên bộ skill'], 'plain'), ('12/08', ['Grok vào', 'bộ cấu hình thứ ba'], 'plain'),
+          ('17/08', ['ADR-0013', 'ba nguồn, adapter mỏng'], 'accent'), ('21/08', ['Khối khởi động', 'sinh tự động'], 'plain'),
+          ('24/08', ['Skill thành symlink', 'gỡ ClaudeKit'], 'plain'), ('28/08', ['Luật thành con trỏ', '10.380 → 5.945 token'], 'ok'),
+          ('16/10', ['Nạp tool khi cần', 'giới hạn danh sách skill'], 'plain'), ('19/10', ['GitNexus lên trước', '5/363 phiên từng dùng'], 'warn')]
+    cxs = [152 + i * 128 for i in range(len(ev))]
+    parts = [step(rule(40, 150, 1160, 150, 'axis', width=2, col='#B9AE9F'), rule(cxs[2], 150, cxs[5], 150, 'gap', width=3, col=ACCENT))]
+    for i, ((date, lines, kind), cx) in enumerate(zip(ev, cxs)):
+        dot = f'<circle class="d-dot d-dot--{"ok" if kind != "plain" else "dark"}" cx="{cx}" cy="150" r="7" fill="{ACCENT if kind == "accent" else FG}"/>'
+        if i % 2 == 0:
+            parts += [box(cx - 120, 0, 240, 76, kind, lines), edge([(cx, 76), (cx, 142)], head=False),
+                      step(dot, text(cx, 180, date, 'd-label', 14, MUTED, mono=True))]
+        else:
+            parts += [box(cx - 120, 224, 240, 76, kind, lines), edge([(cx, 158), (cx, 224)], head=False),
+                      step(dot, text(cx, 132, date, 'd-label', 14, MUTED, mono=True))]
+    parts.append(step(text(40, 336, 'Đoạn đỏ trên trục: mười một ngày tháng 8 dựng lại harness. Khoảng cách trên trục không theo tỉ lệ thời gian.', 'd-note', 15, MUTED, anchor='start')))
+    return svg(344, 'Từ chép tay sang một nguồn chân lý', nl(*parts))
+
+
+# ---------------------------------------------------------------- h3. Ba nguồn, sáu adapter
+def h3():
+    srcs = [(60, ['Bộ nhớ dự án', 'docs/ai-memory · 18 ADR']), (440, ['Skill dùng chung', '.agents/skills · 22 skill']),
+            (820, ['Lõi kiểm code', 'hooks/core · 59 luật'])]
+    ads = [('Claude Code', 'CLAUDE.md', 'plain', '5 hook'), ('Codex', 'AGENTS.md', 'plain', '4 hook'),
+           ('Grok', '.grok/', 'plain', '1 hook qua cầu'), ('OpenCode', 'opencode.json', 'plain', '1 plugin'),
+           ('Pi', 'AGENTS.md', 'warn', 'chưa có hook'), ('Cursor', 'rule → AGENTS.md', 'plain', 'theo luật Codex')]
+    parts = [tag(40, 10, 'VIẾT MỘT LẦN', 'accent')]
+    parts += [box(x, 24, 320, 80, 'dark', lines) for x, lines in srcs]
+    parts += [edge([(x + 160, 104), (x + 160, 150)], head=False) for x, _ in srcs]
+    cxs = [140 + i * 184 for i in range(6)]
+    parts.append(edge([(cxs[0], 150), (cxs[-1], 150)], head=False))
+    parts += [edge([(cx, 150), (cx, 196)]) for cx in cxs]
+    for cx, (name, entry, kind, hook) in zip(cxs, ads):
+        parts += [box(cx - 85, 200, 170, 72, kind, [name, entry]),
+                  step(text(cx, 300, hook, f'd-sub{" d-sub--accent" if kind == "warn" else ""}', 15, ACCENT_TEXT if kind == 'warn' else MUTED))]
+    parts.append(step(text(40, 340, 'Sửa một luật ở hàng trên, cả sáu công cụ cùng thấy. Hàng dưới chỉ giữ phần riêng của công cụ, cộng con trỏ về hàng trên.', 'd-note', 15, MUTED, anchor='start')))
+    return svg(348, 'Ba nguồn chân lý, sáu adapter mỏng', nl(*parts))
+
+
+# ---------------------------------------------------------------- h4. Bốn lớp cổng
+def h4():
+    gates = [(196, ['1. Hook lúc sửa', 'chặn ngay trong phiên']), (442, ['2. Pre-commit', 'kiểm thứ sắp commit']),
+             (688, ['3. CI', 'kiểm lại toàn bộ']), (934, ['4. AI review', 'chỉ đọc mục khớp PR'])]
+    parts = [box(30, 0, 130, 72, 'dark', ['Agent', 'sửa một file']), edge([(160, 36), (192, 36)])]
+    parts += [box(x, 0, 210, 72, 'accent' if i == 0 else 'plain', lines) for i, (x, lines) in enumerate(gates)]
+    parts += [edge([(x + 210, 36), (x + 242, 36)]) for x, _ in gates[:-1]]
+    unders = [(196, 'bad', ['Lách bằng shell?', 'cũng bị chặn']), (442, 'plain', ['Sửa luật chung?', 'kiểm khối khởi động']),
+              (688, 'ok', ['Hôm nay', 'lệch 0/3 · sai 0/23'])]
+    for x, kind, lines in unders:
+        parts += [edge([(x + 105, 72), (x + 105, 146)], dashed=True), box(x, 150, 210, 64, kind, lines)]
+    parts += [edge([(1039, 72), (1039, 146)], 'ok'), box(934, 150, 210, 64, 'ok', ['PR chờ người merge'])]
+    parts.append(step(text(40, 252, 'Pi chưa có hook lúc sửa, nhưng code của nó vẫn phải qua cổng 2, 3 và 4 như mọi công cụ khác.', 'd-note', 15, MUTED, anchor='start')))
+    return svg(260, 'Một lần sửa code đi qua bốn lớp cổng', nl(*parts))
+
+
+# ---------------------------------------------------------------- h5. Cắt ngữ cảnh luôn-nạp
+def h5():
+    x0, full = 300, 700
+    rows = [('CLAUDE.md', 426, 147, 'dòng', '−65%'), ('Bộ luật của Claude', 1972, 470, 'dòng', '−76%'),
+            ('Token luật luôn-nạp', 10380, 5945, 'token', '−43%'), ('Khởi động Codex', 11606, 0, 'ký tự', '−100%')]
+    fmt = lambda n: f'{n:,}'.replace(',', '.')
+    parts = []
+    for i, (name, before, after, unit, pct) in enumerate(rows):
+        y = i * 84
+        aw = max(4, round(after / before * full))
+        parts.append(step(text(280, y + 35, name, 'd-row', 16, FG, 600, anchor='end'),
+                          bar(x0, y, full, 26, 'mute', f'{fmt(before)} {unit}')))
+        parts.append(step(bar(x0, y + 32, aw, 26, 'ok'),
+                          text(x0 + aw + 12, y + 51, f'{fmt(after)} {unit}', 'd-title', 15, OK_TEXT, 600, anchor='start'),
+                          text(1160, y + 40, pct, 'd-big d-big--ok', 20, OK_TEXT, 700, anchor='end')))
+    parts.append(step(text(40, 352, 'Thanh xám là trước, thanh xanh là sau. Mỗi cặp vẽ theo thang riêng của nó.', 'd-note', 15, MUTED, anchor='start')))
+    return svg(360, 'Ngữ cảnh nạp ở mọi phiên: cắt nhiều hơn thêm', nl(*parts))
+
+
+# ---------------------------------------------------------------- h6. Bàn làm việc và chữ ký
+def h6():
+    inner = [(536, 48, 'Thư viện jar'), (708, 48, 'Cấu hình local'), (536, 128, 'Hook husky'), (708, 128, 'Danh tính bot')]
+    parts = [box(40, 76, 180, 72, 'dark', ['Agent', 'nhận một việc']), edge([(220, 112), (256, 112)]),
+             box(260, 76, 220, 72, 'plain', ['scripts/wt create', 'từ dev, tối đa 10']), edge([(480, 112), (516, 112)]),
+             step(f'<rect class="d-shape" x="520" y="0" width="360" height="224" rx="12" fill="none" stroke="{BORDER}" stroke-width="1.5" stroke-dasharray="6 5"/>'),
+             tag(536, 30, 'WORKTREE RIÊNG', 'ok')]
+    parts += [box(x, y, 156, 64, 'ok' if s == 'Danh tính bot' else 'plain', [s]) for x, y, s in inner]
+    parts += [box(260, 168, 220, 72, 'warn', ['Hook post-checkout', 'tạo kiểu khác vẫn nối']),
+              edge([(480, 204), (516, 204)], dashed=True),
+              edge([(880, 112), (916, 112)]),
+              box(920, 76, 240, 72, 'plain', ['scripts/gh-bot', 'token sống khoảng 1 giờ']),
+              edge([(1040, 148), (1040, 196)], 'ok'),
+              box(920, 200, 240, 72, 'ok', ['PR mở bởi bot', 'CI + AI review chạy']),
+              step(text(40, 304, 'Không nối thư viện và cấu hình thì worktree không build được; không nối hook thì cổng lúc commit không chạy.', 'd-note', 15, MUTED, anchor='start'))]
+    return svg(312, 'Mỗi agent một bàn làm việc, một chữ ký', nl(*parts))
+
+
+# ---------------------------------------------------------------- h7. Điều phối nhiều agent qua Paseo
+def h7():
+    peers = [(20, ['Engineer', 'GLM / DS Flash qua Pi', 'Sonnet khi phải khám phá']),
+             (240, ['Reviewer', 'junior trước', 'Opus mức thấp khi rủi ro']),
+             (460, ['Architect', 'Opus', 'Fable chỉ khi Opus hụt'])]
+    parts = [box(450, 0, 300, 60, 'dark', ['Chủ (người)', 'quyết làm gì, vì sao']), edge([(600, 60), (600, 96)]),
+             box(420, 100, 360, 68, 'accent', ['Điều phối · một phiên Claude', 'đóng khung việc, chọn đội hình']),
+             edge([(600, 168), (600, 192), (345, 192), (345, 216)]),
+             edge([(600, 168), (600, 192), (900, 192), (900, 216)], dashed=True, label=(760, 197, 'việc nhỏ')),
+             box(215, 220, 260, 68, 'plain', ['Lead', 'chủ một việc, một worktree']),
+             box(760, 220, 280, 68, 'warn', ['Lead solo', '≤ 10 file, tự làm, không Peer'])]
+    for x, lines in peers:
+        parts += [edge([(345, 288), (345, 312), (x + 105, 312), (x + 105, 336)]), box(x, 340, 210, 88, 'plain', lines)]
+    parts += [box(700, 340, 460, 88, 'ok', ['Luật chung cho mọi tầng', 'xong thì báo bằng chuông có sẵn, không sleep', 'PR merge xong là dọn ngay trong cùng lượt']),
+              step(text(40, 468, 'Tên agent theo tầng jarvis/<việc>/<vai>-<tên>, không có tầng thứ ba. Người làm không tự chấm bài của mình.', 'd-note', 15, MUTED, anchor='start'))]
+    return svg(476, 'Nhiều agent, nhiều công cụ, một mặt phẳng điều phối', nl(*parts))
+
+
 FILES = {
+    f'{MH_DIR}/1-agent-theo-cong-cu.svg': h1, f'{MH_DIR}/2-dong-thoi-gian.svg': h2, f'{MH_DIR}/3-ba-nguon-sau-adapter.svg': h3,
+    f'{MH_DIR}/4-bon-lop-cong.svg': h4, f'{MH_DIR}/5-cat-ngu-canh.svg': h5, f'{MH_DIR}/6-ban-lam-viec-chu-ky.svg': h6,
+    f'{MH_DIR}/7-dieu-phoi-paseo.svg': h7,
     f'{NOTE_DIR}/1-so-do-doi-agent.svg': d1, f'{NOTE_DIR}/2-mot-tang-chay-test.svg': d2, f'{NOTE_DIR}/3-ngan-sach-test.svg': d3,
     f'{NOTE_DIR}/4-chuong-khong-ai-nghe.svg': d4, f'{NOTE_DIR}/5-pkill-n.svg': d5, f'{NOTE_DIR}/6-merge-chua-phai-chay.svg': d6,
     f'{CI_DIR}/1-ba-nhanh-ba-duong.svg': c1, f'{CI_DIR}/2-cong-tac-ci-runner.svg': c2, f'{CI_DIR}/3-nam-buoc-war-live.svg': c3,
