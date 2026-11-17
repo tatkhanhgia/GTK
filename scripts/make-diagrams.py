@@ -430,16 +430,16 @@ def e4():
 
 # ---------------------------------------------------------------- e5. Cái gì lộ ra ngoài
 def e5():
-    inner = [(40, ['Elasticsearch :9200', 'chỉ trong WSL']), (340, ['Logstash :5044 / :5045', 'chỉ trong WSL']), (640, ['Collector + spool', 'chỉ trong WSL'])]
+    inner = [(40, ['Elasticsearch :9200', 'chỉ 127.0.0.1, có đăng nhập']), (340, ['Logstash · 3 cổng nhận', 'chỉ 127.0.0.1']), (640, ['Collector + spool', 'chỉ trong WSL'])]
     parts = [step(f'<rect class="d-shape" x="20" y="-12" width="1160" height="176" rx="12" fill="none" stroke="{BORDER}" stroke-width="1.5" stroke-dasharray="6 5"/>'),
              tag(32, 180, 'BÊN TRONG PC CÔNG TY', 'ok')]
     parts += [box(x, 0, 260, 64, 'dark', lines) for x, lines in inner]
     parts += [box(940, 0, 220, 64, 'ok', ['Kibana :5601', 'có đăng nhập']),
               edge([(1050, 64), (1050, 96)], 'ok'),
-              box(900, 100, 260, 52, 'ok', ['đường hầm ra Internet']),
+              box(900, 100, 260, 52, 'ok', ['đường hầm ngrok']),
               edge([(1050, 152), (1050, 216)], 'ok', label=(1050, 190, 'chỉ cổng này')),
               box(900, 220, 260, 56, 'accent', ['Người xem, ở bất kỳ đâu']),
-              box(40, 212, 760, 64, 'warn', ['Nợ đang treo: Elasticsearch và Kibana trong WSL chưa bật lớp bảo mật riêng', 'lớp chắn hiện tại là đăng nhập Kibana và việc chỉ mở một cổng'])]
+              box(40, 212, 760, 64, 'ok', ['Elasticsearch bật đăng nhập từ ngày đầu (16/09)', 'Kibana, Logstash, bộ dọn spool mỗi bên một tài khoản riêng'])]
     return svg(280, 'Chỉ một cổng được mở ra ngoài', nl(*parts))
 
 
@@ -463,6 +463,29 @@ def e6():
         axis,
         box(40, 212, 1120, 60, 'warn', ['Bài học: báo cáo “0 lỗi” lần đầu đã đếm nhầm nhãn lỗi, và một lỗi ngủ 24 giờ mới nổ vì nó chỉ chạy khi có file đủ tuổi để dọn.']),
         step(text(600, 308, 'Giờ Việt Nam. Lỗi thứ hai không ai nhận cảnh báo, chỉ thấy khi có người mở Kibana.', 'd-note', 15, MUTED)),
+    ))
+
+
+# ---------------------------------------------------------------- e7. Một đêm: PC ngủ, log chờ
+def e7():
+    dots = [(120, '26/10 18:10', ACCENT, 'ok'), (400, '27/10 08:32', ACCENT, 'ok'), (640, '08:50 · 09:21', '#8A8278', 'mute'), (860, '09:38', OK, 'ok'), (1080, '09:45', OK, 'ok')]
+    axis = step(rule(80, 150, 1140, 150, 'axis', width=2, col='#B9AE9F'),
+                rule(120, 150, 860, 150, 'gap', width=3, col=ACCENT),
+                ''.join(f'<circle class="d-dot d-dot--{k}" cx="{x}" cy="150" r="7" fill="{c}"/>' + text(x, 180, s, 'd-label', 14, MUTED, mono=True) for x, s, c, k in dots))
+    return svg(320, 'Một đêm của luồng log: PC ngủ, log chờ trên prd', nl(
+        box(20, 0, 200, 110, 'bad', ['PC đi ngủ', 'WSL, collector, VPN', 'cùng đứng yên']),
+        edge([(120, 110), (120, 142)]),
+        box(300, 0, 200, 110, 'warn', ['PC thức dậy', 'VPN không', 'tự nối lại']),
+        edge([(400, 110), (400, 142)]),
+        box(540, 0, 200, 110, 'plain', ['Watchdog', 'khởi động lại', 'collector 2 lần']),
+        edge([(640, 110), (640, 142)]),
+        box(760, 0, 200, 110, 'ok', ['Nối VPN', 'collector kéo bù', 'từ checkpoint cũ']),
+        edge([(860, 110), (860, 142)], 'ok'),
+        box(980, 0, 200, 110, 'ok', ['Bù xong', '15 giờ log', 'trễ còn dưới 1 phút']),
+        edge([(1080, 110), (1080, 142)], 'ok'),
+        axis,
+        box(40, 212, 1120, 60, 'warn', ['Không mất dòng nào, nhưng suốt 15 giờ Kibana không có log mới, và không ai được báo.']),
+        step(text(600, 308, 'Giờ Việt Nam. Giờ ngủ và thức lấy từ nhật ký nguồn điện của Windows; độ trễ đo bằng trường ingest_lag_ms.', 'd-note', 15, MUTED)),
     ))
 
 
@@ -648,7 +671,472 @@ def h7():
     return svg(476, 'Nhiều agent, nhiều công cụ, một mặt phẳng điều phối', nl(*parts))
 
 
+# ================================================================ Bài: ArchUnit giữ ranh giới kiến trúc
+ARCH_DIR = '2026-11-02-archunit-giu-ranh-gioi-kien-truc'
+
+
+# ---------------------------------------------------------------- r1. Luật chỉ nằm trên giấy
+def r1():
+    return svg(258, 'Trước đây: luật kiến trúc chỉ nằm trên giấy', nl(
+        box(40, 0, 280, 88, 'dark', ['Tài liệu kiến trúc', 'bảng tầng · 18 ADR']),
+        edge([(320, 44), (476, 44)], dashed=True, label=(398, 49, 'đọc hay không?')),
+        box(480, 0, 280, 88, 'plain', ['Viết code', 'người hoặc agent']),
+        edge([(760, 44), (896, 44)]),
+        box(900, 0, 260, 88, 'bad', ['Build xanh', 'vẫn merge được']),
+        edge([(620, 88), (620, 136)], dashed=True),
+        box(480, 140, 280, 72, 'warn', ['Hook nhắc nhở', 'chỉ nhắc, không chặn']),
+        step(text(40, 250, 'Luật đúng, nhưng thứ duy nhất giữ nó là trí nhớ của người viết code.', 'd-note', 15, MUTED, anchor='start')),
+    ))
+
+
+# ---------------------------------------------------------------- r2. ArchUnit kiểm bản vẽ
+def r2():
+    return svg(256, 'ArchUnit kiểm bản vẽ: class nào được gọi class nào', nl(
+        box(40, 0, 220, 88, 'dark', ['~3.000 class', 'đã biên dịch']),
+        edge([(260, 44), (296, 44)]),
+        box(300, 0, 260, 88, 'plain', ['Bản đồ phụ thuộc', 'class nào gọi class nào']),
+        edge([(560, 44), (596, 44)]),
+        box(600, 0, 240, 88, 'accent', ['So với 10 luật', 'lấy từ bảng tầng']),
+        edge([(720, 88), (720, 112), (400, 112), (400, 140)], 'ok', label=(560, 117, 'khớp luật')),
+        edge([(720, 88), (720, 112), (1000, 112), (1000, 140)], 'accent', label=(860, 117, 'vi phạm')),
+        box(250, 144, 300, 64, 'ok', ['Test xanh']),
+        box(850, 144, 300, 64, 'bad', ['Test đỏ, CI đỏ', 'in tên luật + cặp class']),
+        step(text(40, 248, 'Chạy cùng hơn 4.800 test khác trong mvn package; riêng ArchUnit mất khoảng 8 giây trên CI.', 'd-note', 15, MUTED, anchor='start')),
+    ))
+
+
+# ---------------------------------------------------------------- r3. 1.251 vi phạm có sẵn
+def r3():
+    rows = [('1. DatabaseFactory ngoài micro', 14), ('2. Service, UseCase gọi tầng dưới', 328),
+            ('3. Adapter gọi DatabaseFactory', 8), ('4. Micro sinh lỗi nghiệp vụ', 10),
+            ('5. Port phụ thuộc Adapter', 0), ('6. Controller gọi domain khác', 6),
+            ('7. Gọi chéo domain không qua cầu', 851), ('8. @Inject, Spring, JAX-RS', 13),
+            ('9. utils phụ thuộc tầng trên', 19), ('10. Record đặt sai chỗ', 2)]
+    x0, full, top = 380, 700, 851
+    parts = []
+    for i, (name, n) in enumerate(rows):
+        y = i * 30
+        aw = max(4, round(n / top * full))
+        kind = 'bad' if n == top else ('ok' if n == 0 else 'mute')
+        parts.append(step(text(360, y + 15, name, 'd-row', 15, FG, 600 if n == top else None, anchor='end'),
+                          bar(x0, y, aw, 20, kind),
+                          text(x0 + aw + 10, y + 15, f'{n:,}'.replace(',', '.'), 'd-label', 14, ACCENT_TEXT if n == top else MUTED, 600, anchor='start', mono=True)))
+    parts.append(step(text(40, 330, 'Luật 7 chiếm 851 vi phạm, rải đều 24 domain: phần "dính nhau" của hệ thống giờ đã có số đo.', 'd-note', 15, MUTED, anchor='start')))
+    return svg(338, 'Vi phạm có sẵn lúc bật luật: 1.251, dồn vào hai luật', nl(*parts))
+
+
+# ---------------------------------------------------------------- r4. Sổ đóng băng: ba ngả
+def r4():
+    return svg(264, 'Sổ vi phạm đóng băng: mỗi vi phạm đi một trong ba ngả', nl(
+        box(40, 0, 300, 72, 'dark', ['Vi phạm lần chạy này', 'tìm thấy trong code']),
+        edge([(340, 36), (476, 36)], label=(408, 41, 'so với')),
+        box(480, 0, 300, 72, 'plain', ['Sổ vi phạm', 'mỗi luật một file']),
+        edge([(630, 72), (630, 96), (200, 96), (200, 126)], 'ok'),
+        edge([(630, 72), (630, 96), (600, 96), (600, 126)], 'accent'),
+        edge([(630, 72), (630, 96), (1000, 96), (1000, 126)], 'accent'),
+        box(40, 130, 320, 88, 'ok', ['Đã có trong sổ', 'cho qua']),
+        box(440, 130, 320, 88, 'bad', ['Vi phạm mới', 'test đỏ']),
+        box(840, 130, 320, 88, 'warn', ['Có trong sổ, đã hết', 'test đỏ, xoá dòng khỏi sổ']),
+        step(text(40, 256, 'Sổ khoá chỉ đọc: CI không tự ghi được. Ai sửa xong vi phạm cũ thì tự thu nhỏ sổ trên máy, commit kèm bản sửa.', 'd-note', 15, MUTED, anchor='start')),
+    ))
+
+
+# ---------------------------------------------------------------- r5. Ba lớp chặn, ba thời điểm
+def r5():
+    return svg(244, 'Ba lớp chặn, ở ba thời điểm khác nhau', nl(
+        box(40, 60, 180, 72, 'dark', ['Agent', 'sửa một file']),
+        edge([(220, 96), (256, 96)]),
+        box(260, 40, 260, 112, 'warn', ['1. Hook trên máy', 'record đặt sai chỗ', 'tự gắn label cho phép']),
+        edge([(520, 96), (556, 96)]),
+        box(560, 60, 160, 72, 'plain', ['Mở PR', 'hoặc push thêm']),
+        edge([(720, 96), (740, 96), (740, 40), (776, 40)]),
+        edge([(720, 96), (740, 96), (740, 152), (776, 152)]),
+        box(780, 0, 380, 80, 'plain', ['2. Build & Test · ArchUnit', '10 luật, khoảng 8 giây']),
+        box(780, 112, 380, 80, 'plain', ['3. Kiểm sổ vi phạm', 'sổ chỉ được ngắn đi, khoảng 12 giây']),
+        step(text(40, 236, 'Lớp 1 chặn lúc viết. Lớp 2 bắt vi phạm mới trong code. Lớp 3 chặn việc lách lớp 2 bằng cách ghi thêm vào sổ.', 'd-note', 15, MUTED, anchor='start')),
+    ))
+
+
+# ---------------------------------------------------------------- r6. Lỗ hổng 1: sổ bị ghi thêm
+def r6():
+    return svg(352, 'Lỗ hổng 1: PR tự ghi thêm vào sổ vi phạm', nl(
+        tag(40, 10, 'TRƯỚC', 'accent'),
+        box(40, 24, 320, 72, 'plain', ['PR thêm vi phạm mới', 'và thêm dòng vào sổ']),
+        edge([(360, 60), (436, 60)]),
+        box(440, 24, 320, 72, 'plain', ['ArchUnit đọc sổ', 'coi như vi phạm cũ']),
+        edge([(760, 60), (836, 60)], 'accent'),
+        box(840, 24, 320, 72, 'bad', ['Test xanh', 'vi phạm lọt vào']),
+        tag(40, 138, 'SAU', 'ok'),
+        box(440, 152, 320, 72, 'dark', ['Bước kiểm sổ', 'so từng dòng với dev']),
+        edge([(600, 224), (600, 240), (200, 240), (200, 260)], 'accent'),
+        edge([(600, 224), (600, 260)], 'ok'),
+        edge([(600, 224), (600, 240), (1000, 240), (1000, 260)]),
+        box(40, 264, 320, 80, 'bad', ['Thêm dòng vào sổ', 'CI đỏ, liệt kê từng dòng']),
+        box(440, 264, 320, 80, 'ok', ['Chỉ xoá, đổi thứ tự', 'CI xanh']),
+        box(840, 264, 320, 80, 'warn', ['Chủ repo gắn label', 'xanh, dòng thêm hiện cảnh báo']),
+    ))
+
+
+# ---------------------------------------------------------------- r7. Lỗ hổng 2: cùng một tài khoản
+def r7():
+    return svg(328, 'Lỗ hổng 2: GitHub không phân biệt được người với agent', nl(
+        box(40, 0, 240, 72, 'plain', ['Chủ repo', 'gõ lệnh gh']),
+        box(40, 104, 240, 72, 'dark', ['Agent', 'gõ lệnh gh, cùng máy']),
+        edge([(280, 36), (320, 36), (320, 72), (356, 72)]),
+        edge([(280, 140), (320, 140), (320, 104), (356, 104)]),
+        box(360, 40, 320, 96, 'plain', ['gh trên máy', 'đăng nhập bằng', 'tài khoản chủ repo']),
+        edge([(680, 88), (756, 88)], 'accent'),
+        box(760, 40, 400, 96, 'bad', ['GitHub thấy cùng một tên', 'không biết ai thật sự gõ']),
+        tag(40, 210, 'CÁCH BỊT', 'ok'),
+        edge([(160, 176), (160, 220)], 'accent', dashed=True),
+        box(40, 224, 560, 72, 'ok', ['Hook chặn lệnh của agent', 'nhắc tên label và gọi ra GitHub']),
+        box(640, 224, 520, 72, 'ok', ['Chủ repo gắn label', 'bằng tay trên GitHub']),
+        step(text(40, 324, 'Người và agent dùng chung một máy, một lần đăng nhập: phải chặn ở phía agent.', 'd-note', 15, MUTED, anchor='start')),
+    ))
+
+
+ARCH_FILES = {
+    f'{ARCH_DIR}/1-luat-tren-giay.svg': r1, f'{ARCH_DIR}/2-archunit-kiem-ban-ve.svg': r2,
+    f'{ARCH_DIR}/3-vi-pham-co-san.svg': r3, f'{ARCH_DIR}/4-so-dong-bang-ba-nga.svg': r4,
+    f'{ARCH_DIR}/5-ba-lop-chan.svg': r5, f'{ARCH_DIR}/6-lo-hong-so-ghi-them.svg': r6,
+    f'{ARCH_DIR}/7-lo-hong-cung-tai-khoan.svg': r7,
+}
+
+# ================================================================ Bài: VPN theo yêu cầu cho skill DB prd
+VPN_DIR = '2026-11-04-vpn-theo-yeu-cau-cho-skill-db-prd'
+VPN_QUERIES = [290, 470, 520, 760, 1010]
+
+
+# ---------------------------------------------------------------- v1. Trước / sau
+def v1():
+    dots = lambda y: step(''.join(f'<circle class="d-dot d-dot--dark" cx="{x}" cy="{y}" r="5" fill="{FG}"/>' for x in VPN_QUERIES))
+    return svg(300, 'VPN vào prd trong một ngày làm việc', nl(
+        tag(60, 20, 'TRƯỚC', 'accent'),
+        dots(30),
+        step(bar(200, 44, 900, 36, 'bad', 'VPN bật cả ngày, chỉ dùng cho vài câu query')),
+        rule(60, 112, 1140, 112),
+        tag(60, 154, 'SAU', 'ok'),
+        dots(164),
+        step(rule(200, 196, 1100, 196, 'axis', width=2, col='#B9AE9F'),
+             ''.join(bar(x - 12, 178, 24, 36, 'ok') for x in VPN_QUERIES)),
+        step(text(200, 242, '9:00', 'd-label', 14, MUTED, mono=True),
+             text(1100, 242, '18:00', 'd-label', 14, MUTED, mono=True)),
+        step(text(60, 284, 'Mỗi chấm là một câu query. Cùng số query, VPN chỉ mở khoảng 6 giây quanh mỗi câu.', 'd-note', 16, FG, anchor='start')),
+    ))
+
+
+# ---------------------------------------------------------------- v2. Luồng dev_db.sh --target prd
+def v2():
+    return svg(330, 'dev_db.sh --target prd: VPN sống đúng một câu query', nl(
+        box(40, 40, 200, 68, 'dark', ['Agent gọi skill', '--target prd']),
+        edge([(240, 74), (290, 74)]),
+        box(290, 32, 220, 84, 'warn', ['DB đã vào được?', 'thử cổng DB, 2 giây']),
+        edge([(510, 74), (580, 74)], label=(545, 60, 'không')),
+        box(580, 32, 200, 84, 'accent', ['Mở OpenVPN', 'sudo đúng 1 lệnh', 'chờ tối đa 30 giây']),
+        edge([(780, 74), (840, 74)]),
+        box(840, 40, 140, 68, 'plain', ['Chạy query', 'chỉ-đọc']),
+        edge([(980, 74), (1040, 74)], 'ok'),
+        box(1040, 32, 120, 84, 'ok', ['Đóng VPN', 'qua socket']),
+        edge([(400, 116), (400, 196)], label=(400, 160, 'có')),
+        box(290, 200, 220, 68, 'plain', ['Dùng VPN sẵn có', 'không mở, không đóng']),
+        edge([(510, 234), (910, 234), (910, 108)], dashed=True),
+        box(960, 200, 200, 68, 'warn', ['Lỗi hay Ctrl+C', 'trap EXIT vẫn đóng']),
+        edge([(1100, 200), (1100, 116)], 'ok'),
+        step(text(40, 312, 'Đo thật: một query ≈ 6,4 giây từ lúc mở tới lúc đóng VPN; query lỗi vẫn đóng VPN.', 'd-note', 16, MUTED, anchor='start')),
+    ))
+
+
+# ---------------------------------------------------------------- v3. Ba khoá cho quyền root
+def v3():
+    cols = [
+        (60, ['Sửa file .ovpn', 'chèn lệnh up chạy dưới root'],
+         ['File do root sở hữu', '/etc/openvpn, quyền 600', 'script-security 1']),
+        (440, ['Mượn sudo', 'chạy openvpn với tham số khác'],
+         ['Luật sudo một dòng', 'đúng lệnh, đúng tham số', 'visudo -c trước khi cài']),
+        (820, ['Thêm sudo kill', 'để tắt tiến trình root'],
+         ['Socket điều khiển', 'gửi SIGTERM, không cần root', 'chỉ đúng user được nói']),
+    ]
+    parts = []
+    for x, threat, guard in cols:
+        cx = x + 160
+        parts += [box(x, 0, 320, 76, 'bad', threat),
+                  edge([(cx, 76), (cx, 140)], 'accent', label=(cx, 112, 'chặn bằng')),
+                  box(x, 144, 320, 100, 'ok', guard)]
+    parts.append(box(60, 280, 1080, 52, 'warn', ['Rủi ro còn lại: binary openvpn của Homebrew nằm trong thư mục user ghi được'], rx=24))
+    return svg(340, 'Ba khoá để script chạy root không cần mật khẩu', nl(*parts))
+
+
+# ---------------------------------------------------------------- v4. Hai phiên cùng gọi: trước / sau khoá
+def v4():
+    return svg(392, 'Hai phiên cùng query prd: trước và sau khi có khoá', nl(
+        tag(60, 14, 'TRƯỚC', 'accent'),
+        box(60, 36, 180, 56, 'plain', ['Phiên A', 'query lúc 16:05']),
+        box(60, 108, 180, 56, 'plain', ['Phiên B', 'query lúc 16:09']),
+        edge([(240, 64), (320, 64)]),
+        edge([(240, 136), (320, 136)]),
+        box(320, 36, 240, 56, 'bad', ['OpenVPN #1', 'mất socket, mồ côi']),
+        box(320, 108, 240, 56, 'bad', ['OpenVPN #2', 'ghi đè socket']),
+        edge([(560, 64), (640, 64), (640, 88), (680, 88)], 'accent'),
+        edge([(560, 136), (640, 136), (640, 112), (680, 112)], 'accent'),
+        box(680, 64, 460, 72, 'warn', ['Cùng một chứng chỉ', 'server đá qua đá lại, prd không vào được']),
+        rule(60, 196, 1140, 196),
+        tag(60, 232, 'SAU', 'ok'),
+        box(60, 256, 180, 56, 'plain', ['Phiên A, B, C', 'gọi cùng lúc']),
+        edge([(240, 284), (320, 284)]),
+        box(320, 248, 240, 72, 'accent', ['Khoá /tmp', 'xếp hàng từng lượt']),
+        edge([(560, 284), (680, 284)], 'ok', label=(620, 270, 'một lượt')),
+        box(680, 248, 240, 72, 'ok', ['Đúng 1 OpenVPN', 'mở, query, đóng']),
+        edge([(920, 284), (1000, 284)], 'ok'),
+        box(1000, 248, 140, 72, 'plain', ['Lượt kế', 'vào tiếp']),
+        step(text(60, 372, 'Đo thật sau khi sửa: 3 query song song chạy nối nhau trong 22 giây, lúc đông nhất chỉ 1 tiến trình OpenVPN.', 'd-note', 15, MUTED, anchor='start')),
+    ))
+
+
+VPN_FILES = {
+    f'{VPN_DIR}/1-truoc-sau-vpn-mot-ngay.svg': v1,
+    f'{VPN_DIR}/2-luong-vpn-mot-query.svg': v2,
+    f'{VPN_DIR}/3-ba-khoa-quyen-root.svg': v3,
+    f'{VPN_DIR}/4-hai-phien-cung-goi.svg': v4,
+}
+
+
+# ---------------------------------------------------------------- Bài đổi bộ nhớ agent: TDAI -> Hindsight
+HS_DIR = '2026-11-16-doi-bo-nho-agent-tu-tdai-sang-hindsight'
+
+
+def m1():
+    return svg(410, 'Hệ trí nhớ của agent: trước và sau khi đổi', nl(
+        tag(60, 14, 'TRƯỚC: TDAI', 'accent'),
+        box(60, 36, 220, 64, 'plain', ['Agent', 'Claude Code, Codex']),
+        edge([(280, 68), (340, 68)]),
+        box(340, 36, 240, 64, 'plain', ['MCP tdai-memory', 'mỗi phiên một tiến trình']),
+        edge([(580, 68), (640, 68)]),
+        box(640, 36, 240, 64, 'plain', ['Backend TDAI', 'chạy trong Docker']),
+        box(940, 36, 200, 64, 'warn', ['Hook cuối phiên', 'ghi một lần']),
+        edge([(940, 68), (880, 68)]),
+        rule(60, 140, 1140, 140),
+        tag(60, 176, 'SAU: HINDSIGHT', 'ok'),
+        box(60, 200, 220, 64, 'plain', ['Agent', 'pi, Claude Code, Codex']),
+        edge([(280, 232), (340, 232)]),
+        box(340, 192, 240, 80, 'accent', ['Hook mỗi lượt', 'tiêm trí nhớ, ghi lại']),
+        edge([(580, 232), (640, 232)]),
+        box(640, 192, 240, 80, 'ok', ['Hindsight server', 'Postgres nhúng, cổng 8888']),
+        edge([(880, 232), (940, 232)]),
+        box(940, 200, 200, 64, 'plain', ['LLM chắt fact', 'qua gói Codex']),
+        box(340, 312, 240, 56, 'plain', ['MCP hindsight', 'tra cứu chủ động']),
+        edge([(580, 340), (610, 340), (610, 256), (640, 256)]),
+        box(640, 312, 240, 56, 'plain', ['Giao diện web', 'cổng 9999']),
+        edge([(760, 312), (760, 272)]),
+        step(text(60, 400, 'TDAI ghi một lần lúc đóng phiên. Hindsight ghi sau mỗi lượt và tách trí nhớ theo từng repo.', 'd-note', 16, MUTED, anchor='start')),
+    ))
+
+
+def m2():
+    return svg(320, 'Một lượt hỏi đáp: bước nào gọi LLM', nl(
+        box(40, 30, 200, 68, 'dark', ['Gõ prompt']),
+        edge([(240, 64), (280, 64)]),
+        box(280, 22, 220, 84, 'ok', ['Tìm trí nhớ', 'embedding + rerank', 'chạy trên máy']),
+        edge([(500, 64), (550, 64)], 'ok'),
+        box(550, 22, 230, 84, 'accent', ['Tổng hợp', 'reflect', '1 call LLM']),
+        edge([(780, 64), (830, 64)]),
+        box(830, 30, 330, 68, 'plain', ['Agent nhận prompt + trí nhớ']),
+        box(40, 190, 200, 68, 'dark', ['Agent trả lời']),
+        edge([(240, 224), (280, 224)]),
+        box(280, 182, 220, 84, 'plain', ['Hook gửi hội thoại', 'chạy nền', 'khoảng 40 ms']),
+        edge([(500, 224), (550, 224)]),
+        box(550, 182, 230, 84, 'accent', ['Chắt fact', 'retain', 'từ 1 call LLM']),
+        edge([(780, 224), (830, 224)], 'accent'),
+        box(830, 182, 330, 84, 'accent', ['Gộp nhận định', 'consolidation', 'LLM, chạy nền']),
+        step(text(40, 308, 'Xanh: chạy cục bộ, không tốn gì. Cam: gọi LLM. Đọc lại trí nhớ không cần LLM; ghi thì cần.', 'd-note', 16, MUTED, anchor='start')),
+    ))
+
+
+def m3():
+    cells = [
+        (60, 0, ['Job launchd', 'đang lỗi exit 1 mỗi lần chạy']),
+        (430, 0, ['MCP server', 'còn khai ở Claude Code, Codex']),
+        (800, 0, ['13 tiến trình MCP', 'mỗi phiên mở giữ một cái']),
+        (60, 100, ['Hook cuối phiên', 'vẫn gửi hội thoại đi']),
+        (430, 100, ['Hook đầu phiên', 'vẫn báo trạng thái TDAI']),
+        (800, 100, ['Skill và file hướng dẫn', 'còn dạy agent gọi TDAI']),
+    ]
+    parts = [box(x, y, 340, 76, 'bad', lines) for x, y, lines in cells]
+    parts.append(edge([(600, 176), (600, 212)], 'ok'))
+    parts.append(box(60, 216, 1080, 52, 'ok', ['Gỡ hết trong một lượt, sao lưu cấu hình cũ, giữ nguyên repo và dữ liệu'], rx=24))
+    return svg(280, 'Sáu chỗ TDAI còn bám trên máy sau sáu tuần "tạm ngưng"', nl(*parts))
+
+
+def m4():
+    cols = [
+        (40, ['Gói Z.AI', 'qua proxy nội bộ'], 'bad', ['Hết quota', 'sau một đêm', 'lỗi 429 song song'], 'accent'),
+        (266, ['OpenCode Go', 'có sẵn trong Hindsight'], 'bad', ['Key hết hạn', 'phải tạo key mới', 'chưa đo được'], 'accent'),
+        (492, ['Model local 4B', 'qwen3.5-4b, llama.cpp'], 'warn', ['244 giây / lần', 'đúng 8 trên 9 fact', 'RAM 3,3 GB'], 'plain'),
+        (718, ['Không LLM', 'chế độ none'], 'warn', ['Chỉ lưu thô', 'không chắt fact', 'không tự học'], 'plain'),
+        (944, ['Gói ChatGPT', 'Codex, luna, medium'], 'ok', ['54 giây / lần', 'đúng 5 trên 5 fact', 'ăn hạn mức Codex'], 'ok'),
+    ]
+    parts = []
+    for x, name, kind, verdict, ek in cols:
+        cx = x + 108
+        parts += [box(x, 0, 216, 68, 'plain', name), edge([(cx, 68), (cx, 112)], ek), box(x, 116, 216, 104, kind, verdict)]
+    parts.append(step(text(40, 262, 'Đo trên MacBook Air M4 24 GB, mỗi phương án một đoạn hội thoại thử. Mẫu nhỏ: đủ để chọn hướng, chưa đủ để kết luận về chất lượng.', 'd-note', 15, MUTED, anchor='start')))
+    return svg(272, 'Năm nguồn LLM đã thử cho việc ghi nhớ, theo thứ tự', nl(*parts))
+
+
+def m5():
+    rows = [
+        (20, 'Chắt fact sau mỗi lượt trả lời', 760, 'bad', '250'),
+        (84, 'Suy luận trước mỗi prompt', 91, 'info', '30'),
+        (148, 'Gộp nhận định, chạy nền', 70, 'mute', '23'),
+    ]
+    parts = [step(text(60, y + 26, label, 'd-note', 16, FG, anchor='start'), bar(340, y, w, 40, kind, n)) for y, label, w, kind, n in rows]
+    parts.append(step(text(60, 232, 'Mỗi lần gọi có ghi token trung bình khoảng 9.100 token. Con số 250 gồm cả các lần thử lại do lỗi quota.', 'd-note', 15, MUTED, anchor='start')))
+    return svg(242, '303 lần gọi LLM trong 8 giờ, chỉ với vài phiên làm việc', nl(*parts))
+
+
+HS_FILES = {
+    f'{HS_DIR}/1-truoc-sau-kien-truc.svg': m1,
+    f'{HS_DIR}/2-mot-luot-hoi-dap.svg': m2,
+    f'{HS_DIR}/3-sau-cho-tdai-con-bam.svg': m3,
+    f'{HS_DIR}/4-nam-phuong-an-llm.svg': m4,
+    f'{HS_DIR}/5-cuoc-goi-trong-8-gio.svg': m5,
+}
+
+
+# ---------------------------------------------------------------- Bài tài liệu API tự dựng theo release
+RD_DIR = '2026-11-17-tai-lieu-api-tu-dung-theo-release'
+
+
+def rd1():
+    return svg(330, 'Tài liệu API được làm ra thế nào: trước và sau', nl(
+        tag(60, 14, 'TRƯỚC', 'accent'),
+        box(60, 36, 220, 64, 'plain', ['Code đổi', 'merge vào master']),
+        edge([(280, 68), (340, 68)]),
+        box(340, 36, 240, 64, 'plain', ['CI build', 'ra file WAR']),
+        edge([(580, 68), (640, 68)]),
+        box(640, 36, 240, 64, 'plain', ['Release', 'chỉ có WAR']),
+        box(940, 36, 200, 64, 'warn', ['File Word', 'sửa tay, gửi riêng']),
+        rule(60, 140, 1140, 140),
+        tag(60, 176, 'SAU', 'ok'),
+        box(60, 200, 220, 64, 'plain', ['Code đổi', 'merge vào master']),
+        edge([(280, 232), (330, 232)]),
+        box(330, 192, 260, 80, 'accent', ['Build + dựng tài liệu', 'từ đúng commit đó']),
+        edge([(590, 232), (640, 232)]),
+        box(640, 192, 240, 80, 'ok', ['Release', 'WAR + tài liệu + mã kiểm']),
+        edge([(880, 232), (940, 232)], 'ok'),
+        box(940, 200, 200, 64, 'plain', ['Đối tác', 'tải cùng một chỗ']),
+        step(text(60, 320, 'Trước: hai sản phẩm, hai nhịp, không ai biết file Word khớp bản nào. Sau: một commit sinh ra cả hai.', 'd-note', 16, MUTED, anchor='start')),
+    ))
+
+
+def rd2():
+    return svg(330, 'Ba nguồn ghép thành một file Word', nl(
+        box(60, 0, 340, 84, 'plain', ['openapi.yaml', 'nội dung từng API', 'lấy từ commit release']),
+        box(60, 100, 340, 84, 'plain', ['doc-meta.yaml', 'bìa, giới thiệu, History', 'lấy từ commit release']),
+        box(60, 200, 340, 84, 'dark', ['Engine v1.1.0', 'khung trình bày, kiểu chữ', 'ghim theo phiên bản']),
+        edge([(400, 42), (450, 42), (450, 120), (500, 120)]),
+        edge([(400, 142), (500, 142)]),
+        edge([(400, 242), (450, 242), (450, 164), (500, 164)]),
+        box(500, 92, 260, 100, 'accent', ['Bộ dựng', 'ghép ba nguồn']),
+        edge([(760, 120), (810, 120), (810, 42), (860, 42)], 'ok'),
+        edge([(760, 142), (860, 142)]),
+        edge([(760, 164), (810, 164), (810, 242), (860, 242)]),
+        box(860, 0, 300, 84, 'ok', ['File Word', 'GoPaperless-API-vX.Y.Z.docx']),
+        box(860, 100, 300, 84, 'plain', ['Mã kiểm sha256', 'biết file có bị đổi không']),
+        box(860, 200, 300, 84, 'plain', ['manifest.json', 'ghi nguồn gốc từng đầu vào']),
+        step(text(60, 320, 'Đổi API thì sửa openapi.yaml. Đổi lời giới thiệu thì sửa doc-meta.yaml. Đổi cách trình bày thì nâng bản engine.', 'd-note', 16, MUTED, anchor='start')),
+    ))
+
+
+def rd3():
+    steps = [
+        ['Python riêng', 'cài 4 gói'], ['Kiểm tag', 'dạng vX.Y.Z'], ['Lấy 2 file', 'từ commit'],
+        ['Lấy engine', 'bản đã ghim'], ['Dựng DOCX', '2 lệnh engine'], ['Kiểm file', 'mở được không'],
+        ['Ghi kết quả', 'kèm mã kiểm'],
+    ]
+    stops = {1: ('bad', ['Dừng', 'tag sai dạng']), 2: ('bad', ['Dừng', 'thiếu doc-meta']), 4: ('bad', ['Dừng', 'engine lỗi']),
+             5: ('bad', ['Dừng', 'file hỏng']), 6: ('ok', ['Chỉ ghi lại', 'lỗi định dạng'])}
+    parts = []
+    for i, lines in enumerate(steps):
+        x = 38 + i * 164
+        parts.append(box(x, 20, 140, 84, 'accent' if i == 4 else 'plain', lines))
+        if i < len(steps) - 1:
+            parts.append(edge([(x + 140, 62), (x + 164, 62)]))
+        if i in stops:
+            kind, sl = stops[i]
+            parts.append(edge([(x + 70, 104), (x + 70, 148)], 'ok' if kind == 'ok' else 'accent'))
+            parts.append(box(x, 152, 140, 72, kind, sl))
+    parts.append(step(text(38, 266, 'Bốn ô "Dừng": lần dựng dừng hẳn, release không được tạo. Ô xanh: lỗi định dạng chỉ vào báo cáo, release vẫn ra.', 'd-note', 16, MUTED, anchor='start')))
+    return svg(276, 'Một lần dựng đi qua bảy bước, bốn chỗ có thể dừng', nl(*parts))
+
+
+def rd4():
+    blocks = ['Engine chạy lỗi', 'Commit release thiếu doc-meta.yaml', 'File Word không mở được', 'Tag và commit không khớp']
+    parts = [tag(60, 14, 'CHẶN RELEASE', 'accent'), tag(640, 14, 'CHỈ GHI LẠI', 'ok')]
+    parts += [box(60, 36 + i * 68, 500, 56, 'bad', [s]) for i, s in enumerate(blocks)]
+    parts += [
+        box(640, 36, 500, 56, 'ok', ['Lỗi định dạng trong tài liệu']),
+        box(640, 104, 500, 124, 'plain', ['Vì sao tách ra', 'lệch định dạng thì tài liệu vẫn dùng được', 'sai nội dung hay sai nguồn thì không']),
+        box(640, 240, 500, 56, 'plain', ['Hiện tại: 0 lỗi, từng là 518']),
+        step(text(60, 336, 'Thứ làm tài liệu sai hoặc không rõ nguồn gốc thì chặn. Thứ chỉ làm tài liệu kém đẹp thì báo cáo.', 'd-note', 16, MUTED, anchor='start')),
+    ]
+    return svg(346, 'Hai mức nghiêm khắc cho hai loại lỗi', nl(*parts))
+
+
+def rd5():
+    return svg(316, 'Workflow hằng tuần tự đề nghị nâng bản engine', nl(
+        box(40, 20, 190, 84, 'dark', ['Thứ Hai', 'hằng tuần']),
+        edge([(230, 62), (270, 62)]),
+        box(270, 20, 220, 84, 'plain', ['Engine có', 'bản mới hơn?']),
+        edge([(490, 62), (530, 62)], 'ok', label=(510, 44, 'có')),
+        box(530, 20, 220, 84, 'accent', ['Dựng thử 2 lần', 'bản cũ và bản mới']),
+        edge([(750, 62), (790, 62)]),
+        box(790, 20, 180, 84, 'plain', ['Mở PR', 'kèm bảng so sánh']),
+        edge([(970, 62), (1010, 62)]),
+        box(1010, 20, 150, 84, 'ok', ['Người duyệt', 'rồi merge']),
+        edge([(380, 104), (380, 160)], label=(380, 136, 'không')),
+        box(270, 164, 220, 56, 'plain', ['Dừng, không làm gì']),
+        edge([(880, 104), (880, 160)], dashed=True, head=False),
+        box(600, 164, 560, 96, 'plain', ['Bảng so sánh gồm', 'bản engine và commit của nó, mã kiểm file Word', 'số lỗi định dạng, trạng thái dựng']),
+        step(text(40, 306, 'Máy làm phần nhàm: canh bản mới, dựng thử, lập bảng. Người giữ phần quyết: có nâng hay không.', 'd-note', 16, MUTED, anchor='start')),
+    ))
+
+
+def rd6():
+    return svg(326, 'Cùng một lỗi: test giả lập cho qua, lần diễn tập bắt được', nl(
+        tag(60, 14, 'TEST GIẢ LẬP', 'ok'),
+        box(60, 36, 260, 64, 'plain', ['Script dựng', 'truyền 4 cờ lạ']),
+        edge([(320, 68), (380, 68)]),
+        box(380, 36, 260, 64, 'warn', ['Engine giả', 'nhận gì cũng gật']),
+        edge([(640, 68), (700, 68)], 'ok'),
+        box(700, 36, 220, 64, 'ok', ['Test xanh']),
+        rule(60, 140, 1140, 140),
+        tag(60, 176, 'DIỄN TẬP TRÊN PR', 'accent'),
+        box(60, 200, 260, 64, 'plain', ['Script dựng', 'truyền 4 cờ lạ']),
+        edge([(320, 232), (380, 232)]),
+        box(380, 200, 260, 64, 'dark', ['Engine thật', 'bản đã phát hành']),
+        edge([(640, 232), (700, 232)], 'accent'),
+        box(700, 200, 220, 64, 'bad', ['Thoát mã 2', 'không nhận 4 cờ đó']),
+        edge([(920, 232), (980, 232)], 'accent'),
+        box(980, 200, 180, 64, 'bad', ['PR đỏ']),
+        step(text(60, 316, 'Test giả lập kiểm logic của chính mình. Chỉ lần chạy với engine thật mới kiểm được hai bên còn hiểu nhau.', 'd-note', 16, MUTED, anchor='start')),
+    ))
+
+
+RD_FILES = {
+    f'{RD_DIR}/1-truoc-sau-tai-lieu.svg': rd1,
+    f'{RD_DIR}/2-ba-nguon-mot-file-word.svg': rd2,
+    f'{RD_DIR}/3-bay-buoc-bon-cho-dung.svg': rd3,
+    f'{RD_DIR}/4-chan-hay-chi-ghi-lai.svg': rd4,
+    f'{RD_DIR}/5-tu-de-nghi-nang-engine.svg': rd5,
+    f'{RD_DIR}/6-test-gia-lap-va-dien-tap.svg': rd6,
+}
+
+
 FILES = {
+    **RD_FILES,
+    **HS_FILES,
+    **ARCH_FILES,
+    **VPN_FILES,
     f'{MH_DIR}/1-agent-theo-cong-cu.svg': h1, f'{MH_DIR}/2-dong-thoi-gian.svg': h2, f'{MH_DIR}/3-ba-nguon-sau-adapter.svg': h3,
     f'{MH_DIR}/4-bon-lop-cong.svg': h4, f'{MH_DIR}/5-cat-ngu-canh.svg': h5, f'{MH_DIR}/6-ban-lam-viec-chu-ky.svg': h6,
     f'{MH_DIR}/7-dieu-phoi-paseo.svg': h7,
@@ -658,6 +1146,7 @@ FILES = {
     f'{CI_DIR}/4-workflow-theo-nhanh.svg': c4, f'{CI_DIR}/5-bon-file-vendor.svg': c5, f'{CI_DIR}/6-script-doc-mot-commit.svg': c6,
     f'{ELK_DIR}/1-duong-di-mot-dong-log.svg': e1, f'{ELK_DIR}/2-day-hay-keo.svg': e2, f'{ELK_DIR}/3-ghi-ben-truoc.svg': e3,
     f'{ELK_DIR}/4-ba-noi-ba-luat-don.svg': e4, f'{ELK_DIR}/5-mot-cong-mo-ra-ngoai.svg': e5, f'{ELK_DIR}/6-hai-ngay-dau.svg': e6,
+    f'{ELK_DIR}/7-mot-dem-pc-ngu.svg': e7,
     f'{AP_DIR}/1-truoc-sau-reviewer-doc-gi.svg': a1, f'{AP_DIR}/2-vong-doi-mot-muc.svg': a2,
 }
 
