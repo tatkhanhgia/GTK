@@ -1132,7 +1132,94 @@ RD_FILES = {
 }
 
 
+# ---------------------------------------------------------------- Bài mở vault Obsidian cho agent máy khác
+OV_DIR = '2026-11-30-mo-vault-obsidian-cho-agent-may-khac'
+
+
+# ---------------------------------------------------------------- o1. Đường đi của một request
+def o1():
+    return svg(250, 'Một request đi từ máy kia tới vault', nl(
+        box(40, 40, 170, 84, 'dark', ['Agent máy kia', 'Claude Code, Codex']),
+        edge([(210, 82), (290, 82)], label=(250, 68, 'HTTPS')),
+        box(290, 40, 210, 84, 'accent', ['Cloudflare Access', 'kiểm khóa trước cổng']),
+        edge([(500, 82), (580, 82)], label=(540, 68, 'tunnel')),
+        box(580, 40, 180, 84, 'plain', ['cloudflared', 'kiểm lại vé Access']),
+        edge([(760, 82), (820, 82)]),
+        box(820, 40, 170, 84, 'plain', ['MCP server', '127.0.0.1, chỉ đọc']),
+        edge([(990, 82), (1050, 82)], 'ok'),
+        box(1050, 40, 110, 84, 'ok', ['Vault', 'file .md']),
+        step(rule(40, 160, 500, 160), text(270, 186, 'Internet', 'd-label', 14, MUTED, mono=True)),
+        step(rule(580, 160, 1160, 160), text(870, 186, 'MacBook của tôi', 'd-label', 14, MUTED, mono=True)),
+        step(text(40, 232, 'cloudflared tự nối ra Cloudflare. Máy không mở cổng nào để nhận kết nối từ ngoài.', 'd-note', 16, MUTED, anchor='start')),
+    ))
+
+
+# ---------------------------------------------------------------- o2. Ba lớp khóa
+def o2():
+    cols = [
+        (60, ['Lớp 1: Cloudflare Access', 'service token do tôi cấp', 'thu hồi được từng cái'],
+         ['403 tại Cloudflare', 'chưa chạm tới máy tôi']),
+        (440, ['Lớp 2: cloudflared', 'kiểm chữ ký vé Access', 'đúng ứng dụng mới cho qua'],
+         ['Từ chối tại đường hầm', 'phòng khi cấu hình Access sai']),
+        (820, ['Lớp 3: MCP server', 'bearer token riêng', 'so bằng phép so thời gian hằng'],
+         ['401 tại server', 'service token đúng vẫn chưa đủ']),
+    ]
+    parts = []
+    for x, guard, refusal in cols:
+        cx = x + 160
+        parts += [box(x, 0, 320, 100, 'ok', guard),
+                  edge([(cx, 100), (cx, 164)], 'accent', label=(cx, 136, 'thiếu thì')),
+                  box(x, 168, 320, 76, 'bad', refusal)]
+    parts.append(step(text(60, 284, 'Đo thật qua địa chỉ công khai: thiếu khóa nào thì bị chặn đúng ở lớp đó. Đủ cả ba mới đọc được note.', 'd-note', 16, MUTED, anchor='start')))
+    return svg(296, 'Ba lớp khóa, mỗi lớp chặn ở một nơi khác nhau', nl(*parts))
+
+
+# ---------------------------------------------------------------- o3. Hai cách vào, một cửa
+def o3():
+    return svg(270, 'Hai loại client, một tên miền, một ứng dụng Access', nl(
+        box(40, 20, 240, 72, 'dark', ['Claude Code, Codex', 'gửi được header tuỳ ý']),
+        box(40, 148, 240, 72, 'dark', ['ChatGPT web', 'chỉ biết đăng nhập OAuth']),
+        edge([(280, 56), (440, 56), (440, 104), (560, 104)], label=(360, 42, 'service token')),
+        edge([(280, 184), (440, 184), (440, 136), (560, 136)], label=(360, 170, 'email + OAuth')),
+        box(560, 70, 240, 100, 'accent', ['Cloudflare Access', 'một ứng dụng', 'hai policy']),
+        edge([(800, 120), (880, 120)], 'ok'),
+        box(880, 70, 280, 100, 'ok', ['MCP server', 'bearer, hoặc vé của đúng người', 'vẫn chỉ đọc']),
+        step(text(40, 258, 'ChatGPT không gửi được bearer của server, nên server phải tự kiểm vé đăng nhập do Cloudflare ký.', 'd-note', 16, MUTED, anchor='start')),
+    ))
+
+
+# ---------------------------------------------------------------- o4. Server quyết định cho ai qua
+def o4():
+    return svg(310, 'Server quyết định thế nào khi có hai loại vé', nl(
+        box(40, 20, 240, 84, 'warn', ['Bearer đúng?', 'kiểm trước, không gọi mạng']),
+        edge([(280, 62), (350, 62)], label=(315, 48, 'không')),
+        box(350, 20, 240, 84, 'warn', ['Vé Access hợp lệ?', 'chữ ký, ứng dụng, hạn dùng']),
+        edge([(590, 62), (660, 62)], label=(625, 48, 'có')),
+        box(660, 20, 240, 84, 'warn', ['Là người thật?', 'có email, có danh tính']),
+        edge([(900, 62), (970, 62)], label=(935, 48, 'có')),
+        box(970, 20, 190, 84, 'warn', ['Email được phép?', 'trong danh sách']),
+        edge([(160, 104), (160, 184)], 'ok', label=(160, 148, 'có')),
+        box(40, 188, 240, 64, 'ok', ['Cho qua', 'đường CLI']),
+        edge([(470, 104), (470, 184)], 'accent', label=(470, 148, 'không')),
+        box(350, 188, 240, 64, 'bad', ['401', '503 khi không tải được khóa']),
+        edge([(780, 104), (780, 184)], 'accent', label=(780, 148, 'không')),
+        box(660, 188, 240, 64, 'bad', ['401', 'vé service token thiếu bearer']),
+        edge([(1065, 104), (1065, 184)], 'ok', label=(1065, 148, 'có')),
+        box(970, 188, 190, 64, 'ok', ['Cho qua', 'đường ChatGPT']),
+        step(text(40, 294, 'Email không nằm trong danh sách nhận 403, không kèm lời mời gửi bearer.', 'd-note', 16, MUTED, anchor='start')),
+    ))
+
+
+OV_FILES = {
+    f'{OV_DIR}/1-duong-di-mot-request.svg': o1,
+    f'{OV_DIR}/2-ba-lop-khoa.svg': o2,
+    f'{OV_DIR}/3-hai-cach-vao-mot-cua.svg': o3,
+    f'{OV_DIR}/4-server-quyet-dinh.svg': o4,
+}
+
+
 FILES = {
+    **OV_FILES,
     **RD_FILES,
     **HS_FILES,
     **ARCH_FILES,
