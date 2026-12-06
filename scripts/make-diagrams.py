@@ -1218,7 +1218,119 @@ OV_FILES = {
 }
 
 
+# ================================================================ Lớp quyết định cho Hermes Agent
+HR_DIR = '2026-12-06-lop-quyet-dinh-cho-hermes-agent'
+
+
+# ---------------------------------------------------------------- hr1. Trước / sau
+def hr1():
+    return svg(330, 'Model nhỏ bớt một việc khó nhất', nl(
+        tag(60, 14, 'TRƯỚC', 'accent'),
+        box(60, 34, 220, 84, 'dark', ['Tin của Sir', 'prompt ~20k token']),
+        edge([(280, 76), (340, 76)]),
+        box(340, 34, 800, 84, 'bad', ['Qwen 3.5 4B tự làm cả bốn việc', 'hiểu ý · tự làm hay giao · chọn route · chọn tool']),
+        step(rule(60, 150, 1140, 150)),
+        tag(60, 186, 'SAU', 'ok'),
+        box(60, 206, 220, 84, 'dark', ['Tin của Sir', 'không đổi']),
+        edge([(280, 248), (340, 248)]),
+        box(340, 206, 280, 84, 'accent', ['hermes-router', 'quyết: tự làm, giao hay hỏi']),
+        edge([(620, 248), (740, 248)], label=(680, 234, 'chỉ thị')),
+        box(740, 206, 400, 84, 'ok', ['Qwen 3.5 4B chỉ thi hành', 'hiểu ý · chọn tool']),
+        step(text(60, 326, 'Bước định tuyến, chỗ model nhỏ yếu nhất, được tách ra cho một lớp rẻ và ổn định hơn quyết thay.', 'd-note', 16, MUTED, anchor='start')),
+    ))
+
+
+# ---------------------------------------------------------------- hr2. Phễu bốn tầng
+def hr2():
+    rows = [
+        (['Bộ lọc thô', 'chào hỏi, lệnh /, tin quá ngắn'], 'plain', ['Bỏ qua', '0 đồng, không chèn gì'], 'khớp', False),
+        (['Chấm từ khoá', 'điểm từ 0,82 trở lên'], 'ok', ['Chốt route luôn', '0 đồng, không gọi mạng'], 'đủ điểm', False),
+        (['Hỏi SubQ Snap', 'chỉ khi còn mơ hồ'], 'plain', ['Một request', '118–343 token input, 0,47–1,05 s'], 'gửi', True),
+        (['Ngưỡng tin cậy', 'p ≥ 0,5 và hơn đáp án nhì 0,15'], 'warn', ['Dưới ngưỡng', 'không chèn gì, lượt chạy như cũ'], 'không đạt', False),
+    ]
+    parts = []
+    for i, (left, rkind, right, lab, dashed) in enumerate(rows):
+        y = i * 100
+        parts.append(box(60, y, 400, 72, 'plain', left))
+        parts.append(edge([(460, y + 36), (740, y + 36)], 'plain', dashed=dashed, label=(600, y + 22, lab)))
+        parts.append(box(740, y, 400, 72, rkind, right))
+        if i < len(rows) - 1:
+            parts.append(edge([(260, y + 72), (260, y + 100)]))
+    parts.append(edge([(260, 372), (260, 412)], 'ok', label=(340, 398, 'đủ chắc')))
+    parts.append(box(60, 416, 400, 76, 'accent', ['Chèn chỉ thị vào tin của Sir', 'gợi ý hoặc ROUTING LOCK']))
+    parts.append(step(text(500, 460, 'Chỉ chèn vào tin nhắn, không đụng system prompt, nên prompt cache không vỡ.', 'd-note', 16, MUTED, anchor='start')))
+    return svg(496, 'Bốn tầng, tầng rẻ đứng trước', nl(*parts))
+
+
+# ---------------------------------------------------------------- hr3. Một request Snap, hai câu hỏi
+def hr3():
+    return svg(410, 'Một request SubQ Snap, hai câu hỏi có kiểu', nl(
+        box(40, 60, 240, 100, 'dark', ['Tin của Sir', '+ tóm tắt phiên']),
+        edge([(280, 110), (360, 110)]),
+        box(360, 40, 300, 140, 'accent', ['SubQ Snap', 'trả xác suất, không trả văn', 'chỉ tính token input']),
+        edge([(660, 90), (710, 90), (710, 42), (760, 42)]),
+        edge([(660, 130), (710, 130), (710, 178), (760, 178)]),
+        box(760, 0, 400, 84, 'plain', ['needs_sir · kiểu noul', 'xác suất cần Sir xác nhận']),
+        box(760, 136, 400, 84, 'plain', ['route · kiểu choice', 'direct, fast-local, deep-cloud, long-context']),
+        edge([(960, 220), (960, 276)], 'plain'),
+        edge([(960, 220), (960, 248), (600, 248), (600, 276)], 'plain'),
+        edge([(960, 220), (960, 248), (210, 248), (210, 276)], 'plain'),
+        box(40, 280, 340, 84, 'bad', ['ask', 'p(cần Sir) > 0,8: hỏi trước']),
+        box(430, 280, 340, 84, 'ok', ['delegate', 'giao subagent theo route']),
+        box(820, 280, 340, 84, 'plain', ['direct', 'tự làm, mặc định không chèn']),
+        step(text(40, 402, 'Đo trên 8 câu tiếng Việt thật: đoán đúng 7/8. Ca sai có xác suất 0,47, hơn đáp án nhì 0,03, và bị ngưỡng lọc.', 'd-note', 16, MUTED, anchor='start')),
+    ))
+
+
+# ---------------------------------------------------------------- hr4. Cổng duyệt cứng
+def hr4():
+    return svg(330, 'Cổng duyệt chạy trước mọi tool', nl(
+        box(40, 40, 220, 84, 'dark', ['Model gọi tool', 'terminal, file, gửi tin']),
+        edge([(260, 82), (320, 82)]),
+        box(320, 40, 260, 84, 'accent', ['pre_tool_call', 'thuộc 6 nhóm rủi ro?']),
+        edge([(580, 82), (640, 82)], label=(610, 68, 'có')),
+        box(640, 40, 260, 84, 'warn', ['Sir cấp quyền chưa?', 'thường trực, hoặc vừa “đồng ý”']),
+        edge([(900, 82), (960, 82)], 'ok', label=(930, 68, 'có')),
+        box(960, 40, 200, 84, 'ok', ['Cho qua', 'quyền một lần thì hết']),
+        edge([(450, 124), (450, 184)], 'ok', label=(450, 156, 'không')),
+        box(320, 188, 260, 76, 'ok', ['Chạy', 'như thường']),
+        edge([(770, 124), (770, 184)], 'accent', label=(770, 156, 'chưa')),
+        box(640, 188, 260, 76, 'bad', ['block', 'model phải hỏi Sir']),
+        step(text(40, 300, 'Dùng block chứ không dùng approve: approve đi qua smart approver, và đo thật thấy git push vẫn chạy.', 'd-note', 16, MUTED, anchor='start')),
+        step(text(40, 326, 'Ngày chạy thử: 30 lần chặn, gồm 23 git push/merge, 6 xoá dữ liệu, 1 đổi cấu hình.', 'd-note', 16, MUTED, anchor='start')),
+    ))
+
+
+# ---------------------------------------------------------------- hr5. Một ngày ledger
+def hr5():
+    rows = [
+        ('Tự làm, không chèn chỉ thị', 34, 'mute'), ('Cổng duyệt chặn tool', 30, 'bad'),
+        ('Chèn chỉ thị (hỏi hoặc giao)', 14, 'ok'), ('Ghi nhận quyền Sir cấp', 11, 'info'),
+        ('Subagent bắt đầu / kết thúc', 10, 'info'), ('Bỏ qua: chào hỏi, tin ngắn', 5, 'plain'),
+        ('Dưới ngưỡng, không chèn', 3, 'plain'), ('Sửa tham số option', 2, 'plain'),
+    ]
+    x0, px = 380, 18
+    parts = []
+    for i, (name, n, kind) in enumerate(rows):
+        y = i * 40
+        parts.append(step(text(60, y + 21, name, 'd-row', 16, FG, 600, anchor='start'),
+                          bar(x0, y, n * px, 28, kind),
+                          text(x0 + n * px + 12, y + 20, str(n), 'd-label', 15, MUTED, 600, anchor='start', mono=True)))
+    parts.append(step(text(60, 356, 'Ledger JSONL ngày 6/12/2026, 02:13 đến 16:33: 109 dòng. Nguồn quyết định: 35 lần Snap, 11 lần DeepSeek, 5 lần từ khoá.', 'd-note', 15, MUTED, anchor='start')))
+    return svg(362, 'Một ngày ledger: mỗi lượt và mỗi lần chặn là một dòng', nl(*parts))
+
+
+HR_FILES = {
+    f'{HR_DIR}/1-truoc-sau.svg': hr1,
+    f'{HR_DIR}/2-pheu-bon-tang.svg': hr2,
+    f'{HR_DIR}/3-mot-request-snap.svg': hr3,
+    f'{HR_DIR}/4-cong-duyet-cung.svg': hr4,
+    f'{HR_DIR}/5-mot-ngay-ledger.svg': hr5,
+}
+
+
 FILES = {
+    **HR_FILES,
     **OV_FILES,
     **RD_FILES,
     **HS_FILES,
