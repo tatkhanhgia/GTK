@@ -1438,8 +1438,95 @@ PC_FILES = {
 }
 
 
+# ================================================================ Strata + Qwen4-35B-A3B trên RTX 5060 8GB
+ST_DIR = '2026-12-07-chay-qwen4-35b-tren-rtx-5060-8gb-voi-strata'
+
+
+# ---------------------------------------------------------------- st1. Dense 4B vs MoE 35B-A3B
+def st1():
+    return svg(316, 'Dense 4B so với MoE 35B-A3B: mỗi token tính bao nhiêu tham số?', nl(
+        tag(40, 26, 'TRƯỚC · DENSE (QWEN 3.5 4B)', 'accent'),
+        box(40, 40, 270, 84, 'plain', ['Qwen 3.5 4B', 'tổng 4B · kích hoạt 4B / token']),
+        edge([(310, 82), (370, 82)]),
+        box(370, 40, 350, 84, 'plain', ['Nằm gọn trong VRAM', 'chỉ tốn ~3–4 GB VRAM · gần như không ăn RAM']),
+        edge([(720, 82), (780, 82)]),
+        box(780, 40, 380, 84, 'warn', ['Rất nhanh (~100+ tok/s)', 'nhưng dễ hụt suy luận & code nhiều bước']),
+        tag(40, 166, 'SAU · MOE TRÊN STRATA (QWEN4-35B-A3B COMPACT)', 'ok'),
+        box(40, 180, 270, 84, 'accent', ['Qwen4-35B-A3B', 'tổng 35B · chỉ kích hoạt 3B / token']),
+        edge([(310, 222), (370, 222)], 'ok'),
+        box(370, 180, 350, 84, 'ok', ['Chia tầng VRAM + RAM', '7,07 GB VRAM + phần còn lại ở DDR5-6000']),
+        edge([(720, 222), (780, 222)], 'ok'),
+        box(780, 180, 380, 84, 'ok', ['Đo thật 33,6 tok/s (MTP 74%)', 'nhanh hơn tốc độ đọc · thông minh hơn hẳn 4B']),
+        step(text(40, 304, 'Nhờ kiến trúc MoE chỉ kích hoạt ~3B tham số mỗi token, phần tính toán không nặng hơn 4B dù tổng kích thước gấp gần 9 lần.', 'd-note', 16, MUTED, anchor='start')),
+    ))
+
+
+# ---------------------------------------------------------------- st2. Chia tầng bộ nhớ Strata trên PC nhà
+def st2():
+    return svg(340, 'Chia tầng bộ nhớ của Strata trên PC nhà (RTX 5060 8GB + 32GB DDR5)', nl(
+        box(40, 40, 320, 116, 'accent', ['GPU · RTX 5060 (8 GB VRAM)', 'giữ attention + hot experts', 'đo thực tế: 7,07 / 8,15 GB']),
+        edge([(360, 98), (440, 98)], 'ok', label=(400, 82, 'PCIe x8')),
+        box(440, 40, 340, 116, 'ok', ['RAM · 32 GB DDR5-6000', 'giữ cold experts & KV cache', 'Ryzen 7 9700X phụ xử lý CPU']),
+        edge([(860, 98), (780, 98)], 'plain', label=(820, 82, 'chỉ đọc')),
+        box(860, 40, 300, 116, 'plain', ['NVMe SSD · gói 11,5 GB', 'nạp một lần lúc mở (~15 giây)', 'đọc không làm mòn TBW']),
+        edge([(610, 156), (610, 220)], 'accent', dashed=True, label=(610, 192, 'chỉ xảy ra nếu RAM > 90%')),
+        box(320, 224, 580, 72, 'bad', ['Ngưỡng cần tránh: tràn RAM sang pagefile.sys', 'giữ context 32K (thay vì 128K) và tắt Read pictures để không swap']),
+        step(text(40, 330, 'Gói Compact chỉ 11,5 GB nên nằm gọn trong tổng 40 GB (8 GB VRAM + 32 GB RAM); chỉ khi để context 128K mới chạm ngưỡng 21 GB RAM.', 'd-note', 16, MUTED, anchor='start')),
+    ))
+
+
+# ---------------------------------------------------------------- st3. Quy trình cài đặt & kiểm chứng an toàn
+def st3():
+    return svg(280, 'Bốn bước cài đặt và kiểm chứng trước khi mở chạy thật', nl(
+        box(40, 40, 240, 96, 'dark', ['1. Soi nguồn tải', 'chỉ lấy Niko1221/Strata', 'tránh web giả mạo']),
+        edge([(280, 88), (336, 88)]),
+        box(336, 40, 248, 96, 'warn', ['2. Check chữ ký', 'SHA-256 + signed feed', 'không cần quyền Admin']),
+        edge([(584, 88), (640, 88)], 'ok'),
+        box(640, 40, 248, 96, 'ok', ['3. Cài engine + gói gọn', 'CUDA 13 (613 MB)', 'Compact 11,5 GB (không lấy 58 GB)']),
+        edge([(888, 88), (944, 88)], 'ok'),
+        box(944, 40, 216, 96, 'accent', ['4. Hai mặt quản lý', 'API 127.0.0.1:8080', 'Desktop App v0.2.28']),
+        step(text(40, 186, 'Cảnh báo thật: vì Strata đang viral, đã xuất hiện web giả (kiểu strata-ai[.]net) phát tán mã độc Armorsteal.', 'd-note', 16, ACCENT_TEXT, anchor='start')),
+        step(text(40, 220, 'Bản Terminal 0.1.75.2 và Desktop App v0.2.28 dùng chung thư mục %LOCALAPPDATA%\\Strata — tải model một lần, cả hai tự nhận.', 'd-note', 16, MUTED, anchor='start')),
+    ))
+
+
+# ---------------------------------------------------------------- st4. Số đo thực tế & tinh chỉnh Desktop App
+def st4():
+    rows = [
+        ('Prefill (đọc prompt)', 94.1, 100, '94,1 tok/s', 'info'),
+        ('Decode (sinh chữ)', 33.6, 100, '33,6 tok/s', 'ok'),
+        ('MTP draft chấp nhận', 74.2, 100, '74,2% (147/198)', 'ok'),
+        ('VRAM chiếm dụng', 86.7, 100, '7,07 / 8,15 GB', 'bad'),
+    ]
+    x0, max_w = 280, 340
+    parts = [tag(40, 26, 'ĐO THẬT TRÊN RTX 5060 8GB (CONTEXT 32K)', 'ok')]
+    for i, (name, val, vmax, lbl, kind) in enumerate(rows):
+        y = 48 + i * 48
+        w = round(val / vmax * max_w)
+        parts.append(step(
+            text(40, y + 21, name, 'd-row', 16, FG, 600, anchor='start'),
+            bar(x0, y, w, 28, kind),
+            text(x0 + w + 12, y + 20, lbl, 'd-label', 15, MUTED, 600, anchor='start', mono=True),
+        ))
+    parts.append(tag(780, 26, 'TINH CHỈNH KHUYÊN DÙNG', 'accent'))
+    parts.append(box(780, 44, 380, 64, 'plain', ['Context: 128K -> 32K (hoặc 16K)', 'tránh ngốn 21 GB RAM gây swap SSD']))
+    parts.append(box(780, 120, 380, 64, 'plain', ['Read pictures: tắt nếu chỉ code/text', 'giảm RAM/VRAM, khỏi tải thêm mmproj']))
+    parts.append(box(780, 196, 380, 64, 'warn', ['Thinking: hạ từ high xuống low / off', 'tránh đốt hết token vào suy luận dài']))
+    parts.append(step(text(40, 294, 'Lần test đầu để max_tokens=256 với thinking=high: cả 256 token đều rơi vào reasoning_tokens, chưa kịp in câu trả lời.', 'd-note', 16, MUTED, anchor='start')))
+    return svg(308, 'Số đo thực tế một lượt gọi API và ba mục nên chỉnh ngay trên Desktop App', nl(*parts))
+
+
+ST_FILES = {
+    f'{ST_DIR}/1-dense-4b-vs-moe-35b.svg': st1,
+    f'{ST_DIR}/2-chia-tang-bo-nho-strata.svg': st2,
+    f'{ST_DIR}/3-quy-trinh-cai-va-xac-thuc.svg': st3,
+    f'{ST_DIR}/4-so-do-thuc-te-rtx5060.svg': st4,
+}
+
+
 FILES = {
     **PC_FILES,
+    **ST_FILES,
     **HR_FILES,
     **OV_FILES,
     **RD_FILES,
