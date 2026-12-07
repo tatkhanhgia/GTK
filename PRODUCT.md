@@ -19,7 +19,7 @@ web
 - **Secondary [assumption]:** people evaluating GTK as an engineer (peers, collaborators, possible
   employers) who skim the home page and author page to understand how GTK works.
 - **The author himself:** the site is the public face of notes GTK already keeps in his Obsidian
-  vault (`src/content.config.ts` reads `/Users/mac/Documents/Obsidian/GTK/Knowledge`).
+  vault (`src/lib/vault.mjs` reads `$GTK_VAULT/Knowledge`).
 
 ## Product Purpose
 

@@ -14,3 +14,6 @@ public/media/
 
 # impeccable engine cache
 .impeccable-cache/
+
+# Python bytecode
+__pycache__/
