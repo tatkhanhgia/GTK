@@ -2,6 +2,7 @@
 // Chỉ chạy lúc build (Astro SSG). Cổng publish: chỉ note có `publish: true` mới ra web.
 import { defineCollection, z } from 'astro:content'
 import { glob } from 'astro/loaders'
+import { pathToFileURL } from 'node:url'
 import { KNOWLEDGE_DIR } from './lib/vault.mjs'
 
 // Ảnh bìa bài viết: path TƯƠNG ĐỐI từ file note (vd: "anh-bia.png" khi ảnh nằm cạnh
@@ -32,7 +33,8 @@ const cmsSchema = (image: () => any) =>
   })
 
 const articles = defineCollection({
-  loader: glob({ pattern: '**/*.md', base: KNOWLEDGE_DIR }),
+  // URL file:// thay vì path thô: Astro resolve base bằng new URL(), nên "D:\\..." trên Windows bị hiểu thành scheme "d:".
+  loader: glob({ pattern: '**/*.md', base: pathToFileURL(KNOWLEDGE_DIR) }),
   schema: ({ image }) => cmsSchema(image),
 })
 

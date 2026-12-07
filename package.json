@@ -4,10 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "sync": "node scripts/sync-snapshot.mjs",
     "test": "node --test \"src/lib/*.test.mjs\"",
-    "dev": "npm run sync && astro dev",
-    "build": "npm run sync && astro build --force",
+    "dev": "astro dev",
+    "build": "astro build --force",
     "preview": "npm run build && wrangler dev",
     "deploy": "npm run build && wrangler deploy --domain gtk.ai.vn --domain www.gtk.ai.vn",
     "cf-typegen": "wrangler types"
