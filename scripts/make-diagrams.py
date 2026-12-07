@@ -1329,7 +1329,117 @@ HR_FILES = {
 }
 
 
+# ================================================================ PC nhà làm blog như MacBook
+PC_DIR = '2026-12-08-pc-nha-lam-blog-nhu-macbook'
+
+
+# ---------------------------------------------------------------- pc1. Ba thứ, ba đường
+def pc1():
+    rows = [
+        (40, ['Vault Obsidian', '~/Documents/Obsidian/GTK'], 'accent', ['Syncthing', 'hai chiều, ngang hàng'],
+         ['Vault Obsidian', 'D:\\Obsidian\\GTK'], 'đổi gì cũng sang', 'và ngược lại'),
+        (150, ['Code site Astro', 'gtk-web'], 'plain', ['GitHub', 'repo GTK, nhánh main'],
+         ['Code site Astro', 'MyProject\\GTKBlog'], 'push', 'pull'),
+        (260, ['Skill viết blog', 'agent-skills (bản gốc)'], 'warn', ['Chép tay', 'một chiều'],
+         ['Profile Hermes', 'blog-management-agent'], 'scp', 'vào profile'),
+    ]
+    parts = [step(text(170, 14, 'MacBook', 'd-label', 15, MUTED, 600, mono=True)),
+             step(text(1030, 14, 'PC nhà (Windows)', 'd-label', 15, MUTED, 600, mono=True))]
+    for y, mac, kind, mid, pc, l1, l2 in rows:
+        cy = y + 36
+        parts += [box(40, y, 260, 72, 'plain', mac),
+                  edge([(300, cy), (480, cy)], 'ok' if kind == 'accent' else 'plain', label=(390, cy - 14, l1)),
+                  box(480, y, 240, 72, kind, mid),
+                  edge([(720, cy), (900, cy)], 'ok' if kind == 'accent' else 'plain', label=(810, cy - 14, l2)),
+                  box(900, y, 260, 72, 'ok' if kind == 'accent' else 'plain', pc)]
+    parts.append(step(text(40, 372, 'Lịch nhắc việc (launchd) chỉ chạy trên Mac: việc tự động đặt ở một máy để khỏi nhắc hai lần.', 'd-note', 16, MUTED, anchor='start')))
+    return svg(384, 'Ba thứ phải có mặt ở PC, mỗi thứ đi một đường', nl(*parts))
+
+
+# ---------------------------------------------------------------- pc2. Bước sync thừa
+def pc2():
+    return svg(330, 'Một bước build còn sót từ đời trước', nl(
+        tag(40, 14, 'TRƯỚC', 'accent'),
+        box(40, 34, 200, 100, 'dark', ['npm run build']),
+        edge([(240, 84), (300, 84)]),
+        box(300, 34, 400, 100, 'bad', ['sync-snapshot', 'chép ../GTK/snapshot vào src/data', 'không file nào của site đọc']),
+        edge([(700, 84), (760, 84)]),
+        box(760, 34, 400, 100, 'plain', ['astro build', 'đọc bài thẳng từ vault']),
+        step(rule(40, 166, 1160, 166)),
+        tag(40, 202, 'SAU', 'ok'),
+        box(40, 222, 200, 72, 'dark', ['npm run build']),
+        edge([(240, 258), (760, 258)], 'ok'),
+        box(760, 222, 400, 72, 'ok', ['astro build', 'không cần thư mục GTK cũ']),
+        step(text(40, 326, 'Build trên Mac trước và sau khi bỏ: 134 file trong dist trùng nội dung, chỉ 3 file nội bộ đổi tên băm.', 'd-note', 16, MUTED, anchor='start')),
+    ))
+
+
+# ---------------------------------------------------------------- pc3. Hai lỗi chéo ổ đĩa
+def pc3():
+    return svg(330, 'Hai lỗi cùng một thông báo: "The URL must be of scheme file"', nl(
+        tag(40, 14, 'LỖI 1: CHUỖI ĐƯỜNG DẪN', 'accent'),
+        box(40, 34, 250, 84, 'plain', ['GTK_VAULT là chuỗi', 'D:\\Obsidian\\GTK']),
+        edge([(290, 76), (340, 76)]),
+        box(340, 34, 250, 84, 'plain', ['Astro dựng base', 'new URL(base, root)']),
+        edge([(590, 76), (640, 76)]),
+        box(640, 34, 250, 84, 'bad', ['"D:" thành scheme', 'build dừng']),
+        edge([(890, 76), (940, 76)], 'ok'),
+        box(940, 34, 220, 84, 'ok', ['Sửa: file:// URL', 'pathToFileURL']),
+        tag(40, 158, 'LỖI 2: HAI Ổ ĐĨA', 'accent'),
+        box(40, 178, 250, 84, 'plain', ['Site ở ổ C:', 'vault ở ổ D:']),
+        edge([(290, 220), (340, 220)]),
+        box(340, 178, 250, 84, 'plain', ['Không có đường', 'tương đối giữa hai ổ']),
+        edge([(590, 220), (640, 220)]),
+        box(640, 178, 250, 84, 'bad', ['Cùng thông báo', 'lần này trong Vite']),
+        edge([(890, 220), (940, 220)], 'ok'),
+        box(940, 178, 220, 84, 'ok', ['Sửa: junction', 'vault hiện trên ổ C:']),
+        step(text(40, 302, 'Nguyên nhân lỗi 2 xác nhận bằng thí nghiệm: trỏ vault qua junction trên ổ C: thì build qua.', 'd-note', 16, MUTED, anchor='start')),
+        step(text(40, 326, 'Dữ liệu thật và Syncthing vẫn ở D:\\Obsidian\\GTK.', 'd-note', 16, MUTED, anchor='start')),
+    ))
+
+
+# ---------------------------------------------------------------- pc4. Profile Hermes riêng
+def pc4():
+    return svg(350, 'Một profile Hermes riêng, profile default không đổi', nl(
+        box(40, 120, 260, 84, 'dark', ['blog-management-agent', 'gọi bằng alias']),
+        edge([(300, 162), (330, 162), (330, 62), (360, 62)]),
+        edge([(300, 162), (360, 162)]),
+        edge([(300, 162), (330, 162), (330, 262), (360, 262)]),
+        box(360, 20, 320, 84, 'plain', ['Skill gtk-blog-publish', 'không nạp bộ skill gốc']),
+        box(360, 120, 320, 84, 'accent', ['Plugin Antigravity', 'gemini-4-neon, effort low']),
+        box(360, 220, 320, 84, 'plain', ['.env của profile', 'GTK_VAULT']),
+        edge([(680, 162), (760, 162)], 'ok'),
+        box(760, 112, 400, 100, 'ok', ['agy CLI', '--model gemini-4-neon-low', '--effort low']),
+        step(text(40, 346, 'Chạy thử một lượt: đọc skill, tự chạy check-note.py, exit 0; 39 giây, 4 lượt gọi model, khoảng 56 nghìn token.', 'd-note', 16, MUTED, anchor='start')),
+    ))
+
+
+# ---------------------------------------------------------------- pc5. Plugin chọn effort
+def pc5():
+    return svg(200, 'Plugin chọn effort theo thứ tự, gặp cái nào trước thì dùng', nl(
+        box(40, 20, 250, 84, 'plain', ['Tham số lúc gọi', 'nếu Hermes truyền']),
+        edge([(290, 62), (340, 62)], label=(315, 48, 'không')),
+        box(340, 20, 250, 84, 'plain', ['Hậu tố tên model', 'vd. gemini-4-neon-low']),
+        edge([(590, 62), (640, 62)], label=(615, 48, 'không')),
+        box(640, 20, 250, 84, 'accent', ['Config profile', 'agent.reasoning_effort']),
+        edge([(890, 62), (940, 62)], label=(915, 48, 'không')),
+        box(940, 20, 220, 84, 'plain', ['Mặc định', 'medium']),
+        step(text(40, 150, 'Hermes cảnh báo không nhận ra khoá agent.reasoning_effort, nhưng plugin vẫn đọc nó:', 'd-note', 16, MUTED, anchor='start')),
+        step(text(40, 176, 'lệnh agy thật lúc chạy mang --model gemini-4-neon-low --effort low.', 'd-note', 16, MUTED, anchor='start')),
+    ))
+
+
+PC_FILES = {
+    f'{PC_DIR}/1-ba-thu-ba-duong.svg': pc1,
+    f'{PC_DIR}/2-buoc-sync-thua.svg': pc2,
+    f'{PC_DIR}/3-hai-loi-cheo-o-dia.svg': pc3,
+    f'{PC_DIR}/4-profile-hermes-rieng.svg': pc4,
+    f'{PC_DIR}/5-thu-tu-chon-effort.svg': pc5,
+}
+
+
 FILES = {
+    **PC_FILES,
     **HR_FILES,
     **OV_FILES,
     **RD_FILES,
