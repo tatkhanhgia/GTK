@@ -3,7 +3,7 @@
 import { defineCollection, z } from 'astro:content'
 import { glob } from 'astro/loaders'
 import { pathToFileURL } from 'node:url'
-import { KNOWLEDGE_DIR } from './lib/vault.mjs'
+import { KNOWLEDGE_DIR, RESOURCES_DIR } from './lib/vault.mjs'
 
 // Ảnh bìa bài viết: path TƯƠNG ĐỐI từ file note (vd: "anh-bia.png" khi ảnh nằm cạnh
 // note, hoặc "ten-folder-note/anh.png"). Wikilink "[[anh-bia.png]]" cũng chấp nhận
@@ -38,4 +38,11 @@ const articles = defineCollection({
   schema: ({ image }) => cmsSchema(image),
 })
 
-export const collections = { articles }
+// Note Resources/ (danh sách link) cho trang "Tài nguyên". Cùng cổng publish với bài viết:
+// getResourcePages() trong snapshot.ts chỉ cho ra web note publish: true (hoặc slug trong GTK_INCLUDE_DRAFTS).
+const resources = defineCollection({
+  loader: glob({ pattern: '*.md', base: pathToFileURL(RESOURCES_DIR) }),
+  schema: ({ image }) => cmsSchema(image),
+})
+
+export const collections = { articles, resources }

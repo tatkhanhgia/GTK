@@ -1,0 +1,343 @@
+---
+// Khung trang đọc dùng chung cho bài viết (/blog/<slug>/) và trang Tài nguyên (/resources/):
+// thanh tiến độ đọc, header bài, mục lục (bên lề ≥1280px, thu gọn ở đầu bài khi hẹp hơn) và
+// kiểu chữ cho Markdown render từ vault. Phần riêng của từng trang đi qua slot:
+// `lead` (sau vạch chia, trước mục lục), mặc định (thân bài), `footer` (cuối <article>), `after` (sau <article>).
+import TopicBadge from './TopicBadge.astro'
+import type { MarkdownHeading } from 'astro'
+
+interface Props {
+  locale: 'vi' | 'en'
+  title: string
+  meta?: string | null
+  badge?: string | null
+  back?: { href: string; label: string } | null
+  headings: MarkdownHeading[]
+  class?: string
+}
+
+const { locale, title, meta, badge, back, headings, class: extra } = Astro.props
+const isVi = locale === 'vi'
+// Mục lục: H2 và H3 (H3 thụt vào). Có bài chia phần bằng H3 (vd biên bản họp: 2 H2, 15 H3) —
+// chỉ đếm H2 thì bài đó mất mục lục.
+const toc = headings.filter((h) => h.depth === 2 || h.depth === 3)
+---
+
+<div class="read-progress" aria-hidden="true"><div class="read-progress__fill"></div></div>
+
+<article class:list={['article', extra]}>
+  {back && <a href={back.href} class="article__back">← {back.label}</a>}
+
+  <header class="article__head">
+    {badge && <TopicBadge label={badge} />}
+    <h1 class="article__title">{title}</h1>
+    {meta && <p class="article__meta">{meta}</p>}
+  </header>
+
+  <div class="article__divider"></div>
+
+  <slot name="lead" />
+
+  {toc.length > 2 && (
+    <nav class="toc" aria-label={isVi ? 'Mục lục' : 'Contents'}>
+      <p class="toc__title">{isVi ? 'Trong bài này' : 'In this article'}</p>
+      <ol class="toc__list">
+        {toc.map((h) => <li><a href={`#${h.slug}`} class:list={['toc__link', { 'toc__link--sub': h.depth === 3 }]} data-toc={h.slug}>{h.text}</a></li>)}
+      </ol>
+    </nav>
+  )}
+
+  {toc.length > 2 && (
+    <details class="toc-inline">
+      <summary class="toc-inline__summary">{isVi ? 'Trong bài này' : 'In this article'} <span class="toc-inline__count">{toc.length} phần</span></summary>
+      <ol class="toc-inline__list">
+        {toc.map((h) => <li class:list={[{ 'toc-inline__sub': h.depth === 3 }]}><a href={`#${h.slug}`}>{h.text}</a></li>)}
+      </ol>
+    </details>
+  )}
+
+  <div class="article-prose">
+    <slot />
+  </div>
+
+  <slot name="footer" />
+</article>
+
+<slot name="after" />
+
+<script>
+  // Thanh tiến độ đọc, dính mép dưới header: đo THÂN BÀI chứ không đo cả trang — 0% khi
+  // đầu bài chạm header, 100% khi cuối bài chạm đáy màn hình (chân trang và khung bài khác
+  // không tính). Là chỉ báo vị trí nên vẫn chạy khi giảm chuyển động. Đọc rect rồi mới ghi
+  // style, gộp vào một rAF; ResizeObserver bắt ảnh tải xong làm bài dài ra.
+  const bar = document.querySelector<HTMLElement>('.read-progress')
+  const fill = bar?.querySelector<HTMLElement>('.read-progress__fill')
+  const body = document.querySelector<HTMLElement>('.article-prose')
+  const header = document.querySelector<HTMLElement>('.site-header')
+  // Thẻ “đọc tiếp”: hiện từ khi đọc được 85% thân bài và giữ tới hết trang (qua cả khung bài
+  // khác, chân trang); kéo ngược lên dưới 85% thì ẩn; đóng là thôi.
+  const nextUp = document.querySelector<HTMLElement>('.next-up')
+  // Mục lục bên lề (màn rộng): sáng mục H2 cuối cùng đã đi qua mép header, vạch chỉ báo trượt
+  // theo; chỉ hiện khi thân bài đang trong khung.
+  const toc = document.querySelector<HTMLElement>('.toc')
+  const tocLinks = [...document.querySelectorAll<HTMLAnchorElement>('.toc__link')]
+  const targets = tocLinks.map((a) => document.getElementById(a.dataset.toc ?? ''))
+  // Đã tắt thì tắt cho cả phiên — sang bài khác không hiện lại.
+  const NEXT_OFF = 'gtk-next-up-off'
+  let dismissed = false
+  try { dismissed = sessionStorage.getItem(NEXT_OFF) === '1' } catch {}
+  if (bar && fill && body) {
+    let frame = 0
+    let active = -1
+    const update = () => {
+      frame = 0
+      const top = header ? Math.max(0, header.getBoundingClientRect().bottom) : 0
+      const r = body.getBoundingClientRect()
+      const total = r.height - (window.innerHeight - top)
+      const p = total > 0 ? Math.min(Math.max((top - r.top) / total, 0), 1) : r.top < top ? 1 : 0
+      const vh = window.innerHeight
+      let current = -1
+      targets.forEach((el, i) => { if (el && el.getBoundingClientRect().top <= top + 96) current = i })
+      bar.style.top = `${top}px`
+      fill.style.transform = `scaleX(${p})`
+      bar.toggleAttribute('data-on', window.scrollY > 40)
+      if (toc) {
+        toc.style.top = `${top + 40}px`
+        toc.toggleAttribute('data-on', r.top < vh * 0.6 && r.bottom > vh * 0.4)
+        if (current !== active) {
+          active = current
+          tocLinks.forEach((a, i) => a.toggleAttribute('aria-current', i === current))
+          const link = tocLinks[current]
+          toc.style.setProperty('--ind-y', link ? `${link.offsetTop}px` : '0px')
+          toc.style.setProperty('--ind-h', link ? `${link.offsetHeight}px` : '0px')
+        }
+      }
+      if (nextUp && !dismissed) nextUp.toggleAttribute('data-on', p >= 0.85)
+    }
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(update) }
+    update()
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule)
+    new ResizeObserver(schedule).observe(body)
+    nextUp?.querySelector('.next-up__close')?.addEventListener('click', () => {
+      dismissed = true
+      try { sessionStorage.setItem(NEXT_OFF, '1') } catch {}
+      nextUp.removeAttribute('data-on')
+    })
+  }
+  // Hình minh hoạ nhúng thẳng (svg.diagram): từng bước nổi lên, nét tự vẽ khi hình vào khung nhìn.
+  // Không JS / giảm chuyển động: hình hiện sẵn đầy đủ.
+  const diagrams = document.querySelectorAll<SVGElement>('svg.diagram')
+  if (diagrams.length && !matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target) }
+    }, { threshold: 0.25 })
+    diagrams.forEach((d) => {
+      d.querySelectorAll<SVGElement>('.d-step').forEach((s, i) => s.style.setProperty('--i', String(i)))
+      d.classList.add('is-armed')
+      io.observe(d)
+    })
+  }
+</script>
+
+<style>
+  .article { margin: 0 auto; max-width: 44rem; padding: 56px 24px 96px; }
+  .article__back {
+    display: inline-block; margin-bottom: 32px; font-size: 0.875rem;
+    color: var(--muted-foreground); text-decoration: none;
+    transition: color var(--duration-fast) var(--ease-enter);
+  }
+  .article__back:hover { color: var(--primary-text); }
+  .article__head { display: flex; flex-direction: column; gap: 16px; }
+  .article__title {
+    font-family: var(--font-heading); font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.5rem); font-weight: 700;
+    line-height: 1.15; letter-spacing: -0.03em; margin: 0; text-wrap: balance;
+  }
+  .article__meta { margin: 0; font-size: 0.875rem; color: var(--muted-foreground); }
+  .article__divider { height: 1px; background: var(--border); margin: 32px 0; }
+
+  /* Markdown render từ vault: khung do component lo, phần này tạo dáng HTML thô. */
+  .article-prose { font-size: 1.125rem; line-height: 1.75; }
+  .article-prose > :first-child { margin-top: 0; }
+  /* Tiêu đề bài đã in ở header trang; ẩn H1 đầu tiên trong nội dung để không lặp. */
+  .article-prose > :global(h1:first-of-type) { display: none; }
+  .article-prose :global(:is(h1, h2, h3, h4)) {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    margin: 2em 0 0.6em;
+    scroll-margin-top: calc(64px + 1.5rem); /* chừa header dính đầu trang */
+  }
+  .article-prose :global(h1) { font-size: 1.9rem; }
+  .article-prose :global(h2) { font-size: 1.5rem; }
+  .article-prose :global(h3) { font-size: 1.2rem; }
+  .article-prose :global(p),
+  .article-prose :global(ul),
+  .article-prose :global(ol),
+  .article-prose :global(blockquote),
+  .article-prose :global(table) { margin: 1.15em 0; }
+  .article-prose :global(:is(ul, ol)) { padding-left: 1.4em; }
+  .article-prose :global(ul) { list-style: disc; }
+  .article-prose :global(ol) { list-style: decimal; }
+  .article-prose :global(li) { margin: 0.35em 0; }
+  .article-prose :global(a) {
+    color: var(--primary-text);
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
+  }
+  .article-prose :global(strong) { font-weight: 700; }
+  .article-prose :global(img) {
+    width: 100%; max-width: 100%; height: auto;
+    border-radius: var(--radius); border: 1px solid var(--border); background: var(--muted);
+    box-shadow: 0 1px 3px rgba(26, 23, 21, 0.06), 0 1px 2px rgba(26, 23, 21, 0.04);
+  }
+  .article-prose :global(hr) { border: 0; border-top: 1px solid var(--border); margin: 2.5em 0; }
+  /* Trích dẫn: một khối nền nhạt bo góc, không vạch bên. Đoạn đầu/cuối bỏ lề để padding đều. */
+  .article-prose :global(blockquote) {
+    margin-inline: 0;
+    padding: 1rem 1.25rem;
+    border-radius: var(--radius-lg);
+    background: color-mix(in oklab, var(--muted) 55%, transparent);
+    color: var(--muted-foreground);
+    font-style: italic;
+  }
+  .article-prose :global(blockquote > :first-child) { margin-top: 0; }
+  .article-prose :global(blockquote > :last-child) { margin-bottom: 0; }
+  .article-prose :global(pre) {
+    overflow-x: auto;
+    padding: 1rem 1.15rem;
+    margin: 1.4em 0;
+    border-radius: var(--radius);
+    background: var(--muted);
+    font-size: 0.88em;
+  }
+  .article-prose :global(:not(pre) > code) {
+    padding: 0.12em 0.36em;
+    border-radius: 0.35em;
+    background: var(--muted);
+    font-size: 0.88em;
+  }
+  .article-prose :global(pre code) { background: transparent; padding: 0; }
+  .article-prose :global(table) { width: 100%; border-collapse: collapse; font-size: 0.95em; }
+  .article-prose :global(:is(th, td)) {
+    border: 1px solid var(--border);
+    padding: 0.5em 0.75em;
+    text-align: left;
+  }
+  .article-prose :global(th) { background: var(--muted); font-weight: 600; }
+
+  /* Drop-cap chữ đầu bài — chỉ khi bài thật sự mở bằng một đoạn văn: đoạn là con đầu tiên, hoặc
+     đứng ngay sau H1 đầu (H1 này bị ẩn). Bài mở bằng danh sách/tiêu đề phụ thì không có. */
+  .article-prose > :global(h1:first-child + p) { margin-top: 0; }
+  /* flow-root giữ chữ cái nổi nằm gọn trong đoạn, không kéo ảnh/khối code kế tiếp chạy cạnh nó. */
+  .article-prose > :global(:is(p:first-child, h1:first-child + p)) { display: flow-root; }
+  .article-prose > :global(:is(p:first-child, h1:first-child + p)::first-letter) {
+    font-family: var(--font-heading);
+    font-size: 3.4em;
+    font-weight: 700;
+    line-height: 0.9;
+    float: left;
+    margin: 0.06em 0.08em 0 0;
+    color: var(--foreground);
+  }
+  /* Đoạn mở bằng chữ in đậm (thuật ngữ được định nghĩa): drop-cap tách chữ cái đầu khỏi phần
+     đậm còn lại (“H” + “arness”), nên bỏ. */
+  .article-prose > :global(:is(p:first-child, h1:first-child + p):has(> strong:first-child)::first-letter) {
+    font: inherit; float: none; margin: 0; color: inherit;
+  }
+
+  /* Sơ đồ SVG trong bài: dưới 640px, ảnh 1200 đơn vị co xuống ~350px làm chữ trong hình
+     còn ~5px. Giữ ảnh rộng 820px (chữ nhỏ nhất ~11px) và cho vuốt ngang, kèm dòng gợi ý
+     dính mép trái. */
+  @media (max-width: 639px) {
+    .article-prose :global(p:has(> img[src$='.svg']:only-child)) {
+      overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
+    }
+    .article-prose :global(p > img[src$='.svg']:only-child) { width: 820px; max-width: none; height: auto; }
+    .article-prose :global(p:has(> img[src$='.svg']:only-child))::after {
+      content: 'Vuốt ngang để xem hết hình →';
+      display: block; position: sticky; left: 0; width: 100%;
+      margin-top: 0.5rem; font-size: 0.8125rem; color: var(--muted-foreground);
+    }
+  }
+
+  /* Thanh tiến độ đọc: ray mờ trọn bề ngang + phần đã đọc màu nhấn, nằm sát mép dưới
+     header (top do script đặt), hiện khi bắt đầu cuộn. */
+  .read-progress {
+    position: fixed; left: 0; right: 0; top: 0; z-index: 60;
+    height: 3px; transform: translateY(-100%);
+    background: color-mix(in oklab, var(--primary) 14%, transparent);
+    opacity: 0; transition: opacity 200ms ease-out; pointer-events: none;
+  }
+  .read-progress[data-on] { opacity: 1; }
+  .read-progress__fill {
+    height: 100%; background: var(--primary);
+    transform: scaleX(0); transform-origin: left; will-change: transform;
+  }
+
+  /* Mục lục bên lề (≥ 1280px): cố định ở lề trái cột chữ, chỉ hiện khi thân bài trong khung
+     (script đặt top + data-on). Một vạch màu nhấn trượt tới mục đang đọc. */
+  .toc { display: none; }
+  @media (min-width: 1280px) {
+    .toc {
+      display: block; position: fixed; z-index: 1;
+      left: max(24px, calc(50% - 38rem));
+      width: 13rem; max-height: calc(100dvh - 9rem); overflow-y: auto;
+      opacity: 0; visibility: hidden;
+      transition: opacity 250ms ease-out, visibility 0s linear 250ms;
+    }
+    .toc[data-on] { opacity: 1; visibility: visible; transition: opacity 250ms ease-out; }
+  }
+  .toc__title {
+    margin: 0 0 0.75rem; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--muted-foreground);
+  }
+  .toc__list {
+    position: relative; margin: 0; padding: 0 0 0 0.875rem; list-style: none;
+    display: grid; gap: 0.125rem; border-left: 1px solid var(--border);
+  }
+  .toc__list::before {
+    content: ''; position: absolute; left: -1px; top: 0; width: 2px;
+    height: var(--ind-h, 0px); transform: translateY(var(--ind-y, 0px));
+    background: var(--primary); border-radius: 2px;
+  }
+  .toc__link {
+    display: block; padding: 0.3125rem 0; font-size: 0.8125rem; line-height: 1.4;
+    color: var(--muted-foreground); text-decoration: none;
+    transition: color 150ms ease-out;
+  }
+  .toc__link:hover { color: var(--foreground); }
+  .toc__link--sub { padding-left: 0.75rem; font-size: 0.75rem; }
+  .toc__link[aria-current] { color: var(--foreground); font-weight: 500; }
+  @media (prefers-reduced-motion: no-preference) {
+    .toc__list::before { transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), height 300ms cubic-bezier(0.22, 1, 0.36, 1); }
+  }
+
+  /* Mục lục thu gọn ở đầu bài cho màn < 1280px (màn rộng đã có mục lục bên lề). Đóng sẵn;
+     mở ra là danh sách phần, bấm là nhảy. */
+  .toc-inline {
+    margin: 0 0 2rem; border: 1px solid var(--border); border-radius: var(--radius-lg);
+    background: var(--card);
+  }
+  @media (min-width: 1280px) { .toc-inline { display: none; } }
+  .toc-inline__summary {
+    display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1rem;
+    font-family: var(--font-heading); font-size: 0.9375rem; font-weight: 600; cursor: pointer; list-style: none;
+  }
+  .toc-inline__summary::-webkit-details-marker { display: none; }
+  .toc-inline__summary::after {
+    content: ''; margin-left: auto; width: 0.5rem; height: 0.5rem;
+    border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+    transform: translateY(-2px) rotate(45deg); transition: transform 200ms ease-out;
+  }
+  .toc-inline[open] .toc-inline__summary::after { transform: translateY(2px) rotate(-135deg); }
+  .toc-inline__count { font-size: 0.8125rem; font-weight: 400; color: var(--muted-foreground); }
+  .toc-inline__list {
+    margin: 0; padding: 0.25rem 1rem 0.875rem 2.25rem; display: grid; gap: 0.375rem;
+    font-family: var(--font-heading); font-size: 0.875rem; line-height: 1.45;
+  }
+  .toc-inline__list a { color: var(--muted-foreground); text-decoration: none; }
+  .toc-inline__list a:hover { color: var(--foreground); }
+  .toc-inline__sub { margin-left: 0.875rem; font-size: 0.8125rem; }
+</style>

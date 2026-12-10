@@ -5,3 +5,4 @@ import path from 'node:path'
 
 export const VAULT = process.env.GTK_VAULT || '/Users/mac/Documents/Obsidian/GTK'
 export const KNOWLEDGE_DIR = path.join(VAULT, 'Knowledge')
+export const RESOURCES_DIR = path.join(VAULT, 'Resources')
