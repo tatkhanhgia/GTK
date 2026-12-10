@@ -27,22 +27,22 @@
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);
 
   /* Colors — light */
-  --background: #F5F0E8;
+  --background: #F6F6F4;
   --foreground: #141413;
   --card: #FFFFFF;
   --card-foreground: #2C2825;
   --primary: #D97757;
   --primary-foreground: #141413;
-  /* Cam dùng làm CHỮ trên nền kem (AA 4.5:1). Fill/viền/ring vẫn dùng --primary. */
+  /* Cam dùng làm CHỮ trên nền sáng (AA 4.5:1). Fill/viền/ring vẫn dùng --primary. */
   --primary-text: #B0502F;
-  --secondary: #FAF9F5;
+  --secondary: #FAFAF9;
   --secondary-foreground: #5C554D;
   --accent: #C86C4D;
   --accent-foreground: #FFFFFF;
-  --muted: #F0EBE4;
+  --muted: #EEEEEB;
   --muted-foreground: #6B635C;
-  --border: #DDD4C8;
-  --input: #DDD4C8;
+  --border: #DCDCD7;
+  --input: #DCDCD7;
   --ring: #D97757;
   --destructive: #D94F4F;
   --success: #3D8B6E;
