@@ -40,14 +40,14 @@ export function swap(el: Element) {
   play(el, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: EASE })
 }
 
-/** Chip nảy nhẹ vào chỗ, lần lượt. */
+/** Chip hiện dần vào chỗ, lần lượt. */
 export function pop(els: Element[]) {
   if (reduce.matches) return
   els.forEach((el, i) =>
     play(el, [{ opacity: 0, transform: 'scale(0.85)' }, { opacity: 1, transform: 'none' }], {
       duration: 320,
       delay: 120 + i * 50,
-      easing: 'cubic-bezier(0.34, 1.4, 0.64, 1)',
+      easing: EASE,
       fill: 'backwards',
     }),
   )

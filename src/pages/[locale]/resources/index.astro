@@ -667,7 +667,7 @@ const last = (name: string) => name.slice(cut(name))
   /* Chuyển động bằng CSS, chỉ khi người dùng không chọn giảm chuyển động. Chỉ đổi transform nên không
      xô bố cục. Nút co lại một chút khi nhấn; mũi tên ↗ nhích theo hướng nó chỉ khi rê chuột vào tên. */
   @media (prefers-reduced-motion: no-preference) {
-    .quiz__opt, .quiz__go, .chip > span, .empty__reset { transition-property: border-color, background-color, transform; transition-duration: var(--duration-fast), var(--duration-fast), 450ms; transition-timing-function: var(--ease-enter), var(--ease-enter), cubic-bezier(0.34, 1.4, 0.64, 1); }
+    .quiz__opt, .quiz__go, .chip > span, .empty__reset { transition-property: border-color, background-color, transform; transition-duration: var(--duration-fast), var(--duration-fast), 450ms; transition-timing-function: var(--ease-enter), var(--ease-enter), var(--ease-enter); }
     .quiz__opt:not([aria-disabled="true"]):active, .quiz__go:active, .chip:active > span, .empty__reset:active { transform: scale(0.96); transition-duration: var(--duration-fast), var(--duration-fast), 100ms; }
     /* Nút co lại thì vùng bấm cũng co: nhả tay sát mép sẽ rơi ra ngoài và mất cú bấm. Lớp trong suốt
        rộng hơn nút 3% mỗi phía (chỉ khi đang nhấn) giữ vùng bấm bằng cỡ cũ. Chip không cần: ô input
