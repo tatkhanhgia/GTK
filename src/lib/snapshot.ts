@@ -7,6 +7,7 @@ import path from 'node:path'
 import { topicLabel } from './topics'
 import { KNOWLEDGE_DIR, RESOURCES_DIR } from './vault.mjs'
 import { inlineSvg } from './remark-inline-diagrams.mjs'
+import { parseResources, type ResourceList } from './resources'
 
 export type Locale = 'vi' | 'en'
 
@@ -117,33 +118,24 @@ export async function getPost(locale: Locale, slug: string): Promise<Post | unde
 
 export { render }
 
-// ── Trang "Tài nguyên": nguồn = note trong vault Resources/ ─────────────────
-// Hai bản của cùng danh sách link, để so sánh trên preview: bản tách (chỉ phần công khai) và
-// nguyên note gốc. Cùng cổng publish với bài viết: chỉ note publish: true, hoặc slug được liệt kê
-// trong GTK_INCLUDE_DRAFTS (build preview). Bản hiện được đầu tiên nằm ở /<locale>/resources/,
-// bản còn lại ở /<locale>/resources/<path>/. Không bản nào hiện được thì trang và mục menu đều không có.
-export type ResourceEntry = CollectionEntry<'resources'>
-
-export const RESOURCE_VARIANTS = [
-  { slug: '2026-12-10-tai-nguyen', path: 'tach', label: 'Bản tách', hint: 'chỉ phần link công khai' },
-  { slug: '2026-11-06-kho-resource-tham-khao', path: 'full', label: 'Nguyên note', hint: 'note gốc trong vault, giữ nguyên' },
-] as const
+// ── Trang "Tài nguyên": nguồn = một note trong vault Resources/ ─────────────
+// Cùng cổng publish với bài viết: note chỉ ra web khi publish: true, hoặc khi slug của nó được liệt
+// kê trong GTK_INCLUDE_DRAFTS (build preview). Không qua cổng thì không có trang và không có mục menu.
+export const RESOURCE_SLUG = '2026-12-10-tai-nguyen'
 
 export interface ResourcePage {
-  /** undefined = trang chính /resources/; còn lại là đoạn URL con. */
-  path: string | undefined
-  slug: string
-  label: string
-  hint: string
-  entry: ResourceEntry
+  entry: CollectionEntry<'resources'>
+  list: ResourceList
 }
 
-export async function getResourcePages(): Promise<ResourcePage[]> {
+export async function getResourcePage(): Promise<ResourcePage | undefined> {
   // Vault không có thư mục Resources/ (vd máy khác): không có trang, và tránh Astro cảnh báo collection rỗng ở mọi trang.
-  if (!existsSync(RESOURCES_DIR)) return []
-  const entries = await getCollection('resources', ({ id, data }) => data.publish === true || DRAFT_SLUGS.has(id))
-  return RESOURCE_VARIANTS.flatMap((v) => {
-    const entry = entries.find((e) => e.id === v.slug)
-    return entry ? [{ ...v, path: v.path as string | undefined, entry }] : []
-  }).map((p, i) => ({ ...p, path: i === 0 ? undefined : p.path }))
+  if (!existsSync(RESOURCES_DIR)) return undefined
+  const [entry] = await getCollection(
+    'resources',
+    ({ id, data }) => id === RESOURCE_SLUG && (data.publish === true || DRAFT_SLUGS.has(id)),
+  )
+  if (!entry) return undefined
+  // HTML do chính pipeline markdown của Astro render (wikilink, code block… giống bài viết).
+  return { entry, list: parseResources(entry.rendered?.html ?? '') }
 }

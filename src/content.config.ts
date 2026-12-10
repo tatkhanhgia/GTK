@@ -39,7 +39,7 @@ const articles = defineCollection({
 })
 
 // Note Resources/ (danh sách link) cho trang "Tài nguyên". Cùng cổng publish với bài viết:
-// getResourcePages() trong snapshot.ts chỉ cho ra web note publish: true (hoặc slug trong GTK_INCLUDE_DRAFTS).
+// getResourcePage() trong snapshot.ts chỉ cho ra web note publish: true (hoặc slug trong GTK_INCLUDE_DRAFTS).
 const resources = defineCollection({
   loader: glob({ pattern: '*.md', base: pathToFileURL(RESOURCES_DIR) }),
   schema: ({ image }) => cmsSchema(image),
