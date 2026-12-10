@@ -1,7 +1,8 @@
 ---
-// Trang "Tài nguyên": mỗi công cụ là một thẻ, gom theo loại, có ô tìm và bộ lọc loại chạy trên trình duyệt.
-// Nội dung lấy từ note Resources/ trong vault (cấu trúc note: src/lib/resources.ts). Trang chỉ có khi
-// note qua cổng publish (getResourcePage). Không có JS: ẩn ô tìm/bộ lọc, toàn bộ danh sách vẫn hiện.
+// Trang "Tài nguyên": mỗi công cụ là một thẻ, gom theo loại, có bộ câu hỏi, ô tìm và bộ lọc loại chạy
+// trên trình duyệt. Nội dung lấy từ note Resources/ trong vault (cấu trúc note: src/lib/resources.ts).
+// Trang chỉ có khi note qua cổng publish (getResourcePage). Không có JS: ẩn bộ câu hỏi, ô tìm và bộ lọc,
+// toàn bộ danh sách vẫn hiện.
 import Base from '@/layouts/Base.astro'
 import { getResourcePage, type Locale, type ResourcePage } from '@/lib/snapshot'
 import { textOf } from '@/lib/resources'
@@ -19,6 +20,7 @@ const { entry, list } = page
 const title = entry.data.title ?? 'Tài nguyên'
 const description = entry.data.description ?? 'Những trang, thư viện và công cụ tôi hay dùng.'
 const total = list.categories.reduce((n, c) => n + c.tools.length, 0)
+const quiz = list.quiz
 const styles = categoryStyles(list.categories.map((c) => c.name))
 const cats = list.categories.map((c, i) => ({ ...c, style: styles[i], css: `--cat: var(--cat-${styles[i].hue})` }))
 // Logo phục vụ từ chính site (/resource-icons/…); không có logo thì ô chữ cái đầu tô màu của loại.
@@ -37,6 +39,47 @@ const last = (name: string) => name.slice(cut(name))
       {list.intro && <div class="page-intro" set:html={list.intro} />}
       <p class="page-meta">{total} công cụ · {list.categories.length} loại</p>
     </header>
+
+    {quiz && (
+      <section class="quiz" data-quiz aria-labelledby="quiz-title" hidden>
+        <h2 class="quiz__title" id="quiz-title">Chưa biết chọn gì?</h2>
+        <div class="quiz__panel" data-quiz-intro>
+          {quiz.intro
+            ? <div class="quiz__lead" set:html={quiz.intro} />
+            : <p class="quiz__lead">Trả lời vài câu ngắn, danh sách bên dưới sẽ bỏ dần những công cụ không hợp.</p>}
+          <button class="quiz__go" type="button" data-quiz-start>Bắt đầu</button>
+        </div>
+        {quiz.questions.map((q, i) => (
+          <div class="quiz__panel" role="group" aria-labelledby={`quiz-q-${i}`} aria-describedby={q.hint ? `quiz-h-${i}` : undefined} data-quiz-step={i} hidden>
+            <p class="quiz__progress" data-quiz-progress></p>
+            <h3 class="quiz__q" id={`quiz-q-${i}`} tabindex="-1">{q.text}</h3>
+            {q.hint && <p class="quiz__hint" id={`quiz-h-${i}`}>{q.hint}</p>}
+            <div class="quiz__opts">
+              {q.options.map((o) => (
+                <button class="quiz__opt" type="button" aria-pressed="false" data-quiz-option data-tokens={o.tokens.join(' ')} data-label={o.label}>
+                  <span class="quiz__label">{o.label}</span>
+                  <span class="quiz__n"><span class="sr-only">, còn </span><span data-quiz-n></span><span class="sr-only"> công cụ</span></span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+        <div class="quiz__panel" data-quiz-done hidden>
+          <h3 class="quiz__q" tabindex="-1" data-quiz-done-title></h3>
+          <ul class="quiz__picked" role="list" aria-label="Câu trả lời của bạn" data-quiz-picked></ul>
+          <a class="quiz__go" href="#danh-sach">Xem danh sách</a>
+        </div>
+        <div class="quiz__bar" data-quiz-bar hidden>
+          <p class="quiz__count" data-quiz-count></p>
+          <div class="quiz__actions">
+            <button class="quiz__link" type="button" data-quiz-back>← Câu trước</button>
+            <button class="quiz__link" type="button" data-quiz-skip>Bỏ qua câu này</button>
+            <button class="quiz__link" type="button" data-quiz-restart>Làm lại từ đầu</button>
+            <button class="quiz__link" type="button" data-quiz-exit>Thoát bộ câu hỏi</button>
+          </div>
+        </div>
+      </section>
+    )}
 
     <div class="controls" data-controls hidden>
       <label class="search">
@@ -66,9 +109,17 @@ const last = (name: string) => name.slice(cut(name))
       <p class="result" role="status" aria-live="polite" data-result></p>
     </div>
 
+    <div class="list" id="danh-sach" tabindex="-1">
     <div class="empty" data-empty hidden>
-      <p class="empty__text">Không có công cụ nào khớp. Thử từ khoá khác hoặc xem tất cả các loại.</p>
-      <button class="empty__reset" type="button" data-reset>Xoá bộ lọc</button>
+      <p class="empty__text">
+        {quiz
+          ? 'Không có công cụ nào khớp. Thử từ khoá khác, bỏ các câu trả lời hoặc xem tất cả các loại.'
+          : 'Không có công cụ nào khớp. Thử từ khoá khác hoặc xem tất cả các loại.'}
+      </p>
+      <div class="empty__actions">
+        <button class="empty__reset" type="button" data-reset-quiz hidden>Bỏ các câu trả lời</button>
+        <button class="empty__reset" type="button" data-reset>Xoá bộ lọc</button>
+      </div>
     </div>
 
     {cats.map((c) => (
@@ -82,7 +133,7 @@ const last = (name: string) => name.slice(cut(name))
           {c.tools.map((t) => {
             const icon = iconOf(t.url)
             return (
-            <li class="tool" data-tool={t.name} data-search={[t.name, t.host, ...t.labels, textOf(t.desc), textOf(t.note)].join(' ')}>
+            <li class="tool" data-tool={t.name} data-search={[t.name, t.host, ...t.labels, textOf(t.desc), textOf(t.note)].join(' ')} data-tokens={t.tokens.join(' ')}>
               <div class="tool__head">
                 {icon ? (
                   <span class:list={['tool__logo', icon.tile === 'dark' && 'tool__logo--dark']}>
@@ -122,34 +173,76 @@ const last = (name: string) => name.slice(cut(name))
         </ul>
       </section>
     ))}
+    </div>
   </div>
 </Base>
 
 <script>
-  // Lọc trên trình duyệt: từ khoá (không phân biệt dấu, mọi từ đều phải khớp) × loại đang chọn.
+  // Lọc trên trình duyệt: từ khoá (không phân biệt dấu, mọi từ đều phải khớp) × loại đang chọn × câu trả
+  // của bộ câu hỏi (quy tắc trong src/lib/resource-quiz.mjs).
+  import { nextQuestion, optionCounts, passes } from '@/lib/resource-quiz.mjs'
+
   const root = document.querySelector<HTMLElement>('[data-resources]')
   if (root) {
     const norm = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/đ/g, 'd')
+    const split = (s: string | undefined) => (s ?? '').split(' ').filter(Boolean)
     const query = root.querySelector<HTMLInputElement>('[data-query]')!
     const result = root.querySelector<HTMLElement>('[data-result]')!
     const empty = root.querySelector<HTMLElement>('[data-empty]')!
+    const resetQuiz = root.querySelector<HTMLElement>('[data-reset-quiz]')!
     const total = Number(root.dataset.total)
     const sections = [...root.querySelectorAll<HTMLElement>('[data-cat]')].map((el) => ({
       el,
       cat: el.dataset.cat!,
       count: el.querySelector<HTMLElement>('.cat__n')!,
-      cards: [...el.querySelectorAll<HTMLElement>('[data-search]')].map((card) => ({ card, text: norm(card.dataset.search!) })),
+      cards: [...el.querySelectorAll<HTMLElement>('[data-search]')].map((card) => ({
+        card,
+        text: norm(card.dataset.search!),
+        tokens: split(card.dataset.tokens),
+      })),
     }))
+    const cards = sections.flatMap((s) => s.cards.map((c) => ({ ...c, cat: s.cat })))
+
+    // ── Bộ câu hỏi ──
+    const quizEl = root.querySelector<HTMLElement>('[data-quiz]')
+    const steps = [...(quizEl?.querySelectorAll<HTMLElement>('[data-quiz-step]') ?? [])].map((el) => ({
+      el,
+      title: el.querySelector<HTMLElement>('h3')!,
+      progress: el.querySelector<HTMLElement>('[data-quiz-progress]')!,
+      buttons: [...el.querySelectorAll<HTMLButtonElement>('[data-quiz-option]')],
+      options: [...el.querySelectorAll<HTMLButtonElement>('[data-quiz-option]')].map((b) => ({
+        tokens: split(b.dataset.tokens),
+        label: b.dataset.label!,
+      })),
+    }))
+    const questions = steps.map((s) => ({ options: s.options }))
+    let answers: (number | null)[] = questions.map(() => null)
+    // Câu đang hiện: -1 = lời mời, questions.length = kết quả; trail = các câu đã hiện theo thứ tự.
+    let current = -1
+    let trail: number[] = []
+    // Lựa chọn cũ của câu vừa quay lại, để đánh dấu trên nút.
+    let pressed: number | null = null
+
+    const baseMatch = (text: string, cardCat: string, cat: string, words: string[]) =>
+      (!cat || cat === cardCat) && words.every((w) => text.includes(w))
+    const filters = () => ({
+      cat: root.querySelector<HTMLInputElement>('input[name="resource-cat"]:checked')?.value ?? '',
+      words: norm(query.value).split(/\s+/).filter(Boolean),
+    })
+    // Công cụ còn lại theo ô tìm, loại và các câu đã trả lời (câu sau câu đang hiện luôn null).
+    const pool = () => {
+      const { cat, words } = filters()
+      return cards.filter((c) => baseMatch(c.text, c.cat, cat, words) && passes(c.tokens, questions, answers)).map((c) => c.tokens)
+    }
 
     const apply = () => {
-      const cat = root.querySelector<HTMLInputElement>('input[name="resource-cat"]:checked')?.value ?? ''
-      const words = norm(query.value).split(/\s+/).filter(Boolean)
+      const { cat, words } = filters()
       let shown = 0
       for (const s of sections) {
         let inSection = 0
-        for (const { card, text } of s.cards) {
-          const match = (!cat || cat === s.cat) && words.every((w) => text.includes(w))
-          card.hidden = !match
+        for (const c of s.cards) {
+          const match = baseMatch(c.text, s.cat, cat, words) && passes(c.tokens, questions, answers)
+          c.card.hidden = !match
           if (match) inSection++
         }
         s.el.hidden = inSection === 0
@@ -157,20 +250,131 @@ const last = (name: string) => name.slice(cut(name))
         shown += inSection
       }
       empty.hidden = shown > 0
+      resetQuiz.hidden = !answers.some((a) => a != null)
       result.textContent = shown === total ? `${total} công cụ` : `${shown} / ${total} công cụ khớp`
+      if (quizEl) renderQuiz(shown)
+    }
+
+    const renderQuiz = (shown: number) => {
+      const q = (sel: string) => quizEl!.querySelector<HTMLElement>(sel)!
+      const inStep = current >= 0 && current < steps.length
+      const done = current === steps.length
+      q('[data-quiz-intro]').hidden = current !== -1
+      q('[data-quiz-bar]').hidden = current === -1
+      q('[data-quiz-done]').hidden = !done
+      q('[data-quiz-skip]').hidden = !inStep
+      q('[data-quiz-restart]').hidden = !done
+      q('[data-quiz-back]').hidden = !(done ? trail.length > 0 : trail.length > 1)
+      q('[data-quiz-count]').textContent = `Còn ${shown} / ${total} công cụ`
+      steps.forEach((s, i) => (s.el.hidden = i !== current))
+      if (inStep) {
+        const s = steps[current]
+        s.progress.textContent = `Câu ${trail.length}`
+        const counts = optionCounts(pool(), questions[current])
+        s.buttons.forEach((b, i) => {
+          b.querySelector('[data-quiz-n]')!.textContent = String(counts[i])
+          b.setAttribute('aria-pressed', String(pressed === i))
+          b.setAttribute('aria-disabled', String(counts[i] === 0))
+        })
+      }
+      if (done) {
+        q('[data-quiz-done-title]').textContent =
+          shown === 0
+            ? 'Không còn công cụ nào khớp'
+            : answers.some((a) => a != null)
+              ? `Còn ${shown} công cụ hợp với câu trả lời của bạn`
+              : `Không còn câu nào lọc thêm được ${shown} công cụ đang hiện`
+        const picked = q('[data-quiz-picked]')
+        picked.replaceChildren(
+          ...answers.flatMap((a, i) => {
+            if (a == null) return []
+            const li = document.createElement('li')
+            li.className = 'quiz__chip'
+            li.textContent = steps[i].options[a].label
+            return [li]
+          }),
+        )
+        picked.hidden = picked.childElementCount === 0
+      }
+    }
+
+    // Sang câu kế tiếp còn lọc được gì (bỏ qua câu không thu hẹp được danh sách); hết câu thì ra kết quả.
+    const goFrom = (from: number) => {
+      const next = nextQuestion(pool(), questions, from)
+      current = next === -1 ? steps.length : next
+      if (next !== -1) trail.push(next)
+      pressed = null
+      apply()
+      ;(next === -1 ? quizEl!.querySelector<HTMLElement>('[data-quiz-done-title]')! : steps[next].title).focus()
+    }
+    const clearFrom = (i: number) => {
+      for (let j = i; j < answers.length; j++) answers[j] = null
+    }
+    const reset = () => {
+      answers = questions.map(() => null)
+      trail = []
+      current = -1
+      pressed = null
+    }
+
+    if (quizEl) {
+      quizEl.querySelector('[data-quiz-start]')!.addEventListener('click', () => {
+        reset()
+        goFrom(0)
+      })
+      steps.forEach((s, qi) =>
+        s.buttons.forEach((b, oi) =>
+          b.addEventListener('click', () => {
+            if (b.getAttribute('aria-disabled') === 'true') return
+            clearFrom(qi)
+            answers[qi] = oi
+            goFrom(qi + 1)
+          }),
+        ),
+      )
+      quizEl.querySelector('[data-quiz-skip]')!.addEventListener('click', () => {
+        clearFrom(current)
+        goFrom(current + 1)
+      })
+      quizEl.querySelector('[data-quiz-back]')!.addEventListener('click', () => {
+        if (current < steps.length) trail.pop()
+        const prev = trail[trail.length - 1]
+        if (prev == null) return
+        pressed = answers[prev]
+        clearFrom(prev)
+        current = prev
+        apply()
+        steps[prev].title.focus()
+      })
+      quizEl.querySelector('[data-quiz-restart]')!.addEventListener('click', () => {
+        reset()
+        goFrom(0)
+      })
+      quizEl.querySelector('[data-quiz-exit]')!.addEventListener('click', () => {
+        reset()
+        apply()
+        quizEl.querySelector<HTMLElement>('[data-quiz-start]')!.focus()
+      })
     }
 
     query.addEventListener('input', apply)
     root.addEventListener('change', (e) => {
       if ((e.target as HTMLInputElement).name === 'resource-cat') apply()
     })
+    resetQuiz.addEventListener('click', () => {
+      reset()
+      apply()
+      ;(quizEl?.querySelector<HTMLElement>('[data-quiz-start]') ?? query).focus()
+    })
     root.querySelector('[data-reset]')!.addEventListener('click', () => {
       query.value = ''
       root.querySelector<HTMLInputElement>('input[name="resource-cat"][value=""]')!.checked = true
+      reset()
       apply()
       query.focus()
     })
     root.querySelector<HTMLElement>('[data-controls]')!.hidden = false
+    if (quizEl) quizEl.hidden = false
     apply()
   }
 </script>
@@ -202,6 +406,66 @@ const last = (name: string) => name.slice(cut(name))
     overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
   }
   [hidden] { display: none !important; }
+
+  /* Bộ câu hỏi: một khung nhạt phía trên ô tìm; mỗi lúc hiện một câu, lựa chọn là nút lớn kèm số công cụ
+     còn lại nếu chọn. Không có hiệu ứng chuyển cảnh, nên không cần nhánh prefers-reduced-motion riêng. */
+  .quiz {
+    display: grid; gap: 12px; margin-bottom: 32px; padding: 20px 24px 22px;
+    border: 1px solid var(--border); border-radius: var(--radius-xl);
+    background: color-mix(in oklab, var(--muted) 45%, transparent);
+  }
+  .quiz__title { margin: 0; font-family: var(--font-heading); font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; }
+  .quiz__panel { display: grid; justify-items: start; gap: 12px; }
+  .quiz__lead { max-width: 36em; margin: 0; font-size: 0.9375rem; line-height: 1.6; color: var(--muted-foreground); text-wrap: pretty; }
+  .quiz__lead :global(p) { margin: 0; }
+  .quiz__progress { margin: 0; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted-foreground); }
+  .quiz__q { margin: 0; font-family: var(--font-heading); font-size: 1.125rem; font-weight: 600; line-height: 1.4; text-wrap: pretty; }
+  .quiz__q:focus { outline: none; }
+  .quiz__hint { max-width: 36em; margin: -4px 0 0; font-size: 0.875rem; line-height: 1.55; color: var(--muted-foreground); text-wrap: pretty; }
+  .quiz__opts {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: 8px;
+    justify-self: stretch; margin-top: 4px;
+  }
+  .quiz__opt {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 10px 14px;
+    font: inherit; font-size: 0.9375rem; text-align: left; color: var(--foreground); cursor: pointer;
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg);
+    transition: border-color var(--duration-fast) var(--ease-enter), background-color var(--duration-fast) var(--ease-enter);
+  }
+  .quiz__label { min-width: 0; text-wrap: pretty; }
+  .quiz__n { flex: none; font-size: 0.8125rem; font-weight: 600; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+  @media (hover: hover) { .quiz__opt:not([aria-disabled="true"]):hover { border-color: var(--primary-text); } }
+  .quiz__opt:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  .quiz__opt[aria-pressed="true"] { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+  .quiz__opt[aria-disabled="true"] { cursor: not-allowed; color: var(--muted-foreground); background: transparent; border-style: dashed; }
+  .quiz__go {
+    display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px; cursor: pointer;
+    font: inherit; font-size: 0.9375rem; font-weight: 600; text-decoration: none;
+    color: var(--primary-foreground); background: var(--primary); border: 0; border-radius: 9999px;
+  }
+  .quiz__go:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  .quiz__picked { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  /* Chip do script tạo nên không mang thuộc tính scope của Astro: chọn qua danh sách cha. */
+  .quiz__picked :global(.quiz__chip) {
+    padding: 4px 10px; border-radius: 9999px; font-size: 0.8125rem; font-weight: 500;
+    color: var(--foreground); background: var(--card); border: 1px solid var(--border);
+  }
+  .quiz__bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
+    padding-top: 12px; border-top: 1px solid var(--border);
+  }
+  .quiz__count { margin: 0; font-size: 0.875rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .quiz__actions { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-inline: -8px; }
+  .quiz__link {
+    min-height: 36px; padding: 0 8px; cursor: pointer;
+    font: inherit; font-size: 0.875rem; font-weight: 500; color: var(--primary-text);
+    background: transparent; border: 0; border-radius: var(--radius);
+  }
+  @media (hover: hover) { .quiz__link:hover { text-decoration: underline; text-underline-offset: 3px; } }
+  .quiz__link:focus-visible { outline: 2px solid var(--ring); outline-offset: 0; }
+  @media (max-width: 639px) { .quiz { padding: 16px 16px 18px; } }
+  .list { scroll-margin-top: calc(64px + 1.5rem); } /* chừa header dính đầu trang */
+  .list:focus { outline: none; }
 
   /* Ô tìm + chip loại. Màn hẹp: chip một hàng vuốt ngang trong khung riêng, không làm trang tràn. */
   .controls { display: grid; gap: 14px; margin-bottom: 40px; }
@@ -249,6 +513,7 @@ const last = (name: string) => name.slice(cut(name))
     border: 1px dashed var(--border); border-radius: var(--radius-lg);
   }
   .empty__text { margin: 0; color: var(--muted-foreground); }
+  .empty__actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .empty__reset {
     font: inherit; font-size: 0.875rem; font-weight: 500; min-height: 36px; padding: 0 14px; cursor: pointer;
     color: var(--primary-text); background: transparent; border: 1px solid var(--primary-text); border-radius: 9999px;
