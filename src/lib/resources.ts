@@ -6,6 +6,10 @@
 //     trong ô Tên). Ô "Nhãn" là vài chữ ngắn cách nhau bằng dấu phẩy (vd "Thư viện code, Mã nguồn mở"),
 //     hiện thành nhãn trên thẻ. Chữ khác trong mục H2 (ngoài bảng) là lời dẫn của loại.
 //   - H2 "Chi tiết": mỗi H3 đặt tên trùng đúng tên một công cụ là phần "Chi tiết" mở ra trong thẻ đó.
+//   - H2 "Bộ câu hỏi" (tuỳ chọn): chữ trước H3 đầu là lời mời; mỗi H3 là một câu hỏi, đoạn văn dưới H3 là
+//     gợi ý, mỗi mục danh sách là một lựa chọn — chữ `code` trong mục là mã của lựa chọn, phần còn lại là
+//     chữ hiện ra. Cột tuỳ chọn "Lọc" của bảng ghi mã của công cụ (cách nhau bằng dấu phẩy). Quy tắc lọc:
+//     src/lib/resource-quiz.mjs. Không có mục này thì trang không có bộ câu hỏi; dòng không ghi "Lọc" vẫn build.
 //   - H2 không có bảng (vd "Liên quan") bị bỏ qua.
 
 export interface Tool {
@@ -21,6 +25,26 @@ export interface Tool {
   labels: string[]
   /** HTML của mục H3 cùng tên trong "Chi tiết"; rỗng nếu không có. */
   detail: string
+  /** Mã trong ô "Lọc" (chữ thường), dùng cho bộ câu hỏi; rỗng nếu ô trống hoặc bảng không có cột này. */
+  tokens: string[]
+}
+
+export interface QuizOption {
+  label: string
+  tokens: string[]
+}
+
+export interface Question {
+  text: string
+  /** Gợi ý dưới câu hỏi (chữ thuần); rỗng nếu không có. */
+  hint: string
+  options: QuizOption[]
+}
+
+export interface Quiz {
+  /** HTML lời mời trước câu hỏi đầu; rỗng nếu note không viết. */
+  intro: string
+  questions: Question[]
 }
 
 export interface Category {
@@ -33,6 +57,8 @@ export interface Category {
 export interface ResourceList {
   intro: string
   categories: Category[]
+  /** Bộ câu hỏi; null nếu note không có mục "Bộ câu hỏi" có câu hỏi dùng được. */
+  quiz: Quiz | null
 }
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' }
@@ -77,6 +103,52 @@ function hostOf(url: string): string {
   return host === 'github.com' ? host + u.pathname.replace(/\/+$/, '') : host
 }
 
+const tokensOf = (text: string) => [...new Set(text.normalize('NFC').toLowerCase().split(/[\s,·]+/).filter(Boolean))]
+
+/** Mục "Bộ câu hỏi": mỗi H3 một câu; câu ít hơn hai lựa chọn bị bỏ (báo lúc build). */
+function quizOf(body: string): Quiz | null {
+  const { head, sections } = splitBy(body, 'h3')
+  const questions = sections.flatMap(({ title, body }) => {
+    const list = body.match(/<ul\b[\s\S]*?<\/ul>/)?.[0] ?? ''
+    const options = [...list.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map(([, li]) => ({
+      label: textOf(li.replace(/<code\b[^>]*>[\s\S]*?<\/code>/g, '')).replace(/^[\s:—–-]+|[\s:—–-]+$/g, ''),
+      tokens: tokensOf([...li.matchAll(/<code\b[^>]*>([\s\S]*?)<\/code>/g)].map((m) => textOf(m[1])).join(' ')),
+    }))
+    const text = textOf(title)
+    if (options.length < 2) {
+      console.warn(`[resources] Câu hỏi cần ít nhất hai lựa chọn, bỏ qua: ${text}`)
+      return []
+    }
+    const hint = textOf(body.slice(0, list ? body.indexOf(list) : body.length))
+    return [{ text, hint, options }]
+  })
+  return questions.length ? { intro: head.trim(), questions } : null
+}
+
+/**
+ * Báo lúc build những mã gõ nhầm (mã của công cụ không thuộc câu nào, một mã nằm ở hai câu) và bỏ câu
+ * không công cụ nào mang mã của nó: câu ấy không lọc được gì. Không còn câu nào thì trang như cũ.
+ */
+function fitQuiz(quiz: Quiz, tools: Tool[]): Quiz | null {
+  const owner = new Map<string, number>()
+  quiz.questions.forEach((q, i) => {
+    for (const t of new Set(q.options.flatMap((o) => o.tokens))) {
+      if (owner.has(t) && owner.get(t) !== i) console.warn(`[resources] Mã "${t}" nằm ở hai câu hỏi; mỗi mã chỉ thuộc một câu.`)
+      owner.set(t, i)
+    }
+  })
+  for (const tool of tools) {
+    for (const t of tool.tokens) if (!owner.has(t)) console.warn(`[resources] ${tool.name}: mã "${t}" không thuộc câu hỏi nào.`)
+  }
+  const used = new Set(tools.flatMap((t) => t.tokens))
+  const questions = quiz.questions.filter((q) => {
+    if (q.options.some((o) => o.tokens.some((t) => used.has(t)))) return true
+    console.warn(`[resources] Không công cụ nào có mã của câu hỏi, bỏ qua: ${q.text}`)
+    return false
+  })
+  return questions.length ? { ...quiz, questions } : null
+}
+
 function toolsOf(table: string): Tool[] {
   const head = cells(table.match(/<thead\b[\s\S]*?<\/thead>/)?.[0] ?? '').map(key)
   const col = (test: (h: string) => boolean) => head.findIndex(test)
@@ -85,6 +157,7 @@ function toolsOf(table: string): Tool[] {
   const iDesc = col((h) => h.startsWith('dùng để') || h === 'mô tả')
   const iNote = col((h) => h === 'ghi chú')
   const iLabels = col((h) => h === 'nhãn')
+  const iTokens = col((h) => h === 'lọc')
   if (iName < 0) return []
   const body = table.match(/<tbody\b[\s\S]*?<\/tbody>/)?.[0] ?? ''
   return [...body.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/g)].flatMap(([, row]) => {
@@ -93,7 +166,8 @@ function toolsOf(table: string): Tool[] {
     const url = hrefOf(c[iLink] ?? '') ?? hrefOf(c[iName] ?? '')
     if (!name || !url || !/^https?:\/\//i.test(url)) return []
     const labels = textOf(c[iLabels] ?? '').split(/[,·]/).map((l) => l.trim()).filter(Boolean)
-    return [{ name, url, host: hostOf(url), desc: c[iDesc] ?? '', note: c[iNote] ?? '', labels, detail: '' }]
+    const tokens = tokensOf(textOf(c[iTokens] ?? ''))
+    return [{ name, url, host: hostOf(url), desc: c[iDesc] ?? '', note: c[iNote] ?? '', labels, detail: '', tokens }]
   })
 }
 
@@ -101,8 +175,13 @@ export function parseResources(html: string): ResourceList {
   const { head, sections } = splitBy(html, 'h2')
   const details = new Map<string, string>()
   const categories: Category[] = []
+  let quiz: Quiz | null = null
 
   for (const s of sections) {
+    if (key(s.title) === 'bộ câu hỏi') {
+      quiz = quizOf(s.body)
+      continue
+    }
     if (key(s.title) === 'chi tiết') {
       for (const d of splitBy(s.body, 'h3').sections) details.set(textOf(d.title), d.body.trim())
       continue
@@ -125,6 +204,7 @@ export function parseResources(html: string): ResourceList {
   }
   // Mục "Chi tiết" không khớp tên công cụ nào: báo lúc build thay vì lặng lẽ biến mất.
   for (const name of details.keys()) console.warn(`[resources] "Chi tiết" không khớp công cụ nào: ${name}`)
+  if (quiz) quiz = fitQuiz(quiz, categories.flatMap((c) => c.tools))
 
-  return { intro: head.replace(/<h1\b[\s\S]*?<\/h1>/, '').trim(), categories }
+  return { intro: head.replace(/<h1\b[\s\S]*?<\/h1>/, '').trim(), categories, quiz }
 }

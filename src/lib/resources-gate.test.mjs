@@ -3,6 +3,8 @@
 // publish: false; công tắc preview GTK_INCLUDE_DRAFTS mở đúng note được liệt kê và không mở
 // note Knowledge chưa publish. Kèm hợp đồng note → thẻ: mỗi dòng bảng có link thành một thẻ trong đúng
 // loại (H2), mục "Chi tiết" gắn vào thẻ cùng tên, ô "Nhãn" thành nhãn, logo commit sẵn phục vụ từ chính site.
+// Và hợp đồng note → bộ câu hỏi: mục "Bộ câu hỏi" thành các câu và lựa chọn kèm mã, ô "Lọc" thành mã của
+// thẻ; bảng không có cột "Lọc" vẫn build được.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
@@ -14,6 +16,7 @@ const RESOURCE_SLUG = '2026-12-10-tai-nguyen'
 const RESOURCE_TEXT = 'cau-chot-resource-chua-publish-7f3a'
 const DRAFT_TEXT = 'cau-chot-knowledge-chua-publish-91c2'
 const DETAIL_TEXT = 'cau-chot-chi-tiet-cong-cu-b-5d0e'
+const QUIZ_HINT = 'cau-chot-goi-y-cau-hoi-2b8c'
 
 const vault = mkdtempSync(path.join(tmpdir(), 'resources-gate-'))
 const note = (dir, stem, front, body) => {
@@ -29,8 +32,15 @@ note('Resources', RESOURCE_SLUG, 'title: "Tài nguyên"\npublish: false', [
   '| Không link | | dòng-thiếu-link-bị-bỏ |', '',
   '## Loại hai', '',
   // Link có logo commit sẵn trong src/assets/resource-icons/ (Three.js); Công cụ A không có logo.
-  '| Tên | Link | Dùng để làm gì | Ghi chú | Nhãn |', '|---|---|---|---|---|',
-  '| Công cụ B | https://github.com/mrdoob/three.js | Mô tả B | Ghi chú B | Nhãn một, Nhãn hai |', '',
+  // Chỉ bảng này có cột "Lọc"; bảng "Loại một" thiếu cột là trường hợp note cũ.
+  '| Tên | Link | Dùng để làm gì | Ghi chú | Nhãn | Lọc |', '|---|---|---|---|---|---|',
+  '| Công cụ B | https://github.com/mrdoob/three.js | Mô tả B | Ghi chú B | Nhãn một, Nhãn hai | 3d, gpu |', '',
+  '## Bộ câu hỏi', '', 'Lời mời làm bộ câu hỏi.', '',
+  '### Bạn cần gì?', '', QUIZ_HINT, '',
+  '- `3d` Làm 3D', '- `video` `anh` Làm video', '',
+  '### Câu một lựa chọn bị bỏ', '', '- `le` Chỉ một', '',
+  '### Câu không công cụ nào có mã bị bỏ', '', '- `x1` Một', '- `x2` Hai', '',
+  '### Bạn có GPU không?', '', '- `gpu` Có', '- Không', '',
   '## Chi tiết', '', '### Công cụ B', '', DETAIL_TEXT,
 ].join('\n'))
 
@@ -94,4 +104,28 @@ test('mỗi dòng bảng có link thành một thẻ trong đúng loại; "Chi t
   assert.match(a.card, /tool__logo--letter[^>]*>C</)
   // Trình duyệt người xem không tải ảnh từ trang khác.
   assert.doesNotMatch(html, /<img[^>]+src="(https?:)?\/\//)
+})
+
+test('mục "Bộ câu hỏi" thành câu hỏi kèm mã (bỏ câu thiếu lựa chọn hoặc không lọc được ai); ô "Lọc" thành mã của thẻ; không có JS thì bộ câu hỏi ẩn', () => {
+  const html = readFileSync(path.join(preview(), 'vi/resources/index.html'), 'utf8')
+  const quiz = html.match(/<section[^>]*data-quiz[^>]*>[\s\S]*?<\/section>/)?.[0] ?? ''
+  // Ẩn sẵn trong HTML; script mới bỏ ẩn. Không có JS người xem thấy cả danh sách như cũ.
+  assert.match(quiz, /^<section[^>]*\shidden[\s>]/)
+  assert.ok(quiz.includes('Lời mời làm bộ câu hỏi.'))
+  assert.deepEqual([...quiz.matchAll(/<h3[^>]*id="quiz-q-\d+"[^>]*>([^<]*)</g)].map((m) => m[1]), ['Bạn cần gì?', 'Bạn có GPU không?'])
+  assert.ok(quiz.includes(QUIZ_HINT))
+  // Mỗi lựa chọn: mã (các chữ `code` đầu dòng) và chữ hiện ra; lựa chọn không mã có mã rỗng.
+  const options = [...quiz.matchAll(/<button[^>]*data-quiz-option[^>]*>/g)].map((m) => [
+    m[0].match(/data-tokens="([^"]*)"/)?.[1] ?? '',
+    m[0].match(/data-label="([^"]*)"/)?.[1],
+  ])
+  assert.deepEqual(options, [['3d', 'Làm 3D'], ['video anh', 'Làm video'], ['gpu', 'Có'], ['', 'Không']])
+  // Mã của thẻ: B lấy từ ô "Lọc"; A ở bảng không có cột "Lọc" thì không có mã (câu hỏi không lọc nó).
+  const tokensOf = (tool) => {
+    const tag = html.match(new RegExp(`<li class="tool"[^>]*data-tool="${tool}"[^>]*>`))?.[0] ?? ''
+    return tag.match(/data-tokens="([^"]*)"/)?.[1] ?? ''
+  }
+  assert.deepEqual([tokensOf('Công cụ A'), tokensOf('Công cụ B')], ['', '3d gpu'])
+  // Mục "Bộ câu hỏi" không thành một loại công cụ: chỉ hai loại có bảng.
+  assert.equal(html.match(/<section class="cat"/g)?.length, 2)
 })
