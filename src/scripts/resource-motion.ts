@@ -1,6 +1,7 @@
 // Chuyển động của trang Tài nguyên, bằng Web Animations API (không thư viện). Chỉ đổi opacity và
 // transform nên không đẩy bố cục; không có gì bị CSS ẩn sẵn, nên không có JS hay hiệu ứng lỗi thì
-// nội dung vẫn hiện bình thường. Người dùng chọn giảm chuyển động: mọi hàm ở đây không làm gì.
+// nội dung vẫn hiện bình thường. Người dùng chọn giảm chuyển động: không hiệu ứng nào chạy, và scrollTo
+// nhảy thẳng tới nơi thay vì cuộn mượt.
 const reduce = matchMedia('(prefers-reduced-motion: reduce)')
 const EASE = 'cubic-bezier(0.16, 1, 0.3, 1)' // --ease-enter của site
 

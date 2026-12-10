@@ -278,17 +278,16 @@ const last = (name: string) => name.slice(cut(name))
       empty.hidden = shown > 0
       resetQuiz.hidden = !answers.some((a) => a != null)
       const text = shown === total ? `${total} công cụ` : `${shown} / ${total} công cụ khớp`
-      if (result.textContent !== text) {
-        result.textContent = text
-        if (motion === 'list') swap(result)
-      }
-      if (quizEl) renderQuiz(shown)
+      const textChanged = result.textContent !== text
+      result.textContent = text // ghi lại cả khi không đổi, để trình đọc màn hình đọc lại kết quả
+      if (textChanged && motion === 'list') swap(result)
+      if (quizEl) renderQuiz(shown, motion !== 'none')
       if (changed && motion === 'typing') rise(appeared)
       if (changed && motion === 'list')
         rise(sections.filter((s) => !s.el.hidden).flatMap((s) => [s.title, ...s.cards.filter((c) => !c.card.hidden).map((c) => c.card)]))
     }
 
-    const renderQuiz = (shown: number) => {
+    const renderQuiz = (shown: number, animate: boolean) => {
       const q = (sel: string) => quizEl!.querySelector<HTMLElement>(sel)!
       const inStep = current >= 0 && current < steps.length
       const done = current === steps.length
@@ -302,7 +301,7 @@ const last = (name: string) => name.slice(cut(name))
       const countText = `Còn ${shown} / ${total} công cụ`
       if (count.textContent !== countText) {
         count.textContent = countText
-        swap(count)
+        if (animate) swap(count)
       }
       q('[data-quiz-meter]').style.transform = `scaleX(${done ? 1 : inStep ? current / steps.length : 0})`
       steps.forEach((s, i) => (s.el.hidden = i !== current))
@@ -407,8 +406,12 @@ const last = (name: string) => name.slice(cut(name))
         quizEl.querySelector<HTMLElement>('[data-quiz-start]')!.focus()
       })
       // Tới danh sách: cuộn mượt (hoặc nhảy thẳng nếu giảm chuyển động) và đưa focus vào đầu danh sách.
+      // Ctrl/Cmd/Shift/Alt-click để trình duyệt tự xử lý (mở tab mới…); vẫn thêm #danh-sach vào lịch sử
+      // như liên kết thường, để nút Quay lại đưa người dùng về bộ câu hỏi.
       quizEl.querySelector('[data-quiz-to-list]')!.addEventListener('click', (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
         e.preventDefault()
+        if (location.hash !== '#danh-sach') history.pushState(null, '', '#danh-sach')
         const list = root.querySelector<HTMLElement>('#danh-sach')!
         list.focus({ preventScroll: true })
         scrollTo(list)
@@ -666,6 +669,11 @@ const last = (name: string) => name.slice(cut(name))
   @media (prefers-reduced-motion: no-preference) {
     .quiz__opt, .quiz__go, .chip > span, .empty__reset { transition-property: border-color, background-color, transform; transition-duration: var(--duration-fast), var(--duration-fast), 450ms; transition-timing-function: var(--ease-enter), var(--ease-enter), cubic-bezier(0.34, 1.4, 0.64, 1); }
     .quiz__opt:not([aria-disabled="true"]):active, .quiz__go:active, .chip:active > span, .empty__reset:active { transform: scale(0.96); transition-duration: var(--duration-fast), var(--duration-fast), 100ms; }
+    /* Nút co lại thì vùng bấm cũng co: nhả tay sát mép sẽ rơi ra ngoài và mất cú bấm. Lớp trong suốt
+       rộng hơn nút 3% mỗi phía (chỉ khi đang nhấn) giữ vùng bấm bằng cỡ cũ. Chip không cần: ô input
+       phủ chip không co. */
+    .quiz__opt, .quiz__go, .empty__reset { position: relative; }
+    .quiz__opt:not([aria-disabled="true"]):active::after, .quiz__go:active::after, .empty__reset:active::after { content: ''; position: absolute; inset: -3%; }
     .quiz__meter span { transition: transform var(--duration-section) var(--ease-enter); }
     .tool__ext { transition: transform var(--duration-micro) var(--ease-enter), color var(--duration-micro) var(--ease-enter); }
     @media (hover: hover) { .tool__name a:hover .tool__ext { transform: translate(2px, -2px); color: currentColor; } }
