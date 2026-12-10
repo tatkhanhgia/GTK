@@ -145,10 +145,11 @@ const total = list.categories.reduce((n, c) => n + c.tools.length, 0)
   .page { margin: 0 auto; max-width: 1200px; padding: 64px 24px 96px; }
   .page-head { margin-bottom: 32px; }
   .page-title { font-family: var(--font-heading); font-size: 2.75rem; font-weight: 700; margin: 0; letter-spacing: -0.03em; }
-  .page-intro { max-width: 65ch; margin-top: 12px; font-size: 1.05rem; line-height: 1.65; color: var(--muted-foreground); }
+  .page-intro { max-width: 36em; margin-top: 12px; font-size: 1.05rem; line-height: 1.65; color: var(--muted-foreground); }
   .page-intro :global(p) { margin: 0 0 0.6em; }
   @media (max-width: 639px) { .page-intro { font-size: 0.9375rem; } }
-  /* Chữ chạy trong trang: trình duyệt dàn lại vài dòng cuối để không còn một chữ lẻ ở dòng cuối. */
+  /* Chữ chạy trong trang: trình duyệt dàn lại vài dòng cuối để không còn một chữ lẻ ở dòng cuối.
+     Độ rộng đoạn văn tính bằng em (~70 ký tự/dòng); ch của font này rộng, 65ch ra ~90 ký tự. */
   .page-intro, .tool :global(:is(.tool__desc, .tool__note)), .cat__intro, .tool__prose { text-wrap: pretty; }
   .page-meta { margin: 16px 0 0; font-size: 0.875rem; font-weight: 500; color: var(--foreground); }
 
@@ -214,7 +215,7 @@ const total = list.categories.reduce((n, c) => n + c.tools.length, 0)
     font-family: var(--font-heading); font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em;
   }
   .cat__n { font-size: 0.875rem; font-weight: 500; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
-  .cat__intro { max-width: 65ch; margin-top: 8px; font-size: 0.9375rem; line-height: 1.6; color: var(--muted-foreground); }
+  .cat__intro { max-width: 36em; margin-top: 8px; font-size: 0.9375rem; line-height: 1.6; color: var(--muted-foreground); }
   .cat__intro :global(p) { margin: 0 0 0.5em; }
   .cat__intro :global(ul) { margin: 0 0 0.5em; padding-left: 1.3em; list-style: disc; }
 
@@ -250,7 +251,7 @@ const total = list.categories.reduce((n, c) => n + c.tools.length, 0)
     border-radius: 4px;
   }
   .tool__detail summary:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-  .tool__prose { max-width: 70ch; margin-top: 10px; font-size: 0.9375rem; line-height: 1.65; color: var(--card-foreground); }
+  .tool__prose { max-width: 38em; margin-top: 10px; font-size: 0.9375rem; line-height: 1.65; color: var(--card-foreground); }
   .tool__prose :global(:is(p, ul, ol, blockquote, pre)) { margin: 0.7em 0; }
   .tool__prose > :global(:first-child) { margin-top: 0; }
   .tool__prose :global(:is(ul, ol)) { padding-left: 1.3em; }
