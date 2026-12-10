@@ -4,6 +4,7 @@
 // <768px: nếu có từ hai mục nav trở lên, nav giữa ẩn, thay bằng nút menu mở overlay toàn màn hình (#mobile-menu).
 import Logo from './Logo.astro'
 import ThemeToggle from './ThemeToggle.astro'
+import { getResourcePage } from '@/lib/snapshot'
 
 const path = Astro.url.pathname
 const segments = path.split('/').filter(Boolean)
@@ -19,6 +20,8 @@ const isVi = locale === 'vi'
 
 const navLinks = [
   { href: '/blog', label: isVi ? 'Blog' : 'Blog' },
+  // Chỉ có khi note Tài nguyên đã qua cổng publish (xem getResourcePage).
+  ...((await getResourcePage()) ? [{ href: '/resources', label: isVi ? 'Tài nguyên' : 'Resources' }] : []),
   // Tạm ẩn theo yêu cầu sir — mở lại khi triển khai products.
   // { href: '/products', label: isVi ? 'Sản phẩm' : 'Products' },
   // Tạm ẩn cho tới khi trang có nội dung thật (route /about và /me vẫn còn).

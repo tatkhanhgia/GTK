@@ -5,8 +5,9 @@ import type { ImageMetadata } from 'astro'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { topicLabel } from './topics'
-import { KNOWLEDGE_DIR } from './vault.mjs'
+import { KNOWLEDGE_DIR, RESOURCES_DIR } from './vault.mjs'
 import { inlineSvg } from './remark-inline-diagrams.mjs'
+import { parseResources, type ResourceList } from './resources'
 
 export type Locale = 'vi' | 'en'
 
@@ -116,3 +117,25 @@ export async function getPost(locale: Locale, slug: string): Promise<Post | unde
 }
 
 export { render }
+
+// ── Trang "Tài nguyên": nguồn = một note trong vault Resources/ ─────────────
+// Cùng cổng publish với bài viết: note chỉ ra web khi publish: true, hoặc khi slug của nó được liệt
+// kê trong GTK_INCLUDE_DRAFTS (build preview). Không qua cổng thì không có trang và không có mục menu.
+export const RESOURCE_SLUG = '2026-12-10-tai-nguyen'
+
+export interface ResourcePage {
+  entry: CollectionEntry<'resources'>
+  list: ResourceList
+}
+
+export async function getResourcePage(): Promise<ResourcePage | undefined> {
+  // Vault không có thư mục Resources/ (vd máy khác): không có trang, và tránh Astro cảnh báo collection rỗng ở mọi trang.
+  if (!existsSync(RESOURCES_DIR)) return undefined
+  const [entry] = await getCollection(
+    'resources',
+    ({ id, data }) => id === RESOURCE_SLUG && (data.publish === true || DRAFT_SLUGS.has(id)),
+  )
+  if (!entry) return undefined
+  // HTML do chính pipeline markdown của Astro render (wikilink, code block… giống bài viết).
+  return { entry, list: parseResources(entry.rendered?.html ?? '') }
+}

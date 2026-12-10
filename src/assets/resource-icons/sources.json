@@ -1,0 +1,193 @@
+{
+  "aixzd.com.png": {
+    "page": "https://aixzd.com",
+    "icon": "https://aixzd.com/app/static/favicon/180.png",
+    "source": "180×180"
+  },
+  "astryx.atmeta.com.png": {
+    "page": "https://astryx.atmeta.com",
+    "icon": "https://astryx.atmeta.com/favicon.svg",
+    "source": "svg"
+  },
+  "atlassian.design.png": {
+    "page": "https://atlassian.design",
+    "icon": "https://atlassian.design/assets/ee68dc9f9dd3/icons/icon-512x512.png?v=f3b457b5551bdc77176991812213b3c8",
+    "source": "512×512"
+  },
+  "carbondesignsystem.com.png": {
+    "page": "https://carbondesignsystem.com",
+    "icon": "https://www.carbondesignsystem.com/favicon.svg",
+    "source": "svg"
+  },
+  "contentcore.xyz.png": {
+    "page": "https://contentcore.xyz/",
+    "icon": "https://freight.cargo.site/t/original/i/190e60d20cfce502e75859eac8f317c83c0b34378cfa4819ae4d0b34f9ba8c8f/Icon.ico",
+    "source": "96×96"
+  },
+  "developer.mozilla.org.png": {
+    "page": "https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion",
+    "icon": "https://developer.mozilla.org/apple-touch-icon.png",
+    "source": "192×192"
+  },
+  "github.com-airbnb-lottie-web.png": {
+    "page": "https://github.com/airbnb/lottie-web",
+    "icon": "https://github.com/airbnb.png?size=128",
+    "source": "128×128"
+  },
+  "github.com-antgroup-echomimic-v2.png": {
+    "page": "https://github.com/antgroup/echomimic_v2",
+    "icon": "https://github.com/antgroup.png?size=128",
+    "source": "128×128"
+  },
+  "github.com-babylonjs-babylon.js.png": {
+    "page": "https://github.com/BabylonJS/Babylon.js",
+    "icon": "https://github.com/BabylonJS.png?size=128",
+    "source": "128×128"
+  },
+  "github.com-blender-blender.png": {
+    "page": "https://github.com/blender/blender",
+    "icon": "https://developer.blender.org/docs/resources/img/favicon.svg",
+    "source": "svg"
+  },
+  "github.com-bytedance-latentsync.png": {
+    "page": "https://github.com/bytedance/LatentSync",
+    "icon": "https://github.com/bytedance.png?size=128",
+    "source": "128×128"
+  },
+  "github.com-createjs-tweenjs.png": {
+    "page": "https://github.com/CreateJS/TweenJS",
+    "icon": "https://createjs.com/assets/favicons/apple-touch-icon-180x180.png",
+    "source": "180×180"
+  },
+  "github.com-godotengine-godot.png": {
+    "page": "https://github.com/godotengine/godot",
+    "icon": "https://godotengine.org/assets/favicon.svg",
+    "source": "svg"
+  },
+  "github.com-googlechrome-modern-web-guidance.png": {
+    "page": "https://github.com/GoogleChrome/modern-web-guidance",
+    "icon": "https://github.com/GoogleChrome.png?size=128",
+    "source": "128×128"
+  },
+  "github.com-juliangarnier-anime.png": {
+    "page": "https://github.com/juliangarnier/anime",
+    "icon": "https://animejs.com/assets/images/favicon.png",
+    "source": "64×64"
+  },
+  "github.com-konvajs-konva.png": {
+    "page": "https://github.com/konvajs/konva",
+    "icon": "https://konvajs.org/img/favicon.ico",
+    "source": "48×48"
+  },
+  "github.com-kwaivgi-liveportrait.png": {
+    "page": "https://github.com/KwaiVGI/LivePortrait",
+    "icon": "https://github.com/KwaiVGI.png?size=128",
+    "source": "420×420"
+  },
+  "github.com-lume-lume.png": {
+    "page": "https://github.com/lume/lume",
+    "icon": "https://github.com/lume.png?size=128",
+    "source": "128×128"
+  },
+  "github.com-manimcommunity-manim.png": {
+    "page": "https://github.com/ManimCommunity/manim",
+    "icon": "https://www.manim.community/apple-touch-icon.png",
+    "source": "180×180"
+  },
+  "github.com-motion-canvas-motion-canvas.png": {
+    "page": "https://github.com/motion-canvas/motion-canvas",
+    "icon": "https://motion-canvas.io/img/favicon.svg",
+    "source": "svg"
+  },
+  "github.com-motiondivision-motion.png": {
+    "page": "https://github.com/motiondivision/motion",
+    "icon": "https://motion.dev/apple-touch-icon.png",
+    "source": "180×180"
+  },
+  "github.com-mrdoob-three.js.png": {
+    "page": "https://github.com/mrdoob/three.js",
+    "icon": "https://threejs.org/files/favicon.ico",
+    "source": "64×64"
+  },
+  "github.com-opentalker-sadtalker.png": {
+    "page": "https://github.com/OpenTalker/SadTalker",
+    "icon": "https://github.com/OpenTalker.png?size=128",
+    "source": "128×128"
+  },
+  "github.com-remotion-dev-skills.png": {
+    "page": "https://github.com/remotion-dev/skills",
+    "icon": "https://github.com/remotion-dev.png?size=128",
+    "source": "128×128"
+  },
+  "github.com-tmelyralab-musetalk.png": {
+    "page": "https://github.com/TMElyralab/MuseTalk",
+    "icon": "https://github.com/TMElyralab.png?size=128",
+    "source": "128×128"
+  },
+  "lucianlabs.dev.png": {
+    "page": "https://lucianlabs.dev/en/uxui-prompt/",
+    "icon": "https://lucianlabs.dev/favicon.svg",
+    "source": "svg"
+  },
+  "lucide.dev.png": {
+    "page": "https://lucide.dev/icons/categories",
+    "icon": "https://lucide.dev/apple-touch-icon.png",
+    "source": "180×180"
+  },
+  "m3.material.io.png": {
+    "page": "https://m3.material.io/components/navigation-rail/overview",
+    "icon": "https://m3.material.io/static/assets/m3-favicon-apple-touch.png",
+    "source": "180×180"
+  },
+  "meshy.ai.png": {
+    "page": "https://www.meshy.ai/vi/education",
+    "icon": "https://www.meshy.ai/favicon.ico",
+    "source": "48×48"
+  },
+  "mobbin.com.png": {
+    "page": "https://mobbin.com",
+    "icon": "https://mobbin.com/mobbin-marketing-pages/images/apple-touch-icon.png",
+    "source": "180×180"
+  },
+  "phosphoricons.com.png": {
+    "page": "https://phosphoricons.com",
+    "icon": "https://phosphoricons.com/favicon-192.png",
+    "source": "192×192"
+  },
+  "polaris.shopify.com.png": {
+    "page": "https://polaris.shopify.com",
+    "icon": "https://shopify.dev/favicon.ico",
+    "source": "48×48"
+  },
+  "reactbits.dev.png": {
+    "page": "https://reactbits.dev/",
+    "icon": "https://reactbits.dev/apple-touch-icon.png",
+    "source": "180×180"
+  },
+  "shaders.com.png": {
+    "page": "https://shaders.com/",
+    "icon": "https://shaders.com/icon.svg",
+    "source": "svg",
+    "tile": "dark"
+  },
+  "studio.tripo3d.ai.png": {
+    "page": "https://studio.tripo3d.ai/",
+    "icon": "https://studio.tripo3d.ai/favicon.svg",
+    "source": "svg"
+  },
+  "toools.design.png": {
+    "page": "https://www.toools.design",
+    "icon": "https://www.toools.design/apple-touch-icon.png",
+    "source": "180×180"
+  },
+  "uiuxshowcase.com.png": {
+    "page": "https://uiuxshowcase.com/free-design-systems-directory-resources/",
+    "icon": "https://uiuxshowcase.com/wp-content/uploads/2026/09/small-logo-2026.svg",
+    "source": "svg"
+  },
+  "w3.org.png": {
+    "page": "https://www.w3.org/WAI/WCAG22/quickref/",
+    "icon": "https://www.w3.org/favicon.ico",
+    "source": "48×48"
+  }
+}
