@@ -67,9 +67,10 @@ const last = (name: string) => name.slice(cut(name))
         <div class="quiz__panel" data-quiz-done hidden>
           <h3 class="quiz__q" tabindex="-1" data-quiz-done-title></h3>
           <ul class="quiz__picked" role="list" aria-label="Câu trả lời của bạn" data-quiz-picked></ul>
-          <a class="quiz__go" href="#danh-sach">Xem danh sách</a>
+          <a class="quiz__go" href="#danh-sach" data-quiz-to-list>Xem danh sách</a>
         </div>
         <div class="quiz__bar" data-quiz-bar hidden>
+          <div class="quiz__meter" aria-hidden="true"><span data-quiz-meter></span></div>
           <p class="quiz__count" data-quiz-count></p>
           <div class="quiz__actions">
             <button class="quiz__link" type="button" data-quiz-back>← Câu trước</button>
@@ -108,6 +109,19 @@ const last = (name: string) => name.slice(cut(name))
       </fieldset>
       <p class="result" role="status" aria-live="polite" data-result></p>
     </div>
+    <script is:inline>
+      // Hiện bộ câu hỏi và ô tìm ngay lúc trình duyệt đọc tới đây, trước khi vẽ danh sách: hiện sau khi
+      // vẽ thì cả danh sách bị đẩy xuống (layout shift). Script chính không chạy được (lỗi, bị chặn)
+      // thì tới lúc load ẩn lại, để không còn nút bấm không làm gì. Không có JS: cả hai vẫn ẩn.
+      ;(function () {
+        var els = document.querySelectorAll('[data-quiz], [data-controls]')
+        for (var i = 0; i < els.length; i++) els[i].hidden = false
+        addEventListener('load', function () {
+          if (document.querySelector('[data-resources][data-ready]')) return
+          for (var i = 0; i < els.length; i++) els[i].hidden = true
+        })
+      })()
+    </script>
 
     <div class="list" id="danh-sach" tabindex="-1">
     <div class="empty" data-empty hidden>
@@ -181,6 +195,7 @@ const last = (name: string) => name.slice(cut(name))
   // Lọc trên trình duyệt: từ khoá (không phân biệt dấu, mọi từ đều phải khớp) × loại đang chọn × câu trả
   // của bộ câu hỏi (quy tắc trong src/lib/resource-quiz.mjs).
   import { nextQuestion, optionCounts, passes } from '@/lib/resource-quiz.mjs'
+  import { pop, rise, scrollTo, swap } from '@/scripts/resource-motion'
 
   const root = document.querySelector<HTMLElement>('[data-resources]')
   if (root) {
@@ -194,6 +209,7 @@ const last = (name: string) => name.slice(cut(name))
     const sections = [...root.querySelectorAll<HTMLElement>('[data-cat]')].map((el) => ({
       el,
       cat: el.dataset.cat!,
+      title: el.querySelector<HTMLElement>('.cat__title')!,
       count: el.querySelector<HTMLElement>('.cat__n')!,
       cards: [...el.querySelectorAll<HTMLElement>('[data-search]')].map((card) => ({
         card,
@@ -222,6 +238,8 @@ const last = (name: string) => name.slice(cut(name))
     let trail: number[] = []
     // Lựa chọn cũ của câu vừa quay lại, để đánh dấu trên nút.
     let pressed: number | null = null
+    // Khung đang hiện ở lần vẽ trước, để biết lúc nào đổi câu và đổi theo chiều nào.
+    let drawn = -1
 
     const baseMatch = (text: string, cardCat: string, cat: string, words: string[]) =>
       (!cat || cat === cardCat) && words.every((w) => text.includes(w))
@@ -235,13 +253,21 @@ const last = (name: string) => name.slice(cut(name))
       return cards.filter((c) => baseMatch(c.text, c.cat, cat, words) && passes(c.tokens, questions, answers)).map((c) => c.tokens)
     }
 
-    const apply = () => {
+    // motion: 'list' = danh sách đổi thì các thẻ đang trên màn hình nổi lên lại theo thứ tự (chọn loại,
+    // trả lời câu hỏi); 'typing' = chỉ thẻ vừa hiện lại mới nổi lên, để gõ từng chữ không làm cả lưới nháy.
+    const apply = (motion: 'list' | 'typing' | 'none' = 'list') => {
       const { cat, words } = filters()
       let shown = 0
+      let changed = false
+      const appeared: HTMLElement[] = []
       for (const s of sections) {
         let inSection = 0
         for (const c of s.cards) {
           const match = baseMatch(c.text, s.cat, cat, words) && passes(c.tokens, questions, answers)
+          if (match === c.card.hidden) {
+            changed = true
+            if (match) appeared.push(c.card)
+          }
           c.card.hidden = !match
           if (match) inSection++
         }
@@ -251,8 +277,15 @@ const last = (name: string) => name.slice(cut(name))
       }
       empty.hidden = shown > 0
       resetQuiz.hidden = !answers.some((a) => a != null)
-      result.textContent = shown === total ? `${total} công cụ` : `${shown} / ${total} công cụ khớp`
+      const text = shown === total ? `${total} công cụ` : `${shown} / ${total} công cụ khớp`
+      if (result.textContent !== text) {
+        result.textContent = text
+        if (motion === 'list') swap(result)
+      }
       if (quizEl) renderQuiz(shown)
+      if (changed && motion === 'typing') rise(appeared)
+      if (changed && motion === 'list')
+        rise(sections.filter((s) => !s.el.hidden).flatMap((s) => [s.title, ...s.cards.filter((c) => !c.card.hidden).map((c) => c.card)]))
     }
 
     const renderQuiz = (shown: number) => {
@@ -265,7 +298,13 @@ const last = (name: string) => name.slice(cut(name))
       q('[data-quiz-skip]').hidden = !inStep
       q('[data-quiz-restart]').hidden = !done
       q('[data-quiz-back]').hidden = !(done ? trail.length > 0 : trail.length > 1)
-      q('[data-quiz-count]').textContent = `Còn ${shown} / ${total} công cụ`
+      const count = q('[data-quiz-count]')
+      const countText = `Còn ${shown} / ${total} công cụ`
+      if (count.textContent !== countText) {
+        count.textContent = countText
+        swap(count)
+      }
+      q('[data-quiz-meter]').style.transform = `scaleX(${done ? 1 : inStep ? current / steps.length : 0})`
       steps.forEach((s, i) => (s.el.hidden = i !== current))
       if (inStep) {
         const s = steps[current]
@@ -295,6 +334,18 @@ const last = (name: string) => name.slice(cut(name))
           }),
         )
         picked.hidden = picked.childElementCount === 0
+      }
+      // Đổi câu: khung mới trượt vào từ phải khi đi tới, từ trái khi lùi lại; các dòng vào lần lượt.
+      if (current !== drawn) {
+        const dir = current > drawn ? 1 : -1
+        drawn = current
+        const panel = inStep ? steps[current].el : q(done ? '[data-quiz-done]' : '[data-quiz-intro]')
+        // Từng dòng của khung, theo thứ tự; nhóm lựa chọn tách thành từng nút, chip kết quả có hiệu ứng riêng.
+        const parts = [...panel.children].flatMap((el) =>
+          (el as HTMLElement).hidden || el.matches('.quiz__picked') ? [] : el.matches('.quiz__opts') ? [...el.children] : [el],
+        )
+        rise(parts, { x: 16 * dir, y: 0, step: 30, cap: 240, duration: 360 })
+        if (done) pop([...q('[data-quiz-picked]').children])
       }
     }
 
@@ -355,9 +406,16 @@ const last = (name: string) => name.slice(cut(name))
         apply()
         quizEl.querySelector<HTMLElement>('[data-quiz-start]')!.focus()
       })
+      // Tới danh sách: cuộn mượt (hoặc nhảy thẳng nếu giảm chuyển động) và đưa focus vào đầu danh sách.
+      quizEl.querySelector('[data-quiz-to-list]')!.addEventListener('click', (e) => {
+        e.preventDefault()
+        const list = root.querySelector<HTMLElement>('#danh-sach')!
+        list.focus({ preventScroll: true })
+        scrollTo(list)
+      })
     }
 
-    query.addEventListener('input', apply)
+    query.addEventListener('input', () => apply('typing'))
     root.addEventListener('change', (e) => {
       if ((e.target as HTMLInputElement).name === 'resource-cat') apply()
     })
@@ -373,9 +431,9 @@ const last = (name: string) => name.slice(cut(name))
       apply()
       query.focus()
     })
-    root.querySelector<HTMLElement>('[data-controls]')!.hidden = false
-    if (quizEl) quizEl.hidden = false
-    apply()
+    // Script inline sau ô tìm đã hiện bộ câu hỏi và ô tìm; cờ này báo cho nó là trang đã chạy được.
+    root.dataset.ready = ''
+    apply('none')
   }
 </script>
 
@@ -408,7 +466,8 @@ const last = (name: string) => name.slice(cut(name))
   [hidden] { display: none !important; }
 
   /* Bộ câu hỏi: một khung nhạt phía trên ô tìm; mỗi lúc hiện một câu, lựa chọn là nút lớn kèm số công cụ
-     còn lại nếu chọn. Không có hiệu ứng chuyển cảnh, nên không cần nhánh prefers-reduced-motion riêng. */
+     còn lại nếu chọn. Hiệu ứng đổi câu, đổi số và thẻ nổi lên do src/scripts/resource-motion.ts lo; phần
+     CSS (nhấn nút, thanh tiến độ, mũi tên) nằm trong khối prefers-reduced-motion: no-preference cuối file. */
   .quiz {
     display: grid; gap: 12px; margin-bottom: 32px; padding: 20px 24px 22px;
     border: 1px solid var(--border); border-radius: var(--radius-xl);
@@ -450,10 +509,10 @@ const last = (name: string) => name.slice(cut(name))
     padding: 4px 10px; border-radius: 9999px; font-size: 0.8125rem; font-weight: 500;
     color: var(--foreground); background: var(--card); border: 1px solid var(--border);
   }
-  .quiz__bar {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
-    padding-top: 12px; border-top: 1px solid var(--border);
-  }
+  .quiz__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+  /* Thanh tiến độ thay cho đường kẻ trên thanh công cụ: phần tô là tỉ lệ câu đã đi qua. */
+  .quiz__meter { flex: 0 0 100%; height: 2px; margin-bottom: 4px; overflow: hidden; border-radius: 9999px; background: var(--border); }
+  .quiz__meter span { display: block; height: 100%; background: var(--primary); transform: scaleX(0); transform-origin: left; }
   .quiz__count { margin: 0; font-size: 0.875rem; font-weight: 500; font-variant-numeric: tabular-nums; }
   .quiz__actions { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-inline: -8px; }
   .quiz__link {
@@ -506,7 +565,7 @@ const last = (name: string) => name.slice(cut(name))
     }
     .chips::-webkit-scrollbar { display: none; }
   }
-  .result { margin: 0; font-size: 0.8125rem; color: var(--muted-foreground); }
+  .result { min-height: 1lh; margin: 0; font-size: 0.8125rem; color: var(--muted-foreground); } /* giữ chỗ trước khi script điền chữ */
 
   .empty {
     display: grid; justify-items: start; gap: 12px; margin-bottom: 40px; padding: 24px;
@@ -601,4 +660,14 @@ const last = (name: string) => name.slice(cut(name))
   .tool__prose :global(blockquote > *) { margin: 0; }
   .tool__prose :global(pre) { overflow-x: auto; padding: 0.85rem 1rem; border-radius: var(--radius); font-size: 0.85em; }
   .tool__prose :global(pre code) { background: transparent; padding: 0; }
+
+  /* Chuyển động bằng CSS, chỉ khi người dùng không chọn giảm chuyển động. Chỉ đổi transform nên không
+     xô bố cục. Nút co lại một chút khi nhấn; mũi tên ↗ nhích theo hướng nó chỉ khi rê chuột vào tên. */
+  @media (prefers-reduced-motion: no-preference) {
+    .quiz__opt, .quiz__go, .chip > span, .empty__reset { transition-property: border-color, background-color, transform; transition-duration: var(--duration-fast), var(--duration-fast), 450ms; transition-timing-function: var(--ease-enter), var(--ease-enter), cubic-bezier(0.34, 1.4, 0.64, 1); }
+    .quiz__opt:not([aria-disabled="true"]):active, .quiz__go:active, .chip:active > span, .empty__reset:active { transform: scale(0.96); transition-duration: var(--duration-fast), var(--duration-fast), 100ms; }
+    .quiz__meter span { transition: transform var(--duration-section) var(--ease-enter); }
+    .tool__ext { transition: transform var(--duration-micro) var(--ease-enter), color var(--duration-micro) var(--ease-enter); }
+    @media (hover: hover) { .tool__name a:hover .tool__ext { transform: translate(2px, -2px); color: currentColor; } }
+  }
 </style>
