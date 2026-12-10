@@ -1,9 +1,10 @@
 // Đọc HTML đã render của note "Tài nguyên" (vault Resources/) thành danh sách công cụ theo loại.
 // Cấu trúc note — sir thêm công cụ bằng cách thêm một dòng bảng trong Obsidian, không sửa code:
 //   - Phần trước H2 đầu tiên (bỏ H1) là lời dẫn của trang.
-//   - Mỗi H2 có bảng là một loại. Bảng cần cột "Tên" và "Link"; "Dùng để làm gì" và "Ghi chú" tuỳ chọn.
-//     Mỗi dòng có tên và link http(s) là một công cụ (link lấy ở cột Link, không có thì lấy link trong
-//     ô Tên). Chữ khác trong mục H2 (ngoài bảng) là lời dẫn của loại.
+//   - Mỗi H2 có bảng là một loại. Bảng cần cột "Tên" và "Link"; "Dùng để làm gì", "Ghi chú" và "Nhãn"
+//     tuỳ chọn. Mỗi dòng có tên và link http(s) là một công cụ (link lấy ở cột Link, không có thì lấy link
+//     trong ô Tên). Ô "Nhãn" là vài chữ ngắn cách nhau bằng dấu phẩy (vd "Thư viện code, Mã nguồn mở"),
+//     hiện thành nhãn trên thẻ. Chữ khác trong mục H2 (ngoài bảng) là lời dẫn của loại.
 //   - H2 "Chi tiết": mỗi H3 đặt tên trùng đúng tên một công cụ là phần "Chi tiết" mở ra trong thẻ đó.
 //   - H2 không có bảng (vd "Liên quan") bị bỏ qua.
 
@@ -16,6 +17,8 @@ export interface Tool {
   desc: string
   /** HTML (inline) của ô "Ghi chú". */
   note: string
+  /** Nhãn ngắn từ ô "Nhãn", theo thứ tự trong note; rỗng nếu ô trống. */
+  labels: string[]
   /** HTML của mục H3 cùng tên trong "Chi tiết"; rỗng nếu không có. */
   detail: string
 }
@@ -81,6 +84,7 @@ function toolsOf(table: string): Tool[] {
   const iLink = col((h) => h === 'link')
   const iDesc = col((h) => h.startsWith('dùng để') || h === 'mô tả')
   const iNote = col((h) => h === 'ghi chú')
+  const iLabels = col((h) => h === 'nhãn')
   if (iName < 0) return []
   const body = table.match(/<tbody\b[\s\S]*?<\/tbody>/)?.[0] ?? ''
   return [...body.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/g)].flatMap(([, row]) => {
@@ -88,7 +92,8 @@ function toolsOf(table: string): Tool[] {
     const name = textOf(c[iName] ?? '')
     const url = hrefOf(c[iLink] ?? '') ?? hrefOf(c[iName] ?? '')
     if (!name || !url || !/^https?:\/\//i.test(url)) return []
-    return [{ name, url, host: hostOf(url), desc: c[iDesc] ?? '', note: c[iNote] ?? '', detail: '' }]
+    const labels = textOf(c[iLabels] ?? '').split(/[,·]/).map((l) => l.trim()).filter(Boolean)
+    return [{ name, url, host: hostOf(url), desc: c[iDesc] ?? '', note: c[iNote] ?? '', labels, detail: '' }]
   })
 }
 

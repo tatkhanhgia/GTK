@@ -5,6 +5,8 @@
 import Base from '@/layouts/Base.astro'
 import { getResourcePage, type Locale, type ResourcePage } from '@/lib/snapshot'
 import { textOf } from '@/lib/resources'
+import { iconOf } from '@/lib/resource-icons.mjs'
+import { categoryStyles } from '@/lib/resource-style'
 
 export async function getStaticPaths() {
   const page = await getResourcePage()
@@ -17,6 +19,15 @@ const { entry, list } = page
 const title = entry.data.title ?? 'Tài nguyên'
 const description = entry.data.description ?? 'Những trang, thư viện và công cụ tôi hay dùng.'
 const total = list.categories.reduce((n, c) => n + c.tools.length, 0)
+const styles = categoryStyles(list.categories.map((c) => c.name))
+const cats = list.categories.map((c, i) => ({ ...c, style: styles[i], css: `--cat: var(--cat-${styles[i].hue})` }))
+// Logo phục vụ từ chính site (/resource-icons/…); không có logo thì ô chữ cái đầu tô màu của loại.
+const initial = (name: string) => [...name.replace(/^[^\p{L}\p{N}]+/u, '')][0]?.toUpperCase() ?? '?'
+// Đoạn cuối của tên đi liền mũi tên ↗, để tên dài xuống dòng không bỏ mũi tên lại một mình. Cắt ở
+// khoảng trắng, "-" hoặc "/" cuối cùng: từ ghép dài (vd prefers-reduced-motion) vẫn xuống dòng được.
+const cut = (name: string) => Math.max(name.lastIndexOf(' '), name.lastIndexOf('-'), name.lastIndexOf('/')) + 1
+const lead = (name: string) => name.slice(0, cut(name))
+const last = (name: string) => name.slice(cut(name))
 ---
 
 <Base title={`${title} — GTK Blog`} description={description} lang={locale} noindex={entry.data.publish !== true}>
@@ -42,10 +53,13 @@ const total = list.categories.reduce((n, c) => n + c.tools.length, 0)
           <input type="radio" name="resource-cat" value="" checked />
           <span>Tất cả <span class="chip__n">{total}</span></span>
         </label>
-        {list.categories.map((c) => (
-          <label class="chip">
+        {cats.map((c) => (
+          <label class="chip" style={c.css}>
             <input type="radio" name="resource-cat" value={c.id} />
-            <span>{c.name} <span class="chip__n">{c.tools.length}</span></span>
+            <span>
+              <svg class="chip__icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" set:html={c.style.icon} />
+              {c.name} <span class="chip__n">{c.tools.length}</span>
+            </span>
           </label>
         ))}
       </fieldset>
@@ -57,24 +71,43 @@ const total = list.categories.reduce((n, c) => n + c.tools.length, 0)
       <button class="empty__reset" type="button" data-reset>Xoá bộ lọc</button>
     </div>
 
-    {list.categories.map((c) => (
-      <section class="cat" data-cat={c.id} aria-labelledby={`loai-${c.id}`}>
+    {cats.map((c) => (
+      <section class="cat" data-cat={c.id} aria-labelledby={`loai-${c.id}`} style={c.css}>
         <h2 class="cat__title" id={`loai-${c.id}`}>
-          {c.name} <span class="cat__n">{c.tools.length}</span>
+          <svg class="cat__icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" set:html={c.style.icon} />
+          <span>{c.name} <span class="cat__n">{c.tools.length}</span></span>
         </h2>
         {c.intro && <div class="cat__intro" set:html={c.intro} />}
         <ul class="tools" role="list">
-          {c.tools.map((t) => (
-            <li class="tool" data-tool={t.name} data-search={[t.name, t.host, textOf(t.desc), textOf(t.note)].join(' ')}>
-              <h3 class="tool__name">
-                <a href={t.url} target="_blank" rel="noopener noreferrer">
-                  {t.name}<span class="sr-only"> (mở tab mới)</span>
-                  <svg class="tool__ext" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
-                    <path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                  </svg>
-                </a>
-              </h3>
-              <p class="tool__host">{t.host}</p>
+          {c.tools.map((t) => {
+            const icon = iconOf(t.url)
+            return (
+            <li class="tool" data-tool={t.name} data-search={[t.name, t.host, ...t.labels, textOf(t.desc), textOf(t.note)].join(' ')}>
+              <div class="tool__head">
+                {icon ? (
+                  <span class:list={['tool__logo', icon.tile === 'dark' && 'tool__logo--dark']}>
+                    <img src={icon.src} alt="" width="32" height="32" loading="lazy" decoding="async" />
+                  </span>
+                ) : (
+                  <span class="tool__logo tool__logo--letter" aria-hidden="true">{initial(t.name)}</span>
+                )}
+                <div class="tool__id">
+                  <h3 class="tool__name">
+                    <a href={t.url} target="_blank" rel="noopener noreferrer">
+                      {lead(t.name)}<span class="tool__last">{last(t.name)}<span class="sr-only"> (mở tab mới)</span>
+                      <svg class="tool__ext" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+                        <path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                      </svg></span>
+                    </a>
+                  </h3>
+                  <p class="tool__host">{t.host.split('/').map((part, i) => (i ? <><wbr />/{part}</> : part))}</p>
+                </div>
+              </div>
+              {t.labels.length > 0 && (
+                <ul class="tool__labels" role="list" aria-label="Nhãn">
+                  {t.labels.map((l) => <li class="label">{l}</li>)}
+                </ul>
+              )}
               {t.desc && <p class="tool__desc" set:html={t.desc} />}
               {t.note && <p class="tool__note" set:html={t.note} />}
               {t.detail && (
@@ -84,7 +117,8 @@ const total = list.categories.reduce((n, c) => n + c.tools.length, 0)
                 </details>
               )}
             </li>
-          ))}
+            )
+          })}
         </ul>
       </section>
     ))}
@@ -143,6 +177,16 @@ const total = list.categories.reduce((n, c) => n + c.tools.length, 0)
 
 <style>
   .page { margin: 0 auto; max-width: 1200px; padding: 64px 24px 96px; }
+  /* Màu của từng loại (src/lib/resource-style.ts). Đã kiểm ≥4.5:1 so với nền thẻ, nền trang và ô chữ cái
+     (14% màu trên nền thẻ), ở cả sáng lẫn tối. */
+  .page {
+    --cat-violet: #6A4FB0; --cat-plum: #A23E7A; --cat-rust: #A3492A; --cat-blue: #2F62B0;
+    --cat-teal: #1B6E67; --cat-ochre: #7F5A00; --cat-slate: #6B635C; --cat-olive: #456B22;
+  }
+  :global(.dark) .page {
+    --cat-violet: #B3A1EA; --cat-plum: #E29AC6; --cat-rust: #E09070; --cat-blue: #8AAEE6;
+    --cat-teal: #6FC2B8; --cat-ochre: #E0B45E; --cat-slate: #B5AA9C; --cat-olive: #9CC27A;
+  }
   .page-head { margin-bottom: 32px; }
   .page-title { font-family: var(--font-heading); font-size: 2.75rem; font-weight: 700; margin: 0; letter-spacing: -0.03em; }
   .page-intro { max-width: 36em; margin-top: 12px; font-size: 1.05rem; line-height: 1.65; color: var(--muted-foreground); }
@@ -184,6 +228,8 @@ const total = list.categories.reduce((n, c) => n + c.tools.length, 0)
     border: 1px solid var(--border); border-radius: 9999px; background: var(--card);
     transition: border-color var(--duration-fast) var(--ease-enter), background-color var(--duration-fast) var(--ease-enter);
   }
+  .chip__icon { flex: none; fill: none; stroke: var(--cat); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .chip:has(input:checked) .chip__icon { stroke: currentColor; }
   .chip__n { font-size: 0.75rem; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
   @media (hover: hover) { .chip:hover > span { border-color: var(--primary-text); } }
   .chip:has(input:checked) > span { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
@@ -211,9 +257,11 @@ const total = list.categories.reduce((n, c) => n + c.tools.length, 0)
 
   .cat + .cat { margin-top: 56px; }
   .cat__title {
-    display: flex; align-items: baseline; gap: 10px; margin: 0;
+    display: flex; align-items: flex-start; gap: 10px; margin: 0;
     font-family: var(--font-heading); font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em;
   }
+  /* Tiêu đề dài xuống dòng: icon giữ ở giữa dòng đầu. */
+  .cat__icon { margin-top: calc((1lh - 22px) / 2); flex: none; fill: none; stroke: var(--cat); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .cat__n { font-size: 0.875rem; font-weight: 500; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
   .cat__intro { max-width: 36em; margin-top: 8px; font-size: 0.9375rem; line-height: 1.6; color: var(--muted-foreground); }
   .cat__intro :global(p) { margin: 0 0 0.5em; }
@@ -226,16 +274,37 @@ const total = list.categories.reduce((n, c) => n + c.tools.length, 0)
   .tool {
     display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 18px 20px;
     border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card);
+    /* Vạch màu của loại ở mép trên: lọc "Tất cả" vẫn thấy thẻ thuộc loại nào. */
+    box-shadow: inset 0 3px 0 var(--cat);
     transition: border-color var(--duration-fast) var(--ease-enter);
   }
   @media (hover: hover) { .tool:hover { border-color: color-mix(in oklab, var(--primary) 35%, var(--border)); } }
   /* Mở "Chi tiết" thì thẻ trải trọn hàng cho ghi chú dài dễ đọc. */
   .tool:has(> details[open]) { grid-column: 1 / -1; }
+  .tool__head { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+  .tool__id { min-width: 0; }
+  /* Ô logo: nền trắng cố định cả khi trang tối, vì logo vẽ cho nền sáng; logo màu sáng thì dùng ô tối. */
+  .tool__logo {
+    flex: none; display: grid; place-items: center; width: 40px; height: 40px; box-sizing: border-box;
+    border-radius: 10px; background: #FFFFFF; border: 1px solid var(--border); overflow: hidden;
+  }
+  .tool__logo img { display: block; width: 32px; height: 32px; object-fit: contain; }
+  .tool__logo--dark { background: #1A1A18; border-color: #1A1A18; }
+  .tool__logo--letter {
+    background: color-mix(in oklab, var(--cat) 14%, var(--card)); border-color: transparent;
+    font-family: var(--font-heading); font-size: 1.125rem; font-weight: 700; line-height: 1; color: var(--cat);
+  }
+  .tool__labels { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; padding: 0; list-style: none; }
+  .label {
+    padding: 2px 8px; border-radius: 9999px; font-size: 0.75rem; font-weight: 500; line-height: 1.5;
+    color: var(--secondary-foreground); background: var(--muted);
+  }
   .tool__name { margin: 0; font-family: var(--font-heading); font-size: 1.0625rem; font-weight: 600; line-height: 1.35; }
   .tool__name a { color: var(--foreground); text-decoration: none; overflow-wrap: anywhere; }
   .tool__name a:hover { color: var(--primary-text); }
   .tool__name a:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 4px; }
   /* Reset chung đặt svg là block; mũi tên phải đi liền sau tên. */
+  .tool__last { white-space: nowrap; }
   .tool__ext { display: inline-block; margin-left: 4px; vertical-align: -1px; color: var(--muted-foreground); }
   .tool__host { margin: 0; font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted-foreground); overflow-wrap: anywhere; }
   .tool__desc { margin: 4px 0 0; font-size: 0.9375rem; line-height: 1.55; color: var(--card-foreground); }
