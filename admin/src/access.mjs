@@ -12,8 +12,8 @@ export function verifyAccess(request, env, getKeys = issuer => {
 async function checkToken(request, env, getKeys) {
   const issuer = env.ACCESS_ISSUER;
   const audience = env.ACCESS_AUD;
-  const owner = env.OWNER_EMAIL?.trim().toLowerCase();
-  if (!/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(issuer ?? '') || !audience || !owner) {
+  const owners = new Set((env.OWNER_EMAIL ?? '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean));
+  if (!/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(issuer ?? '') || !audience || !owners.size) {
     return {status:503};
   }
   const token = request.headers.get('Cf-Access-Jwt-Assertion');
@@ -22,7 +22,7 @@ async function checkToken(request, env, getKeys) {
     const {payload} = await jwtVerify(token, getKeys(issuer), {
       algorithms:['RS256'], issuer, audience, requiredClaims:['exp','iat','sub']
     });
-    return typeof payload.email === 'string' && payload.email.toLowerCase() === owner
+    return typeof payload.email === 'string' && owners.has(payload.email.toLowerCase())
       ? {status:200} : {status:403};
   } catch {
     return {status:401};
