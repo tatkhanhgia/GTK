@@ -70,6 +70,13 @@ test('signatures, audience and owner are required before serving UI or data',asy
   assert.equal(result.status,200);assert.equal(await result.text(),'UI riêng');
   assert.equal(result.headers.get('Cache-Control'),'private, no-store');
   assert.equal((await fixture(verifyAccess).request('/')).status,503);
+  const pair={...env,OWNER_EMAIL:' owner@example.test, , Second@Example.test '};
+  const shared=fixture(req=>verifyAccess(req,pair,()=>keys)).request;
+  assert.equal((await shared('/','GET',undefined,await header('second@example.test'))).status,200);
+  assert.equal((await shared('/','GET',undefined,await header('owner@example.test'))).status,200);
+  assert.equal((await shared('/','GET',undefined,await header('third@example.test'))).status,403);
+  assert.equal((await shared('/','GET',undefined,await header(''))).status,403);
+  assert.equal((await fixture(req=>verifyAccess(req,{...env,OWNER_EMAIL:' , '},()=>keys)).request('/','GET',undefined,await header(''))).status,503);
 });
 
 test('income and expense persist across requests, month isolation and stale edits are enforced',async()=>{
