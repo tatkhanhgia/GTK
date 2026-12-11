@@ -50,9 +50,10 @@ function renderRows() {
     const row=append(root,'li','', 'entry');
     const time=append(row,'time',e.day.split('-').reverse().join('/'));
     time.dateTime=e.day;
-    const name=append(row,'div','');
+    const name=append(row,'div','','entry-name');
     append(name,'strong',e.title);
-    append(name,'small',e.category+(e.note ? ' · '+e.note : ''));
+    if (e.note) append(name,'small',e.note);
+    append(row,'span',e.category,'category');
     append(row,'span',(e.kind==='income' ? '+' : '−')+money(e.amount),'amount '+e.kind);
     const edit=append(row,'button','Sửa');
     edit.type='button';
@@ -72,11 +73,19 @@ function render() {
   text('net',data ? money(income-expense) : '—');text('ai-amount',data ? money(ai)+' đã chi' : '—');
   text('budget-text',!data ? '—' : budget === null ? 'Chưa đặt ngân sách' :
     (ai>budget ? 'Vượt '+money(ai-budget) : 'Còn '+money(budget-ai))+' / '+money(budget));
+  const meter=$('budget-meter');
+  const hasBudget=budget>0;
+  meter.hidden=!hasBudget;
+  meter.classList.toggle('is-over',hasBudget && ai>budget);
+  meter.style.setProperty('--budget-use',hasBudget ? Math.min(ai/budget,1) : 0);
+  text('set-budget',hasBudget ? 'Sửa ngân sách AI' : 'Đặt ngân sách AI');
   $('set-budget').disabled=!data;
   renderRows();
 }
 async function load(clear=false) {
   const sequence=++loadNumber, period=month.value;
+  $('previous-month').disabled=period===month.min;
+  $('next-month').disabled=period===month.max;
   if (clear) { data=null;render(); }
   $('load-error').hidden=$('retry').hidden=true;
   text('count','Đang tải…');
@@ -197,7 +206,21 @@ $('export').addEventListener('click', async e=>{
   }catch(e){$('load-error').hidden=false;text('load-error',e.message);}
   finally{button.disabled=false;}
 });
-month.addEventListener('change',()=>{text('notice','');load(true);});
+function changeMonth() {
+  text('notice','');
+  load(true);
+}
+month.addEventListener('change',changeMonth);
+$('previous-month').addEventListener('click',()=>{
+  if (!month.checkValidity()) month.value=today().slice(0,7);
+  month.stepDown();
+  changeMonth();
+});
+$('next-month').addEventListener('click',()=>{
+  if (!month.checkValidity()) month.value=today().slice(0,7);
+  month.stepUp();
+  changeMonth();
+});
 $('retry').addEventListener('click',()=>load());
 for(const id of ['kind-filter','category-filter'])$(id).addEventListener('change',renderRows);
 load(true);
