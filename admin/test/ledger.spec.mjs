@@ -14,7 +14,12 @@ test('owner creates, filters, imports, exports and deletes on a real local D1 bi
   await page.goto('/');
   const month=page.getByLabel('Kỳ xem');
   await month.fill(sampleMonth);
+  await page.getByRole('button',{name:'Tháng trước'}).click();
+  await expect(month).toHaveValue(info.project.name==='desktop'?'2026-01':'2026-02');
+  await page.getByRole('button',{name:'Tháng sau'}).click();
+  await expect(month).toHaveValue(sampleMonth);
   await expect(page.getByText('Tháng này chưa có giao dịch.')).toBeVisible();
+  await expect(page.locator('#budget-meter')).toBeHidden();
   await page.getByRole('button',{name:'+ Thêm giao dịch'}).click();
   let dlg=page.getByRole('dialog');
   await dlg.getByLabel('Loại').selectOption('income');
@@ -36,6 +41,8 @@ test('owner creates, filters, imports, exports and deletes on a real local D1 bi
   await dlg.getByRole('button',{name:'Nhập bản sao'}).click();
   await expect(page.locator('#net')).toContainText('210.000');
   await expect(page.locator('#budget-text')).toContainText('380.000');
+  await expect(page.locator('#budget-meter')).toBeVisible();
+  await expect(page.locator('#budget-meter')).toHaveCSS('--budget-use','0.24');
   await page.getByRole('combobox',{name:'Loại',exact:true}).selectOption('expense');
   await expect(page.getByText(legacyName)).toBeVisible();
   await expect(page.getByText(title,{exact:true})).toHaveCount(0);

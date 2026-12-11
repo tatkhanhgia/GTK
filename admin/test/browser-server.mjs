@@ -21,6 +21,7 @@ const token=await new SignJWT({email:env.OWNER_EMAIL})
 
 const files={
   '/':['index.html','text/html; charset=utf-8'],
+  '/gtk-mark.svg':['gtk-mark.svg','image/svg+xml'],
   '/style.css':['style.css','text/css'],
   '/app.js':['app.js','text/javascript']
 };
