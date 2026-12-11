@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sổ thu chi · GTK Admin</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" type="module"></script>
+</head>
+<body>
+<a class="skip" href="#main">Đến nội dung chính</a>
+<header class="top"><div class="top-inner">
+  <a class="brand" href="/" aria-label="GTK Admin, trang chủ">
+    <svg viewBox="0 0 200 200" width="40" height="40" aria-hidden="true"><circle cx="100" cy="100" r="90" fill="#f5f0e8"/><path d="M100 40C67.967 40 42 65.967 42 98s25.967 58 58 58c14.234 0 27.267-5.132 37.406-13.656l-12.39-14.422C118.89 134.332 109.89 138 100 138c-22.056 0-40-17.944-40-40s17.944-40 40-40c9.234 0 17.734 3.156 24.5 8.422l11.2-15.044C125.378 44.578 113.234 40 100 40z" fill="#D97757"/><path d="M95 70h30v12h-9v46h-12V82H95V70z" fill="#C4713E"/><circle cx="145" cy="55" r="8" fill="#D97757"/></svg>
+    <span>GTK Admin</span>
+  </a>
+  <div class="top-links"><a href="https://gtk.ai.vn/vi/">GTK Blog</a><a href="/cdn-cgi/access/logout">Đăng xuất</a></div>
+</div></header>
+<div class="shell">
+  <aside><p class="eyebrow">Không gian riêng</p><nav aria-label="Các công cụ"><a href="/" aria-current="page">Sổ thu chi</a></nav></aside>
+  <main id="main">
+    <p class="eyebrow">Tài chính cá nhân</p>
+    <div class="section-head hero"><div><h1>Sổ thu chi</h1><p>Theo dõi tiền vào, tiền ra và chi phí AI theo tháng.</p></div><button class="primary" id="new" type="button">+ Thêm giao dịch</button></div>
+    <div class="period"><label for="month">Kỳ xem</label> <input type="month" id="month" min="2000-01" max="2099-12"></div>
+    <p id="notice" role="status"></p>
+    <p id="load-error" role="alert" hidden></p><button id="retry" type="button" hidden>Tải lại sổ</button>
+    <section class="summary" aria-label="Tổng quan tháng">
+      <div class="metric"><h2>Tổng thu</h2><strong id="income">—</strong></div>
+      <div class="metric"><h2>Tổng chi</h2><strong id="expense">—</strong></div>
+      <div class="metric featured"><h2>Chênh lệch thu chi</h2><strong id="net">—</strong><small>Chỉ tính giao dịch trong tháng</small></div>
+    </section>
+    <section class="panel ai">
+      <div><h2>Chi phí AI</h2><p id="ai-amount">—</p></div><div><p id="budget-text">—</p><button id="set-budget" type="button" disabled>Ngân sách AI</button></div>
+    </section>
+    <section class="panel ledger" aria-labelledby="ledger-title">
+      <div class="section-head"><div><h2 id="ledger-title">Giao dịch</h2><p id="count">Đang tải…</p></div>
+      <div class="filters"><label>Loại<select id="kind-filter"><option value="">Tất cả</option><option value="income">Thu</option><option value="expense">Chi</option></select></label>
+      <label>Danh mục<select id="category-filter"><option value="">Tất cả</option></select></label></div></div>
+      <ul id="entries" aria-label="Danh sách giao dịch"></ul>
+      <p id="empty" class="empty" hidden></p>
+    </section>
+    <section class="panel section-head backup"><div><h2>Sao lưu</h2><p>Nhập bản sao cũ mà không ghi đè giao dịch đã có.</p></div><div class="actions"><button id="export" type="button">Xuất JSON</button><button id="import" type="button">Nhập JSON</button></div></section>
+  </main>
+</div>
+<dialog id="edit"><form id="entry-form">
+  <div class="section-head"><h2 id="editor-title">Thêm giao dịch</h2><button type="button" data-close>Đóng</button></div>
+  <div class="fields"><label>Loại<select name="kind"><option value="expense">Chi</option><option value="income">Thu</option></select></label>
+  <label>Ngày giao dịch<input name="day" type="date" min="2000-01-01" max="2099-12-31" required></label>
+  <label class="wide">Nội dung<input name="title" maxlength="100" required></label>
+  <label>Số tiền (VND)<input name="amount" type="number" inputmode="numeric" min="1" max="999999999999" step="1" required></label>
+  <label>Danh mục<input name="category" list="categories" maxlength="40" required></label>
+  <datalist id="categories"><option value="AI"><option value="Ăn uống"><option value="Công việc"><option value="Di chuyển"><option value="Giải trí"><option value="Lương"><option value="Nhà cửa"><option value="Khác"></datalist>
+  <label class="wide">Ghi chú<textarea name="note" maxlength="300" rows="2"></textarea></label></div>
+  <p class="error" role="alert"></p>
+  <div class="actions"><button id="ask-delete" class="danger" type="button" hidden>Xóa giao dịch</button><button class="primary" type="submit">Lưu giao dịch</button></div>
+</form></dialog>
+<dialog id="remove"><form id="delete-form"><h2>Xóa giao dịch?</h2><p id="delete-name"></p><p class="error" role="alert"></p>
+  <div class="actions"><button type="button" data-close>Giữ lại</button><button type="submit" class="danger">Xóa giao dịch</button></div></form></dialog>
+<dialog id="budget"><form id="budget-form">
+  <div class="section-head"><h2>Ngân sách AI</h2><button type="button" data-close>Đóng</button></div>
+  <p id="budget-period"></p><label>Ngân sách (VND)<input name="amount" type="number" inputmode="numeric" min="1" max="999999999999" step="1"></label>
+  <p>Để trống nếu không đặt ngân sách cho tháng này.</p><p class="error" role="alert"></p>
+  <div class="actions"><button type="submit" class="primary">Lưu ngân sách</button></div>
+</form></dialog>
+<dialog id="restore"><form id="import-form">
+  <div class="section-head"><h2>Nhập bản sao</h2><button type="button" data-close>Đóng</button></div>
+  <p>Dùng tệp JSON từ Sổ thu chi hoặc Sổ chi AI. Các khoản chi từ Sổ chi AI sẽ vào danh mục AI. Giao dịch đã có cùng mã và ngân sách đã đặt sẽ được giữ nguyên.</p>
+  <label>Tệp JSON<input name="file" type="file" accept=".json,application/json" required></label><p class="error" role="alert"></p>
+  <div class="actions"><button type="submit" class="primary">Nhập bản sao</button></div>
+</form></dialog>
+</body></html>

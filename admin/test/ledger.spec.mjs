@@ -1,0 +1,65 @@
+import {test,expect} from '@playwright/test';
+import {readFile} from 'node:fs/promises';
+
+test('owner creates, filters, imports, exports and deletes on a real local D1 binding',async({page,request,browser},info)=>{
+  const sampleMonth=info.project.name==='desktop'?'2026-02':'2026-03';
+  const [,m]=sampleMonth.split('-');
+  const title='Giao dịch giả '+m;
+  const legacyName='Mẫu Sổ chi AI '+m;
+  const noAuth=await request.get('/api/ledger?month='+sampleMonth);
+  expect(noAuth.status()).toBe(401);
+  await page.setExtraHTTPHeaders({'x-fixture-owner':'yes'});
+  const issues=[];
+  page.on('pageerror',e=>issues.push(e.message));
+  await page.goto('/');
+  const month=page.getByLabel('Kỳ xem');
+  await month.fill(sampleMonth);
+  await expect(page.getByText('Tháng này chưa có giao dịch.')).toBeVisible();
+  await page.getByRole('button',{name:'+ Thêm giao dịch'}).click();
+  let dlg=page.getByRole('dialog');
+  await dlg.getByLabel('Loại').selectOption('income');
+  await dlg.getByLabel('Nội dung').fill(title);
+  await dlg.getByLabel('Số tiền (VND)').fill('325000');
+  await dlg.getByLabel('Danh mục').fill('Lương');
+  await dlg.getByRole('button',{name:'Lưu giao dịch'}).click();
+  await expect(page.locator('#income')).toContainText('325.000');
+  await page.getByRole('button',{name:'Sửa '+title}).click();
+  dlg=page.getByRole('dialog');
+  await dlg.getByLabel('Số tiền (VND)').fill('330000');
+  await dlg.getByRole('button',{name:'Lưu giao dịch'}).click();
+  await expect(page.locator('#income')).toContainText('330.000');
+
+  await page.getByRole('button',{name:'Nhập JSON'}).click();
+  dlg=page.getByRole('dialog');
+  const sample={version:1,expenses:[{id:'legacy-'+m,name:legacyName,date:sampleMonth+'-01',value:120000,category:'Thuê bao',note:''}],budgets:{[sampleMonth]:500000}};
+  await dlg.getByLabel('Tệp JSON').setInputFiles({name:'ai.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(sample))});
+  await dlg.getByRole('button',{name:'Nhập bản sao'}).click();
+  await expect(page.locator('#net')).toContainText('210.000');
+  await expect(page.locator('#budget-text')).toContainText('380.000');
+  await page.getByRole('combobox',{name:'Loại',exact:true}).selectOption('expense');
+  await expect(page.getByText(legacyName)).toBeVisible();
+  await expect(page.getByText(title,{exact:true})).toHaveCount(0);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({path:info.outputPath('ledger.png'),fullPage:true});
+
+  const context=await browser.newContext({baseURL:'http://127.0.0.1:45973',extraHTTPHeaders:{'x-fixture-owner':'yes'}});
+  const other=await context.newPage();
+  await other.goto('/');
+  await other.getByLabel('Kỳ xem').fill(sampleMonth);
+  await expect(other.getByText(title,{exact:true})).toBeVisible();
+  await context.close();
+  const downloadPromise=page.waitForEvent('download');
+  await page.getByRole('button',{name:'Xuất JSON'}).click();
+  const download=await downloadPromise;
+  const exported=JSON.parse(await readFile(await download.path(),'utf8'));
+  expect(exported.entries.find(e=>e.title===title)?.amount).toBe(330000);
+  expect(exported.aiBudgets[sampleMonth]).toBe(500000);
+
+  await page.getByRole('combobox',{name:'Loại',exact:true}).selectOption('');
+  await page.getByRole('button',{name:'Sửa '+title}).click();
+  await page.getByRole('button',{name:'Xóa giao dịch',exact:true}).click();
+  await page.getByRole('dialog',{name:'Xóa giao dịch?'}).getByRole('button',{name:'Xóa giao dịch'}).click();
+  await expect(page.getByText(title,{exact:true})).toHaveCount(0);
+  await expect(page.locator('#net')).toContainText('120.000');
+  expect(issues).toEqual([]);
+});

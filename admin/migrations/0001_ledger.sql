@@ -1,0 +1,18 @@
+CREATE TABLE ledger (
+  id TEXT PRIMARY KEY NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('income', 'expense')),
+  day TEXT NOT NULL,
+  title TEXT NOT NULL,
+  category TEXT NOT NULL,
+  amount INTEGER NOT NULL CHECK (amount BETWEEN 1 AND 999999999999),
+  note TEXT NOT NULL,
+  rev INTEGER NOT NULL DEFAULT 1
+);
+CREATE INDEX ledger_day ON ledger(day DESC, id);
+CREATE TABLE ai_budgets (
+  month TEXT PRIMARY KEY NOT NULL,
+  amount INTEGER NOT NULL CHECK (amount BETWEEN 1 AND 999999999999)
+);
+CREATE TRIGGER ledger_capacity BEFORE INSERT ON ledger
+WHEN NOT EXISTS (SELECT 1 FROM ledger WHERE id = NEW.id) AND (SELECT count(*) FROM ledger) >= 5000
+BEGIN SELECT RAISE(ABORT, 'ledger_capacity'); END;

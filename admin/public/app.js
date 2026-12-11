@@ -1,0 +1,203 @@
+const $ = id => document.getElementById(id);
+const vnd = new Intl.NumberFormat('vi-VN',{style:'currency',currency:'VND',maximumFractionDigits:0});
+const text = (id,value) => { $(id).textContent=value; };
+const money = value => vnd.format(value);
+const today = () => new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format();
+const month = $('month');
+month.value = today().slice(0,7);
+let data = null, loadNumber = 0, editing = null;
+const accessError = 'Phiên đăng nhập không còn hiệu lực. Tải lại trang để đăng nhập lại.';
+
+async function api(path,method='GET',payload) {
+  let response;
+  try {
+    response = await fetch('/api/'+path,{
+      method, redirect:'manual',
+      ...(payload === undefined ? {} : {headers:{'Content-Type':'application/json','X-GTK-Request':'ledger'},body:JSON.stringify(payload)})
+    });
+  } catch {
+    throw new Error('Không kết nối được với sổ. Kiểm tra mạng rồi thử lại.');
+  }
+  if (response.type === 'opaqueredirect' || [401,403].includes(response.status)) throw new Error(accessError);
+  let result;
+  try { result = await response.json(); } catch { throw new Error('Không đọc được phản hồi. Tải lại sổ rồi thử lại.'); }
+  if (!response.ok) throw new Error(result.message);
+  return result;
+}
+function append(parent,tag,value,cls) {
+  const element = document.createElement(tag);
+  element.textContent=value;
+  if (cls) element.className=cls;
+  parent.append(element);
+  return element;
+}
+function visibleRows() {
+  return (data?.entries ?? []).filter(e => (!$('kind-filter').value || e.kind === $('kind-filter').value) &&
+    (!$('category-filter').value || e.category === $('category-filter').value));
+}
+function renderRows() {
+  const root=$('entries'), entries=visibleRows();
+  root.replaceChildren();
+  if (!data) {
+    text('count','Chưa có dữ liệu hiển thị');
+    $('empty').hidden=true;
+    return;
+  }
+  text('count',entries.length+' giao dịch');
+  $('empty').hidden=entries.length!==0;
+  text('empty',data.entries.length ? 'Không có giao dịch khớp bộ lọc.' : 'Tháng này chưa có giao dịch.');
+  for (const e of entries) {
+    const row=append(root,'li','', 'entry');
+    const time=append(row,'time',e.day.split('-').reverse().join('/'));
+    time.dateTime=e.day;
+    const name=append(row,'div','');
+    append(name,'strong',e.title);
+    append(name,'small',e.category+(e.note ? ' · '+e.note : ''));
+    append(row,'span',(e.kind==='income' ? '+' : '−')+money(e.amount),'amount '+e.kind);
+    const edit=append(row,'button','Sửa');
+    edit.type='button';
+    edit.setAttribute('aria-label','Sửa '+e.title);
+    edit.addEventListener('click',()=>openEditor(e));
+  }
+}
+function render() {
+  const select=$('category-filter'), saved=select.value;
+  select.replaceChildren(new Option('Tất cả',''));
+  const categories = [...new Set(data?.entries.map(e=>e.category))].sort((a,b)=>a.localeCompare(b,'vi'));
+  for (const c of categories) select.add(new Option(c,c));
+  if (categories.includes(saved)) select.value=saved;
+  const amount=(kind,category)=>data?.entries.reduce((sum,e)=>sum+(e.kind===kind && (!category || e.category.toLowerCase()===category) ? e.amount : 0),0);
+  const income=amount('income'), expense=amount('expense'), ai=amount('expense','ai'), budget=data?.aiBudget;
+  text('income',data ? money(income) : '—');text('expense',data ? money(expense) : '—');
+  text('net',data ? money(income-expense) : '—');text('ai-amount',data ? money(ai)+' đã chi' : '—');
+  text('budget-text',!data ? '—' : budget === null ? 'Chưa đặt ngân sách' :
+    (ai>budget ? 'Vượt '+money(ai-budget) : 'Còn '+money(budget-ai))+' / '+money(budget));
+  $('set-budget').disabled=!data;
+  renderRows();
+}
+async function load(clear=false) {
+  const sequence=++loadNumber, period=month.value;
+  if (clear) { data=null;render(); }
+  $('load-error').hidden=$('retry').hidden=true;
+  text('count','Đang tải…');
+  try {
+    if (!month.checkValidity() || !period) throw new Error('Chọn tháng từ năm 2000 đến 2099.');
+    const result=await api('ledger?month='+encodeURIComponent(period));
+    if (sequence!==loadNumber) return;
+    data=result;render();
+  } catch (error) {
+    if (sequence!==loadNumber) return;
+    data=null;render();
+    text('load-error',error.message);$('load-error').hidden=$('retry').hidden=false;
+  }
+}
+function open(id) {
+  const dlg=$(id);
+  dlg.querySelector('.error').textContent='';
+  dlg.showModal();
+}
+function bindForm(id,save) {
+  const form=$(id), dialog=form.closest('dialog');
+  let pending=false;
+  dialog.addEventListener('cancel',e=>{if(pending)e.preventDefault();});
+  form.addEventListener('submit',async e=>{
+    e.preventDefault();
+    if(pending)return;
+    pending=true;
+    const values=new FormData(form);
+    const buttons=[...form.querySelectorAll('button')].filter(b=>!b.disabled);
+    for(const b of buttons)b.disabled=true;
+    const error=form.querySelector('.error');
+    error.textContent='';
+    try { await save(values,dialog); }
+    catch(e) { error.textContent=e.message; }
+    finally { pending=false;for(const b of buttons)b.disabled=false; }
+  });
+}
+for(const d of document.querySelectorAll('dialog')) {
+  d.setAttribute('aria-labelledby',d.id+'-title');
+  d.querySelector('h2').id=d.id+'-title';
+}
+for(const b of document.querySelectorAll('[data-close]')) b.addEventListener('click',()=>b.closest('dialog').close());
+function openEditor(e) {
+  editing=e;
+  const form=$('entry-form');
+  form.reset();
+  const day=today();
+  const selected=month.value && month.checkValidity() ? month.value : day.slice(0,7);
+  for(const [key,value] of Object.entries(e ?? {day:day.startsWith(selected) ? day : selected+'-01'})) {
+    const input=form.elements.namedItem(key);
+    if(input) input.value=value;
+  }
+  document.querySelector('#edit h2').textContent=e?'Sửa giao dịch':'Thêm giao dịch';
+  $('ask-delete').hidden=!e;
+  open('edit');
+  form.elements.namedItem('title').focus();
+}
+$('new').addEventListener('click',()=>openEditor(null));
+$('ask-delete').addEventListener('click',()=>{
+  text('delete-name',editing.title+' · '+money(editing.amount));
+  open('remove');
+  $('delete-form').querySelector('button').focus();
+});
+bindForm('entry-form',async(values,dialog)=>{
+  const next={...Object.fromEntries(values),amount:Number(values.get('amount'))};
+  if(editing) await api('ledger/'+editing.id,'PUT',{...next,rev:editing.rev});
+  else await api('ledger','POST',next);
+  const changingPeriod=month.value!==next.day.slice(0,7);
+  month.value=next.day.slice(0,7);
+  $('kind-filter').value='';$('category-filter').value='';
+  dialog.close();
+  text('notice','Đã lưu giao dịch.');
+  await load(changingPeriod);
+});
+bindForm('delete-form',async(_values,dialog)=>{
+  await api('ledger/'+editing.id,'DELETE',{rev:editing.rev});
+  dialog.close();$('edit').close();
+  $('new').focus();
+  text('notice','Đã xóa giao dịch.');
+  await load();
+});
+let budgetMonth='';
+$('set-budget').addEventListener('click',()=>{
+  budgetMonth=month.value;
+  text('budget-period','Kỳ '+budgetMonth.split('-').reverse().join('/'));
+  $('budget-form').elements.namedItem('amount').value=data.aiBudget ?? '';
+  open('budget');
+});
+bindForm('budget-form',async(values,dialog)=>{
+  const value=values.get('amount');
+  await api('ai-budget?month='+encodeURIComponent(budgetMonth),'PUT',{amount:value===''?null:Number(value)});
+  dialog.close();
+  text('notice','Đã cập nhật ngân sách AI.');
+  await load();
+});
+$('import').addEventListener('click',()=>{$('import-form').reset();open('restore');});
+bindForm('import-form',async(values,dialog)=>{
+  const file=values.get('file');
+  if(!file?.size || file.size>4_000_000)throw new Error('Chọn tệp JSON có dung lượng tối đa 4 MB.');
+  let raw;
+  try{raw=JSON.parse(await file.text());}catch{throw new Error('Tệp không phải JSON hợp lệ.');}
+  const result=await api('backup','POST',raw);
+  dialog.close();
+  text('notice','Đã nhập '+result.added+'/'+result.total+' giao dịch và '+result.budgetsAdded+' ngân sách AI mới.');
+  await load();
+});
+$('export').addEventListener('click', async e=>{
+  const button=e.currentTarget;
+  button.disabled=true;
+  try{
+    const state=await api('backup');
+    const url=URL.createObjectURL(new Blob([JSON.stringify(state)],{type:'application/json'}));
+    const link=document.createElement('a');
+    link.href=url;link.download='gtk-thu-chi-'+today()+'.json';
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    text('notice','Đã tải bản sao. Giữ tệp ở nơi riêng tư.');
+  }catch(e){$('load-error').hidden=false;text('load-error',e.message);}
+  finally{button.disabled=false;}
+});
+month.addEventListener('change',()=>{text('notice','');load(true);});
+$('retry').addEventListener('click',()=>load());
+for(const id of ['kind-filter','category-filter'])$(id).addEventListener('change',renderRows);
+load(true);
