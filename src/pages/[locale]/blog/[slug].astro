@@ -39,7 +39,7 @@ const next = older
   : newer ? { label: isVi ? 'Bài mới hơn' : 'Newer', post: newer } : null
 ---
 
-<Base title={`${post.title} — GTK Blog`} description={post.excerpt ?? ''} lang={locale} type="article">
+<Base title={`${post.title} — GTK Blog`} description={post.excerpt?.trim() || undefined} lang={locale} type="article" publishedAt={post.publishedAt} noindex={entry.data.publish !== true}>
   <div class="read-progress" aria-hidden="true"><div class="read-progress__fill"></div></div>
 
   <article class="article">

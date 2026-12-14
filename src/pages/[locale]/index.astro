@@ -37,7 +37,7 @@ const t = isVi
 const posts = (await getPosts(locale)).slice(0, 3)
 ---
 
-<Base title="GTK Blog" description={t.subtitle} lang={locale}>
+<Base title={`${t.title} ${t.titleHighlight} — GTK Blog`} description={t.subtitle} lang={locale}>
   <EntryLoader locale={locale} slot="overlay" />
 
   <Hero

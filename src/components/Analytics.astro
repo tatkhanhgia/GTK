@@ -1,0 +1,42 @@
+---
+const measurementId = import.meta.env.PUBLIC_GA_MEASUREMENT_ID?.trim()
+const enabled = import.meta.env.PROD && !process.env.GTK_INCLUDE_DRAFTS &&
+  /^G-[A-Z0-9]+$/.test(measurementId ?? '')
+---
+
+{enabled && (
+  <script define:vars={{ measurementId }}>
+    if (location.hostname === 'gtk.ai.vn' || location.hostname === 'www.gtk.ai.vn') {
+      window.dataLayer = window.dataLayer || []
+      function gtag() { window.dataLayer.push(arguments) }
+      gtag('js', new Date())
+      gtag('config', measurementId)
+
+      const tag = document.createElement('script')
+      tag.async = true
+      tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(measurementId)
+      document.head.append(tag)
+
+      function trackArticleClick(event) {
+        if (!(event.target instanceof Element)) return
+        const link = event.target.closest('a[href]')
+        if (link instanceof HTMLAnchorElement && link.origin === location.origin &&
+            link.pathname.startsWith('/vi/blog/') && link.pathname !== '/vi/blog/') {
+          gtag('event', 'article_click', { link_path: link.pathname })
+        }
+      }
+
+      document.addEventListener('click', trackArticleClick)
+      document.addEventListener('auxclick', (event) => {
+        if (event.button === 1) trackArticleClick(event)
+      })
+
+      document.addEventListener('change', (event) => {
+        const input = event.target
+        if (input instanceof HTMLInputElement && input.matches('input[type="radio"][name="resource-cat"]:checked')) {
+          gtag('event', 'resource_filter_select', { resource_category: input.value || 'all' })
+        }
+      })
+    }
+  </script>
+)}
