@@ -46,12 +46,15 @@ const ogImage = shareImage
       height: Number(shareImage.attributes.height) || undefined,
     }
   : null
+// Google và thẻ chia sẻ dùng bản ngắn nếu note có; <h1> và danh sách bài vẫn dùng title đầy đủ.
+const seoTitle = entry.data.seoTitle?.trim() || post.title
+const seoDescription = entry.data.seoDescription?.trim() || post.excerpt?.trim() || undefined
 const articleUrl = new URL(`/${locale}/blog/${post.slug}/`, Astro.site).href
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'BlogPosting',
-  headline: post.title,
-  description: post.excerpt?.trim() || undefined,
+  headline: seoTitle,
+  description: seoDescription,
   image: ogImage ? [new URL(ogImage.src, Astro.site).href] : undefined,
   datePublished: post.publishedAt ?? undefined,
   author: { '@type': 'Person', name: post.author?.name ?? 'GTK', url: new URL(`/${locale}/`, Astro.site).href },
@@ -65,7 +68,7 @@ const next = older
   : newer ? { label: isVi ? 'Bài mới hơn' : 'Newer', post: newer } : null
 ---
 
-<Base title={`${post.title} — GTK Blog`} description={post.excerpt?.trim() || undefined} lang={locale} type="article" publishedAt={post.publishedAt} noindex={entry.data.publish !== true} image={ogImage} jsonLd={jsonLd}>
+<Base title={`${seoTitle} — GTK Blog`} description={seoDescription} lang={locale} type="article" publishedAt={post.publishedAt} noindex={entry.data.publish !== true} image={ogImage} jsonLd={jsonLd}>
   <div class="read-progress" aria-hidden="true"><div class="read-progress__fill"></div></div>
 
   <article class="article">
