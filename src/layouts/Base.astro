@@ -14,11 +14,18 @@ interface Props {
   type?: 'website' | 'article'
   noindex?: boolean
   publishedAt?: string | null
+  /** Ảnh xem trước khi chia sẻ link (Google, Facebook, Zalo...). `src` là path tuyệt đối trên site. */
+  image?: { src: string; alt?: string | null; width?: number; height?: number } | null
+  /** Dữ liệu có cấu trúc schema.org, in thành <script type="application/ld+json">. */
+  jsonLd?: Record<string, unknown> | null
 }
-const { title, description = 'GTK Blog', lang = 'vi', type = 'website', noindex = false, publishedAt } = Astro.props
+const { title, description = 'GTK Blog', lang = 'vi', type = 'website', noindex = false, publishedAt, image, jsonLd } = Astro.props
 // URL tuyệt đối từ `site` trong astro.config. Trang noindex (404) không khai canonical/og:url.
 const pathname = Astro.url.pathname.replace(/\/?$/, '/')
 const canonical = noindex ? null : new URL(pathname, Astro.site).href
+const imageUrl = image ? new URL(image.src, Astro.site).href : null
+// `</` trong chuỗi JSON không được đóng thẻ <script> sớm.
+const ldJson = !noindex && jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : null
 ---
 
 <!doctype html>
@@ -37,9 +44,15 @@ const canonical = noindex ? null : new URL(pathname, Astro.site).href
     <meta property="og:site_name" content="GTK Blog" />
     <meta property="og:locale" content="vi_VN" />
     {type === 'article' && publishedAt && <meta property="article:published_time" content={publishedAt} />}
-    <meta name="twitter:card" content="summary" />
+    {imageUrl && <meta property="og:image" content={imageUrl} />}
+    {imageUrl && image?.width && <meta property="og:image:width" content={String(image.width)} />}
+    {imageUrl && image?.height && <meta property="og:image:height" content={String(image.height)} />}
+    {imageUrl && image?.alt && <meta property="og:image:alt" content={image.alt} />}
+    <meta name="twitter:card" content={imageUrl ? 'summary_large_image' : 'summary'} />
+    {imageUrl && <meta name="twitter:image" content={imageUrl} />}
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
+    {ldJson && <script type="application/ld+json" set:html={ldJson} />}
     {!noindex && <Analytics />}
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
