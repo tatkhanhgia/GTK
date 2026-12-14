@@ -31,7 +31,8 @@ note('2026-02-03-co-seo', [
   'created: 2026-02-03',
   'publish: true',
 ].join('\n'), '# Một tiêu đề rất dài viết cho người đọc trong bài\n\nNội dung.')
-note('2026-02-02-khong-bia', 'title: Bài không bìa\ncreated: 2026-02-02\npublish: true', '# Bài không bìa\n\nNội dung.')
+// Để trống seoTitle/seoDescription (YAML đọc thành null) phải rơi về title, không làm hỏng build.
+note('2026-02-02-khong-bia', 'title: Bài không bìa\nseoTitle:\nseoDescription:\ncreated: 2026-02-02\npublish: true', '# Bài không bìa\n\nNội dung.')
 
 let out
 test.after(() => rmSync(out, { recursive: true, force: true }))
@@ -109,4 +110,5 @@ test('seoTitle/seoDescription thay tiêu đề và mô tả cho Google, thẻ ch
   const plain = page('2026-02-01-co-bia')
   assert.equal(plain.match(/<title>([^<]*)<\/title>/)?.[1], 'Bài có bìa — GTK Blog')
   assert.equal(meta(plain, 'name', 'description'), 'Mô tả ngắn của bài có bìa.')
+  assert.equal(page('2026-02-02-khong-bia').match(/<title>([^<]*)<\/title>/)?.[1], 'Bài không bìa — GTK Blog')
 })

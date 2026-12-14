@@ -24,8 +24,8 @@ const cmsSchema = (image: () => any) =>
     description: z.string().optional(),
     // Bản ngắn cho Google và thẻ chia sẻ (tiêu đề ~48 ký tự vì site tự nối " — GTK Blog", mô tả ~155).
     // Bỏ trống thì dùng title/description; trong bài vẫn hiện title đầy đủ.
-    seoTitle: z.string().optional(),
-    seoDescription: z.string().optional(),
+    seoTitle: z.string().nullish(),
+    seoDescription: z.string().nullish(),
     created: z.coerce.date().optional(),
     topic: z.string().optional(),
     project: z.string().optional(),
