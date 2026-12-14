@@ -1218,6 +1218,98 @@ OV_FILES = {
 }
 
 
+# ================================================================ Bài mở quyền ghi vault (phần 2)
+VW_DIR = '2026-12-14-mo-quyen-ghi-vault-obsidian-cho-agent'
+
+
+# ---------------------------------------------------------------- vw1. Một key, một bộ quyền
+def vw1():
+    ids = [('Agent chỉ đọc', 'key riêng'), ('Agent ghi Inbox', 'key riêng'),
+           ('Agent toàn quyền', 'key riêng'), ('ChatGPT web', 'đăng nhập email')]
+    parts = []
+    for i, lines in enumerate(ids):
+        y = i * 88
+        parts += [box(40, y, 250, 64, 'dark', list(lines)),
+                  edge([(290, y + 32), (350, y + 32), (350, 160), (420, 160)])]
+    parts += [
+        box(420, 110, 300, 100, 'accent', ['Bảng quyền (ACL)', 'mỗi danh tính: thư mục + thao tác', 'đổi là có hiệu lực ngay']),
+        edge([(720, 160), (770, 160), (770, 56), (820, 56)], 'ok'),
+        box(820, 20, 340, 72, 'ok', ['Toàn vault hoặc vài thư mục', 'đọc, tạo, ghi thêm, sửa, xoá, dời']),
+        edge([(720, 160), (820, 160)], 'ok'),
+        box(820, 124, 340, 72, 'ok', ['Chỉ thấy công cụ được cấp', 'không có quyền ghi thì không thấy']),
+        edge([(720, 160), (770, 160), (770, 264), (820, 264)], 'accent', dashed=True),
+        box(820, 228, 340, 72, 'bad', ['Secret/', '"toàn vault" không bao gồm']),
+        step(text(40, 380, 'Mất một máy thì thu hồi đúng key của máy đó. Các agent khác không bị ảnh hưởng.', 'd-note', 16, MUTED, anchor='start')),
+    ]
+    return svg(396, 'Mỗi agent cầm một key, mỗi key một bộ quyền', nl(*parts))
+
+
+# ---------------------------------------------------------------- vw2. Một lần sửa note an toàn
+def vw2():
+    xs = [40, 330, 620, 910]
+    top = [('dark', ['1. Đọc note', 'nhận revision của nó']),
+           ('plain', ['2. Gửi bản sửa', 'kèm revision đã đọc']),
+           ('warn', ['3. Revision còn khớp?', 'so với file trên đĩa']),
+           ('bad', ['Từ chối', 'báo revision hiện tại'])]
+    low = [('plain', ['4. Chép bản cũ', 'ra thư mục backup']),
+           ('plain', ['5. Ghi file tạm', 'rồi đổi tên đè lên']),
+           ('plain', ['6. Ghi nhật ký', 'ai, note nào, revision']),
+           ('ok', ['Xong', 'trả revision mới'])]
+    parts = []
+    for x, (kind, lines) in zip(xs, top):
+        parts.append(box(x, 0, 230, 84, kind, lines))
+    parts += [edge([(270, 42), (330, 42)]), edge([(560, 42), (620, 42)]),
+              edge([(850, 42), (910, 42)], 'accent', label=(880, 28, 'không'))]
+    parts.append(edge([(735, 84), (735, 127), (155, 127), (155, 166)], 'ok', label=(735, 116, 'có')))
+    for x, (kind, lines) in zip(xs, low):
+        parts.append(box(x, 170, 230, 84, kind, lines))
+    parts += [edge([(270, 212), (330, 212)]), edge([(560, 212), (620, 212)]), edge([(850, 212), (910, 212)], 'ok')]
+    parts.append(step(text(40, 300, 'Hai agent sửa cùng một note: người đến sau bị từ chối và phải đọc lại, không ai ghi đè mất bản của người kia.', 'd-note', 16, MUTED, anchor='start')))
+    return svg(316, 'Một lần sửa note đi qua sáu bước', nl(*parts))
+
+
+# ---------------------------------------------------------------- vw3. Đổi quyền không cần khởi động lại
+def vw3():
+    return svg(306, 'Đổi quyền từ màn hình quản lý, server tự nạp lại', nl(
+        box(40, 0, 200, 84, 'dark', ['Plugin Paseo', 'màn hình quản lý']),
+        edge([(240, 42), (300, 42)]),
+        box(300, 0, 220, 84, 'plain', ['Công cụ quản trị', 'kèm mã băm bản đã đọc']),
+        edge([(520, 42), (580, 42)]),
+        box(580, 0, 200, 84, 'accent', ['acl.json', 'ghi file mới, đổi tên']),
+        edge([(780, 42), (840, 42)]),
+        box(840, 0, 320, 84, 'warn', ['Server so file', 'trước mỗi request và mỗi 2 giây']),
+        edge([(950, 84), (950, 127), (810, 127), (810, 166)], 'ok'),
+        box(700, 170, 220, 72, 'ok', ['Hợp lệ', 'áp từ request kế tiếp']),
+        edge([(1050, 84), (1050, 166)], 'accent'),
+        box(940, 170, 220, 72, 'bad', ['Không hợp lệ', 'giữ bộ quyền cũ']),
+        edge([(700, 206), (640, 206)], dashed=True),
+        box(300, 170, 340, 72, 'plain', ['acl-status.json', 'server báo đang áp bản nào, lỗi gì']),
+        edge([(410, 170), (410, 88)], dashed=True, label=(410, 132, 'đọc trước khi sửa')),
+        step(text(40, 290, 'Hai lần sửa cùng lúc: lần thứ hai mang mã băm cũ nên bị từ chối, phải tải lại danh sách rồi sửa.', 'd-note', 16, MUTED, anchor='start')),
+    ))
+
+
+# ---------------------------------------------------------------- vw4. Lịch sử ghi gì, không ghi gì
+def vw4():
+    keep = [['Ai', 'tên agent, không phải key'], ['Làm gì', 'đọc, liệt kê, tìm, tạo, sửa, xoá, dời'],
+            ['Ở đâu', 'note hoặc thư mục'], ['Lúc nào', 'và được làm hay bị chặn']]
+    drop = [['Nội dung note', 'kể cả lúc đọc'], ['Câu tìm kiếm', 'chỉ ghi thư mục được tìm'],
+            ['Tên, key, email trong log server', 'log chỉ có mã trạng thái']]
+    parts = [tag(60, 14, 'CÓ GHI', 'ok'), tag(640, 14, 'KHÔNG GHI', 'accent')]
+    parts += [box(60, 30 + i * 80, 500, 64, 'ok', lines) for i, lines in enumerate(keep)]
+    parts += [box(640, 30 + i * 80, 500, 64, 'bad', lines) for i, lines in enumerate(drop)]
+    parts.append(step(text(60, 380, 'Lịch sử đọc giữ 30 ngày. Lịch sử ghi giữ lâu dài, kèm bản cũ để xem lại trước khi sửa.', 'd-note', 16, MUTED, anchor='start')))
+    return svg(396, 'Lịch sử trả lời "ai làm gì ở đâu", không chép nội dung', nl(*parts))
+
+
+VW_FILES = {
+    f'{VW_DIR}/1-mot-key-mot-bo-quyen.svg': vw1,
+    f'{VW_DIR}/2-mot-lan-sua-an-toan.svg': vw2,
+    f'{VW_DIR}/3-doi-quyen-khong-khoi-dong-lai.svg': vw3,
+    f'{VW_DIR}/4-lich-su-ghi-gi.svg': vw4,
+}
+
+
 # ================================================================ Lớp quyết định cho Hermes Agent
 HR_DIR = '2026-12-06-lop-quyet-dinh-cho-hermes-agent'
 
@@ -1529,6 +1621,7 @@ FILES = {
     **ST_FILES,
     **HR_FILES,
     **OV_FILES,
+    **VW_FILES,
     **RD_FILES,
     **HS_FILES,
     **ARCH_FILES,
