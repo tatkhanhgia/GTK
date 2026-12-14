@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <title>GTK</title>
+  <style>
+    @media (prefers-color-scheme: dark) {
+      .edge { stop-color: #ee713e }
+      .face { stop-color: #ffb477 }
+      .tip { stop-color: #ff9654 }
+    }
+  </style>
+  <defs>
+    <linearGradient id="top" x2="1" y2=".5">
+      <stop stop-color="#be3411" class="edge"/>
+      <stop offset=".42" stop-color="#ed5221"/>
+      <stop offset="1" stop-color="#cb3813" class="edge"/>
+    </linearGradient>
+    <linearGradient id="spine" x2=".2" y2="1">
+      <stop stop-color="#c33f13" class="edge"/>
+      <stop offset="1" stop-color="#8d2108"/>
+    </linearGradient>
+    <linearGradient id="inside" x1=".3" y1=".3" x2=".8" y2=".8">
+      <stop stop-color="#610c03"/>
+      <stop offset="1" stop-color="#aa2d11"/>
+    </linearGradient>
+    <linearGradient id="bar" x2="1" y2=".2">
+      <stop stop-color="#ec702a" class="tip"/>
+      <stop offset="1" stop-color="#ffa35c" class="face"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="0" y1="1" x2=".85" y2=".2">
+      <stop stop-color="#e66a20" class="tip"/>
+      <stop offset=".55" stop-color="#ff9b45" class="face"/>
+      <stop offset="1" stop-color="#ffbd7e"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#top)" d="M119 15H301L376 97H169L119 148Z"/>
+  <path fill="url(#inside)" d="M119 278L158 317 293 232 384 171V303L302 385H96L78 365 119 322Z"/>
+  <path fill="url(#spine)" d="M15 122L119 15V341L78 365 15 291Z"/>
+  <path fill="url(#bar)" d="M177 171H384L294 232H177Z"/>
+  <path fill="url(#fold)" d="M78 365L384 171 294 232 187 385H96Z"/>
+</svg>
