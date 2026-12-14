@@ -37,7 +37,14 @@ const t = isVi
 const posts = (await getPosts(locale)).slice(0, 3)
 ---
 
-<Base title={`${t.title} ${t.titleHighlight} — GTK Blog`} description={t.subtitle} lang={locale}>
+<Base title={`${t.title} ${t.titleHighlight} — GTK Blog`} description={t.subtitle} lang={locale} jsonLd={{
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: 'GTK Blog',
+  url: new URL(`/${locale}/`, Astro.site).href,
+  inLanguage: locale,
+  description: t.subtitle,
+}}>
   <EntryLoader locale={locale} slot="overlay" />
 
   <Hero
