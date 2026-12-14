@@ -48,6 +48,8 @@ const build = (drafts) => {
   const out = mkdtempSync(path.join(tmpdir(), 'resources-gate-dist-'))
   const env = { ...process.env, GTK_VAULT: vault }
   delete env.GTK_INCLUDE_DRAFTS
+  // Một ID hợp lệ vẫn không được bật tracking trong bản xem trước.
+  env.PUBLIC_GA_MEASUREMENT_ID = drafts ? 'G-CLOUDTEST01' : ''
   if (drafts) env.GTK_INCLUDE_DRAFTS = drafts
   execFileSync('npx', ['astro', 'build', '--force', '--outDir', out], { env, stdio: 'pipe' })
   return out
@@ -68,11 +70,25 @@ test('build không bật công tắc: không có trang, không có mục menu, k
   assert.deepEqual(filesContaining(out, DRAFT_TEXT), [])
   // Logo đi cùng cổng với trang: không có trang thì không xuất logo nào.
   assert.equal(existsSync(path.join(out, 'resource-icons')), false)
+  assert.match(readFileSync(path.join(out, 'robots.txt'), 'utf8'), /^Sitemap: https:\/\/gtk\.ai\.vn\/sitemap\.xml$/m)
+  const sitemap = readFileSync(path.join(out, 'sitemap.xml'), 'utf8')
+  assert.deepEqual([...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1]), [
+    'https://gtk.ai.vn/vi/',
+    'https://gtk.ai.vn/vi/blog/',
+    'https://gtk.ai.vn/vi/blog/2026-01-01-bai-mau/',
+  ])
+  const article = readFileSync(path.join(out, 'vi/blog/2026-01-01-bai-mau/index.html'), 'utf8')
+  assert.match(article, /<link rel="canonical" href="https:\/\/gtk\.ai\.vn\/vi\/blog\/2026-01-01-bai-mau\/"/)
+  assert.doesNotMatch(article, /googletagmanager\.com/)
 })
 
 test('công tắc preview mở đúng note Resources được liệt kê, cổng Knowledge giữ nguyên', () => {
   const out = preview()
-  assert.ok(readFileSync(path.join(out, 'vi/resources/index.html'), 'utf8').includes(RESOURCE_TEXT))
+  const html = readFileSync(path.join(out, 'vi/resources/index.html'), 'utf8')
+  assert.ok(html.includes(RESOURCE_TEXT))
+  assert.match(html, /<meta name="robots" content="noindex"/)
+  assert.doesNotMatch(readFileSync(path.join(out, 'sitemap.xml'), 'utf8'), /\/vi\/resources\//)
+  assert.doesNotMatch(readFileSync(path.join(out, 'vi/index.html'), 'utf8'), /googletagmanager\.com/)
   assert.equal(navHasResources(out), true)
   assert.deepEqual(filesContaining(out, DRAFT_TEXT), [])
 })
