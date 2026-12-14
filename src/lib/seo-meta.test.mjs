@@ -23,6 +23,14 @@ note('2026-02-01-co-bia', [
   'image: "[[bia-mau.png]]"',
   'imageAlt: Ảnh bìa mẫu',
 ].join('\n'), '# Bài có bìa\n\n## Mục một\n\nNội dung.')
+note('2026-02-03-co-seo', [
+  'title: Một tiêu đề rất dài viết cho người đọc trong bài',
+  'description: Mô tả dài dành cho danh sách bài.',
+  'seoTitle: Tiêu đề ngắn cho Google',
+  'seoDescription: Mô tả ngắn cho Google.',
+  'created: 2026-02-03',
+  'publish: true',
+].join('\n'), '# Một tiêu đề rất dài viết cho người đọc trong bài\n\nNội dung.')
 note('2026-02-02-khong-bia', 'title: Bài không bìa\ncreated: 2026-02-02\npublish: true', '# Bài không bìa\n\nNội dung.')
 
 let out
@@ -84,4 +92,21 @@ test('dữ liệu có cấu trúc BlogPosting khớp frontmatter và URL bài', 
   assert.equal(ld.datePublished, '2026-02-01T00:00:00.000Z')
   assert.equal(ld.mainEntityOfPage, 'https://gtk.ai.vn/vi/blog/2026-02-01-co-bia/')
   assert.deepEqual(ld.image, [meta(html, 'property', 'og:image')])
+})
+
+test('seoTitle/seoDescription thay tiêu đề và mô tả cho Google, thẻ chia sẻ, JSON-LD; <h1> giữ tiêu đề đầy đủ', () => {
+  const html = page('2026-02-03-co-seo')
+  assert.equal(html.match(/<title>([^<]*)<\/title>/)?.[1], 'Tiêu đề ngắn cho Google — GTK Blog')
+  assert.equal(meta(html, 'property', 'og:title'), 'Tiêu đề ngắn cho Google — GTK Blog')
+  assert.equal(meta(html, 'name', 'twitter:title'), 'Tiêu đề ngắn cho Google — GTK Blog')
+  assert.equal(meta(html, 'name', 'description'), 'Mô tả ngắn cho Google.')
+  assert.equal(meta(html, 'property', 'og:description'), 'Mô tả ngắn cho Google.')
+  const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])
+  assert.equal(ld.headline, 'Tiêu đề ngắn cho Google')
+  assert.equal(ld.description, 'Mô tả ngắn cho Google.')
+  assert.deepEqual(h1Texts(html), ['Một tiêu đề rất dài viết cho người đọc trong bài'])
+  // Note không có hai trường này thì vẫn dùng title/description như cũ.
+  const plain = page('2026-02-01-co-bia')
+  assert.equal(plain.match(/<title>([^<]*)<\/title>/)?.[1], 'Bài có bìa — GTK Blog')
+  assert.equal(meta(plain, 'name', 'description'), 'Mô tả ngắn của bài có bìa.')
 })
