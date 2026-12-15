@@ -1,0 +1,592 @@
+---
+// Trang học System Design — Phiên bản thiết kế theo ngôn ngữ GTK Blog.
+// Tích hợp đầy đủ engine sơ đồ isometric tương tác (40 bài học, 23 tình huống Practice,
+// 5 Blueprints, 9 Cheatsheets) trong bố cục và hệ màu/font của GTK Blog, đồng bộ live
+// theme sáng/tối, URL hash và có nút chuyển 1-click sang Bản giữ nguyên giao diện gốc.
+import Base from '@/layouts/Base.astro'
+import type { Locale } from '@/lib/snapshot'
+
+export function getStaticPaths() {
+  return [{ params: { locale: 'vi' } }]
+}
+
+const locale = Astro.params.locale as Locale
+const classicHref = `/${locale}/system-design/classic/`
+---
+
+<Base
+  title="Học System Design tương tác — GTK Blog"
+  description="40 bài học System Design qua sơ đồ isometric có thể bấm từng bước: load balancing, caching, sharding, consensus, queues, cùng 23 tình huống xử lý sự cố và blueprint kiến trúc."
+  lang={locale}
+  noindex={true}
+>
+  <div class="sd-page" data-sd-page>
+    <header class="sd-head" data-reveal>
+      <div class="sd-head__main">
+        <p class="sd-eyebrow">Học tương tác · System Design</p>
+        <h1 class="sd-title">System Design qua sơ đồ tương tác</h1>
+        <p class="sd-desc">
+          Từ một server đơn lẻ đến hệ thống hàng triệu người dùng — bấm từng bước để xem gói tin đi qua
+          load balancer, cache, hàng đợi, replication và sharding.
+        </p>
+      </div>
+
+      <div class="sd-head__aside">
+        <div class="sd-edition" role="group" aria-label="Chọn giao diện hiển thị">
+          <span class="sd-edition__item sd-edition__item--active" aria-current="page">
+            Giao diện GTK Blog
+          </span>
+          <a class="sd-edition__item" href={classicHref} data-switch-classic>
+            Giao diện gốc (Classic) ↗
+          </a>
+        </div>
+        <p class="sd-edition__note">
+          Tiến độ học và bài đang mở được đồng bộ giữa hai giao diện.
+        </p>
+      </div>
+    </header>
+
+    <div class="sd-toolbar" role="region" aria-label="Điều khiển chế độ học">
+      <div class="sd-tabs" role="tablist" aria-label="Chế độ học System Design">
+        <button type="button" class="sd-tab is-active" role="tab" aria-selected="true" data-sd-mode="learn" data-sd-hash="#/">
+          Bài học <span class="sd-tab__count">40</span>
+        </button>
+        <button type="button" class="sd-tab" role="tab" aria-selected="false" data-sd-mode="practice" data-sd-hash="#/practice">
+          Thực hành sự cố <span class="sd-tab__count">23</span>
+        </button>
+        <button type="button" class="sd-tab" role="tab" aria-selected="false" data-sd-mode="blueprints" data-sd-hash="#/blueprints">
+          Bản thiết kế <span class="sd-tab__count">5</span>
+        </button>
+        <button type="button" class="sd-tab" role="tab" aria-selected="false" data-sd-mode="cheatsheets" data-sd-hash="#/cheatsheets">
+          Tóm tắt <span class="sd-tab__count">9</span>
+        </button>
+      </div>
+
+      <div class="sd-tools">
+        <span class="sd-shortcuts" aria-hidden="true">
+          <kbd>←</kbd><kbd>→</kbd> bước · <kbd>Space</kbd> tạm dừng · <kbd>Ctrl+K</kbd> tìm
+        </span>
+        <button type="button" class="sd-fs-btn" data-sd-fullscreen aria-pressed="false">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+          </svg>
+          <span data-sd-fs-label>Toàn màn hình</span>
+        </button>
+      </div>
+    </div>
+
+    <section class="sd-stage-wrap" data-sd-wrap aria-label="Không gian học System Design tương tác">
+      <div class="sd-fs-bar" data-sd-fs-bar hidden>
+        <span class="sd-fs-bar__title">System Design Studio · GTK Blog</span>
+        <div class="sd-fs-bar__actions">
+          <a class="sd-fs-bar__link" href={classicHref} data-switch-classic-fs>Mở bản gốc</a>
+          <button type="button" class="sd-fs-bar__close" data-sd-exit-fs>
+            Thoát toàn màn hình <kbd>Esc</kbd>
+          </button>
+        </div>
+      </div>
+
+      <iframe
+        id="sd-studio-frame"
+        class="sd-frame"
+        src="/system-design-embed/gtk.html"
+        title="Khóa học System Design tương tác — Giao diện GTK Blog"
+        loading="eager"
+      ></iframe>
+    </section>
+
+    <section class="sd-guide-strip" aria-label="Hướng dẫn nhanh">
+      <div class="sd-guide-card">
+        <h2>9 chương, 40 bài tương tác</h2>
+        <p>Mỗi bài chia thành các bước ngắn kèm chỉ số độ trễ/tải trực tiếp và danh sách thay đổi kiến trúc ở từng bước.</p>
+      </div>
+      <div class="sd-guide-card">
+        <h2>23 tình huống thực chiến</h2>
+        <p>Mục <strong>Thực hành sự cố</strong> mô phỏng sự cố production để bạn chọn phương án xử lý và xem ngay tác động lên hệ thống.</p>
+      </div>
+      <div class="sd-guide-card">
+        <h2>So sánh nhanh hai giao diện</h2>
+        <p>Bạn có thể chuyển sang <a href={classicHref} data-switch-classic-foot>Giao diện gốc (Classic)</a> bất cứ lúc nào mà không mất bài học đang xem.</p>
+      </div>
+    </section>
+  </div>
+</Base>
+
+<script is:inline>
+  ;(function () {
+    var frame = document.getElementById('sd-studio-frame')
+    var wrap = document.querySelector('[data-sd-wrap]')
+    var fsBtn = document.querySelector('[data-sd-fullscreen]')
+    var fsLabel = document.querySelector('[data-sd-fs-label]')
+    var fsBar = document.querySelector('[data-sd-fs-bar]')
+    var exitFsBtn = document.querySelector('[data-sd-exit-fs]')
+    var tabs = Array.prototype.slice.call(document.querySelectorAll('[data-sd-mode]'))
+    var classicLinks = Array.prototype.slice.call(
+      document.querySelectorAll('[data-switch-classic], [data-switch-classic-fs], [data-switch-classic-foot]')
+    )
+    if (!frame) return
+
+    var currentHash = location.hash || ''
+
+    function getGtkTheme() {
+      return document.documentElement.classList.contains('dark') ? 'dark' : 'light'
+    }
+
+    // Khởi tạo src của iframe kèm theme & hash hiện tại của trang cha
+    var initUrl = '/system-design-embed/gtk.html?theme=' + getGtkTheme() + currentHash
+    if (frame.getAttribute('src') !== initUrl) {
+      frame.setAttribute('src', initUrl)
+    }
+
+    function syncClassicLinks(hash) {
+      var clean = hash || ''
+      classicLinks.forEach(function (a) {
+        var base = a.getAttribute('data-base-href') || a.getAttribute('href').split('#')[0]
+        a.setAttribute('data-base-href', base)
+        a.setAttribute('href', base + clean)
+      })
+    }
+
+    function setActiveTab(section) {
+      tabs.forEach(function (btn) {
+        var active = btn.getAttribute('data-sd-mode') === section
+        btn.classList.toggle('is-active', active)
+        btn.setAttribute('aria-selected', String(active))
+      })
+    }
+
+    function postToFrame(payload) {
+      try {
+        if (frame.contentWindow) {
+          frame.contentWindow.postMessage(payload, location.origin)
+        }
+      } catch (e) {}
+    }
+
+    // 1) Đồng bộ theme GTK Blog -> Studio ngay lập tức khi bấm nút ThemeToggle trên Navbar
+    var observer = new MutationObserver(function () {
+      postToFrame({ type: 'gtk:theme', theme: getGtkTheme() })
+    })
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+
+    frame.addEventListener('load', function () {
+      postToFrame({ type: 'gtk:theme', theme: getGtkTheme() })
+    })
+
+    // 2) Nhận trạng thái hash/section từ Studio -> cập nhật URL trang cha + tab + link Classic
+    window.addEventListener('message', function (e) {
+      if (e.origin !== location.origin || !e.data || e.data.type !== 'sd:state') return
+      var hash = e.data.hash || ''
+      currentHash = hash
+      syncClassicLinks(hash)
+      setActiveTab(e.data.section || 'learn')
+      if (hash && location.hash !== hash) {
+        history.replaceState(null, '', location.pathname + location.search + hash)
+      }
+    })
+
+    // 3) Nếu người dùng đổi hash trực tiếp trên thanh địa chỉ hoặc Back/Forward
+    window.addEventListener('hashchange', function () {
+      currentHash = location.hash || ''
+      syncClassicLinks(currentHash)
+      postToFrame({ type: 'gtk:navigate', hash: currentHash || '#/' })
+    })
+
+    // 4) Bấm tab chế độ học trên thanh GTK toolbar
+    tabs.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var targetHash = btn.getAttribute('data-sd-hash') || '#/'
+        setActiveTab(btn.getAttribute('data-sd-mode') || 'learn')
+        postToFrame({ type: 'gtk:navigate', hash: targetHash })
+      })
+    })
+
+    // 5) Chế độ Toàn màn hình (Fullscreen workspace)
+    var isFs = false
+    function setFullscreen(next) {
+      if (!wrap) return
+      isFs = !!next
+      wrap.classList.toggle('is-fullscreen', isFs)
+      document.documentElement.classList.toggle('sd-lock-scroll', isFs)
+      if (fsBar) fsBar.hidden = !isFs
+      if (fsBtn) fsBtn.setAttribute('aria-pressed', String(isFs))
+      if (fsLabel) fsLabel.textContent = isFs ? 'Thu nhỏ' : 'Toàn màn hình'
+    }
+
+    if (fsBtn) fsBtn.addEventListener('click', function () { setFullscreen(!isFs) })
+    if (exitFsBtn) exitFsBtn.addEventListener('click', function () { setFullscreen(false) })
+    window.addEventListener('keydown', function (e) {
+      if (isFs && e.key === 'Escape') setFullscreen(false)
+    })
+
+    syncClassicLinks(currentHash)
+  })()
+</script>
+
+<style>
+  .sd-page {
+    margin: 0 auto;
+    max-width: 1440px;
+    padding: 28px 24px 0;
+  }
+
+  .sd-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px 32px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sd-head__main {
+    max-width: 44rem;
+  }
+
+  .sd-eyebrow {
+    margin: 0 0 8px;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--primary-text);
+  }
+
+  .sd-title {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: clamp(1.75rem, 3vw, 2.35rem);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+    color: var(--foreground);
+  }
+
+  .sd-desc {
+    margin: 10px 0 0;
+    font-size: 0.95rem;
+    line-height: 1.65;
+    color: var(--muted-foreground);
+  }
+
+  .sd-head__aside {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+  }
+
+  .sd-edition {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--secondary);
+  }
+
+  .sd-edition__item {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 12px;
+    border-radius: 7px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-decoration: none;
+    color: var(--muted-foreground);
+    white-space: nowrap;
+    transition: color var(--duration-fast) var(--ease-enter),
+      background-color var(--duration-fast) var(--ease-enter);
+  }
+
+  .sd-edition__item:hover {
+    color: var(--foreground);
+  }
+
+  .sd-edition__item--active {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+
+  .sd-edition__item--active:hover {
+    color: var(--primary-foreground);
+  }
+
+  .sd-edition__note {
+    margin: 0;
+    font-size: 0.75rem;
+    color: var(--muted-foreground);
+  }
+
+  /* Thanh công cụ chế độ học */
+  .sd-toolbar {
+    margin-top: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .sd-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .sd-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--secondary-foreground);
+    font-family: var(--font-body);
+    font-size: 0.84rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color var(--duration-fast) var(--ease-enter),
+      background-color var(--duration-fast) var(--ease-enter),
+      color var(--duration-fast) var(--ease-enter);
+  }
+
+  .sd-tab:hover {
+    border-color: color-mix(in oklab, var(--primary) 50%, var(--border));
+    color: var(--foreground);
+  }
+
+  .sd-tab.is-active {
+    border-color: var(--primary);
+    background: color-mix(in oklab, var(--primary) 12%, var(--card));
+    color: var(--primary-text);
+    font-weight: 600;
+  }
+
+  .sd-tab__count {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--muted);
+    color: var(--muted-foreground);
+  }
+
+  .sd-tab.is-active .sd-tab__count {
+    background: color-mix(in oklab, var(--primary) 20%, transparent);
+    color: var(--primary-text);
+  }
+
+  .sd-tools {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .sd-shortcuts {
+    display: none;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.78rem;
+    color: var(--muted-foreground);
+  }
+
+  .sd-shortcuts kbd,
+  .sd-fs-bar__close kbd {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    padding: 2px 5px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--foreground);
+  }
+
+  @media (min-width: 1120px) {
+    .sd-shortcuts {
+      display: inline-flex;
+    }
+  }
+
+  .sd-fs-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 36px;
+    padding: 0 13px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--foreground);
+    font-family: var(--font-body);
+    font-size: 0.82rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color var(--duration-fast) var(--ease-enter),
+      background-color var(--duration-fast) var(--ease-enter);
+  }
+
+  .sd-fs-btn:hover {
+    border-color: var(--primary);
+    background: var(--secondary);
+  }
+
+  /* Khung Studio tương tác */
+  .sd-stage-wrap {
+    margin-top: 14px;
+    border-radius: var(--radius-xl);
+    border: 1px solid var(--border);
+    background: var(--card);
+    overflow: hidden;
+    box-shadow: 0 18px 48px -32px color-mix(in oklab, var(--foreground) 18%, transparent);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sd-frame {
+    width: 100%;
+    height: clamp(640px, calc(100dvh - 180px), 920px);
+    border: 0;
+    display: block;
+    background: var(--background);
+  }
+
+  .sd-stage-wrap.is-fullscreen {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    margin: 0;
+    border-radius: 0;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .sd-stage-wrap.is-fullscreen .sd-frame {
+    flex: 1;
+    height: auto;
+  }
+
+  .sd-fs-bar {
+    height: 44px;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--secondary);
+  }
+
+  .sd-fs-bar[hidden] {
+    display: none;
+  }
+
+  .sd-fs-bar__title {
+    font-family: var(--font-heading);
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--foreground);
+  }
+
+  .sd-fs-bar__actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .sd-fs-bar__link {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--muted-foreground);
+    text-decoration: none;
+  }
+
+  .sd-fs-bar__link:hover {
+    color: var(--primary-text);
+  }
+
+  .sd-fs-bar__close {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--foreground);
+    font-size: 0.8rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .sd-fs-bar__close:hover {
+    border-color: var(--primary);
+  }
+
+  :global(html.sd-lock-scroll) {
+    overflow: hidden;
+  }
+
+  /* 3 thẻ hướng dẫn nhanh bên dưới studio */
+  .sd-guide-strip {
+    margin-top: 28px;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  @media (min-width: 768px) {
+    .sd-guide-strip {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .sd-guide-card {
+    padding: 18px 20px;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+    background: var(--card);
+  }
+
+  .sd-guide-card h2 {
+    margin: 0 0 6px;
+    font-family: var(--font-heading);
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--foreground);
+  }
+
+  .sd-guide-card p {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--muted-foreground);
+  }
+
+  .sd-guide-card a {
+    color: var(--primary-text);
+    text-underline-offset: 0.2em;
+    font-weight: 500;
+  }
+
+  @media (max-width: 768px) {
+    .sd-page {
+      padding: 20px 14px 0;
+    }
+    .sd-head__aside {
+      align-items: flex-start;
+    }
+    .sd-frame {
+      height: 78dvh;
+      min-height: 540px;
+    }
+  }
+</style>

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <title>System Design Studio — GTK Blog</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      // Đồng bộ theme từ GTK Blog (gtk-theme) trước first paint để không nháy sáng/tối.
+      try {
+        var params = new URLSearchParams(location.search)
+        var qTheme = params.get('theme')
+        var gtkTheme = localStorage.getItem('gtk-theme')
+        var isDark =
+          qTheme === 'dark' ||
+          (!qTheme && (gtkTheme === 'dark' || (!gtkTheme && matchMedia('(prefers-color-scheme: dark)').matches)))
+        if (isDark) {
+          document.documentElement.dataset.theme = 'dark'
+          try { localStorage.setItem('sdt:theme', JSON.stringify('dark')) } catch (e) {}
+        } else {
+          delete document.documentElement.dataset.theme
+          try { localStorage.setItem('sdt:theme', JSON.stringify('light')) } catch (e) {}
+        }
+      } catch (e) {}
+
+      // Chọn ngôn ngữ mặc định tiếng Việt cho độc giả GTK Blog (vẫn đổi được trong menu).
+      try {
+        var LANGS = ['en','ar','de','el','es','fa','fr','he','hi','id','it','ja','ko','nl','pl','pt','ru','tr','uk','vi','zh-Hans','zh-Hant']
+        var stored = null
+        try { stored = JSON.parse(localStorage.getItem('sdt:lang')) } catch (e) {}
+        var lang = new URLSearchParams(location.search).get('lang') || stored || 'vi'
+        if (LANGS.indexOf(lang) < 0) lang = 'vi'
+        document.documentElement.dataset.startLang = lang
+        if (lang !== 'en') {
+          document.documentElement.dataset.langPending = '1'
+          if (lang === 'ar' || lang === 'fa' || lang === 'he') document.documentElement.dir = 'rtl'
+        }
+      } catch (e) {}
+
+      var w = innerWidth, h = innerHeight
+      document.documentElement.dataset.layout = w >= 1200 && h >= 560 ? 'desktop' : w >= 960 && h >= 600 ? 'tablet' : 'stack'
+    </script>
+    <link rel="stylesheet" crossorigin href="/assets/index-0cmmf6ek.css" />
+    <link rel="stylesheet" href="/system-design-embed/gtk-theme.css" />
+    <script type="module" crossorigin src="/assets/index-CYJ8TvT2.js"></script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script>
+      // Cầu nối 2 chiều giữa vỏ trang GTK Blog và engine tương tác (cùng origin).
+      ;(function () {
+        function emitState() {
+          if (window.parent === window) return
+          var hash = location.hash || ''
+          var section = 'learn'
+          if (/^#\/practice(\/|$)/.test(hash)) section = 'practice'
+          else if (/^#\/blueprints(\/|$)/.test(hash)) section = 'blueprints'
+          else if (/^#\/cheatsheets(\/|$)/.test(hash)) section = 'cheatsheets'
+          window.parent.postMessage({ type: 'sd:state', hash: hash, section: section }, location.origin)
+        }
+
+        window.addEventListener('hashchange', emitState)
+        window.addEventListener('load', emitState)
+        setTimeout(emitState, 300)
+
+        window.addEventListener('message', function (e) {
+          if (e.origin !== location.origin || !e.data || typeof e.data !== 'object') return
+          if (e.data.type === 'gtk:theme') {
+            var dark = e.data.theme === 'dark'
+            if (dark) document.documentElement.dataset.theme = 'dark'
+            else delete document.documentElement.dataset.theme
+            try { localStorage.setItem('sdt:theme', JSON.stringify(dark ? 'dark' : 'light')) } catch (err) {}
+          } else if (e.data.type === 'gtk:navigate' && typeof e.data.hash === 'string') {
+            if (location.hash !== e.data.hash) {
+              location.hash = e.data.hash
+            }
+          }
+        })
+      })()
+    </script>
+  </body>
+</html>

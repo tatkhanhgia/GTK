@@ -1,0 +1,721 @@
+/* ==========================================================================
+   GTK Blog Design System Override for System Design Interactive Studio
+   Chuyển đổi toàn bộ ngôn ngữ thị giác của khóa học sang hệ thiết kế GTK Blog:
+   - Fonts: Space Grotesk (tiêu đề), Be Vietnam Pro (văn bản tiếng Việt), JetBrains Mono (kỹ thuật/sơ đồ)
+   - Palette: Warm Alabaster (#F6F6F4) / Warm Charcoal (#141413) + Terracotta (#D97757 / #E09070)
+   - Elevation: Viền mảnh 1px + đổ bóng mềm kiểu editorial thay cho bóng cứng retro
+   ========================================================================== */
+
+:root {
+  --gtk-font-heading: "Space Grotesk", "Be Vietnam Pro", system-ui, sans-serif;
+  --gtk-font-body: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+  --gtk-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --gtk-primary: #D97757;
+  --gtk-primary-hover: #C86C4D;
+  --gtk-primary-text: #B0502F;
+  --gtk-primary-soft: rgba(217, 119, 87, 0.13);
+  --gtk-primary-softer: rgba(217, 119, 87, 0.08);
+  --gtk-primary-border: rgba(217, 119, 87, 0.45);
+  --gtk-success: #3D8B6E;
+  --gtk-warning: #D4952B;
+  --gtk-danger: #D94F4F;
+
+  /* Map sang biến gốc của engine */
+  --paper: #F6F6F4;
+  --paper-2: #FAFAF9;
+  --sheet: #FFFFFF;
+  --card: #FFFFFF;
+  --card-2: #FAFAF9;
+  --line: #DCDCD7;
+  --line-soft: #EEEEEB;
+  --line-strong: #CECCC4;
+  --edge: #5C554D;
+  --ink: #141413;
+  --ink-2: #2C2825;
+  --muted: #6B635C;
+  --muted-2: #8A8178;
+
+  /* Chuyển sắc nhấn xanh lá retro -> sắc cam đất Terracotta đặc trưng GTK Blog */
+  --green: rgba(217, 119, 87, 0.16);
+  --green-2: #D97757;
+  --green-3: #B0502F;
+  --green-tile: #FBF4F1;
+  --green-tile-line: rgba(217, 119, 87, 0.32);
+  --violet: #F3EFFA;
+  --violet-tile: #F7F4FC;
+  --violet-tile-line: #DFD5F2;
+  --orange: #FDEFE6;
+  --mint: #EDF7F2;
+  --rust: #D97757;
+  --rust-2: #C86C4D;
+
+  --drop: rgba(20, 20, 19, 0.14);
+  --drop-2: rgba(20, 20, 19, 0.08);
+  --stroke: #C9C7C0;
+  --stroke-2: #DCDCD7;
+  --stroke-on: #D97757;
+  --stroke-hi: #B0502F;
+
+  --pop-shadow: 0 1px 2px rgba(20, 20, 19, 0.08), 0 6px 16px -8px rgba(217, 119, 87, 0.45);
+  --card-shadow: 0 1px 2px rgba(20, 20, 19, 0.04), 0 10px 28px -20px rgba(20, 20, 19, 0.12);
+  --radius: 12px;
+  --font: var(--gtk-font-body);
+
+  /* Làm dịu các bề mặt sáng */
+  --c-faf3e9: #FAFAF9;
+  --c-fbf6ef: #F6F6F4;
+  --c-fbf7f1: #FFFFFF;
+  --c-f1e8db: #EEEEEB;
+  --c-f3eadd: #F2F1EE;
+  --c-eef3e2: rgba(217, 119, 87, 0.11);
+  --c-e7efd9: rgba(61, 139, 110, 0.14);
+  --c-dcefd2: rgba(61, 139, 110, 0.16);
+  --c-a6d38b: #3D8B6E;
+  --c-12240f: #FFFFFF;
+  --c-1f3b1c: #2E6F57;
+  --c-24521c: #265D49;
+  --c-2f8a43: #3D8B6E;
+  --c-3f8f4e: #3D8B6E;
+  --c-bddb9e: #E09070;
+  --c-cde6ba: rgba(217, 119, 87, 0.38);
+  --c-b6ac9f: #DCDCD7;
+  --c-c5bcb0: #DCDCD7;
+  --c-a69d91: #DCDCD7;
+  --c-b9b0a3: #DCDCD7;
+  --c-8f8478: #B0502F;
+  --c-8f887e: #8A8178;
+  --c-5d564e: #C9C7C0;
+  --c-5f584f: #B8B2A9;
+  --a-8: rgba(217, 119, 87, 0.25);
+  --a-9: #FFFFFF;
+  --a-12: #FFFFFF;
+  --a-15: rgba(255, 255, 255, 0.94);
+  --a-19: rgba(217, 119, 87, 0.22);
+}
+
+:root[data-theme="dark"] {
+  --gtk-primary: #E09070;
+  --gtk-primary-hover: #E8A285;
+  --gtk-primary-text: #E09070;
+  --gtk-primary-soft: rgba(224, 144, 112, 0.16);
+  --gtk-primary-softer: rgba(224, 144, 112, 0.09);
+  --gtk-primary-border: rgba(224, 144, 112, 0.45);
+
+  --paper: #141413;
+  --paper-2: #1A1A18;
+  --sheet: #1A1A18;
+  --card: #1A1A18;
+  --card-2: #20201D;
+  --line: #38342F;
+  --line-soft: #262420;
+  --line-strong: #4A443D;
+  --edge: #A3998C;
+  --ink: #F5F0E8;
+  --ink-2: #E0D8CF;
+  --muted: #9A9083;
+  --muted-2: #7D7469;
+
+  --green: rgba(224, 144, 112, 0.18);
+  --green-2: #E09070;
+  --green-3: #E09070;
+  --green-tile: rgba(224, 144, 112, 0.1);
+  --green-tile-line: rgba(224, 144, 112, 0.3);
+  --violet: rgba(157, 136, 226, 0.16);
+  --violet-tile: rgba(157, 136, 226, 0.1);
+  --violet-tile-line: rgba(157, 136, 226, 0.28);
+  --orange: rgba(224, 144, 112, 0.16);
+  --mint: rgba(61, 139, 110, 0.18);
+  --rust: #E09070;
+  --rust-2: #E8A285;
+
+  --drop: rgba(0, 0, 0, 0.35);
+  --drop-2: rgba(0, 0, 0, 0.25);
+  --stroke: #4A443D;
+  --stroke-2: #38342F;
+  --stroke-on: #E09070;
+  --stroke-hi: #E09070;
+
+  --pop-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  --card-shadow: 0 1px 0 rgba(255, 255, 255, 0.03), 0 12px 32px -20px rgba(0, 0, 0, 0.65);
+
+  --c-faf3e9: #161614;
+  --c-fbf6ef: #20201D;
+  --c-fbf7f1: #242422;
+  --c-f1e8db: #242422;
+  --c-f3eadd: #262522;
+  --c-eef3e2: rgba(224, 144, 112, 0.14);
+  --c-e7efd9: rgba(61, 139, 110, 0.22);
+  --c-dcefd2: rgba(61, 139, 110, 0.22);
+  --c-a6d38b: #4AA886;
+  --c-12240f: #141413;
+  --c-1f3b1c: #4AA886;
+  --c-24521c: #8EDAC0;
+  --c-2f8a43: #5EC29E;
+  --c-3f8f4e: #5EC29E;
+  --c-bddb9e: #E09070;
+  --c-cde6ba: rgba(224, 144, 112, 0.42);
+  --c-b6ac9f: #38342F;
+  --c-c5bcb0: #38342F;
+  --c-a69d91: #38342F;
+  --c-b9b0a3: #38342F;
+  --c-8f8478: #E09070;
+  --c-8f887e: #918778;
+  --c-5d564e: #38342F;
+  --c-5f584f: #5A534B;
+  --c-ffffff: #2C2B28;
+  --a-8: rgba(224, 144, 112, 0.28);
+  --a-9: #20201D;
+  --a-12: #262522;
+  --a-15: rgba(26, 26, 24, 0.92);
+  --a-19: rgba(224, 144, 112, 0.22);
+}
+
+/* Nền phẳng sạch kiểu GTK Blog, bỏ hạt giấy retro */
+body {
+  font-family: var(--gtk-font-body);
+  font-size: 13.5px;
+  line-height: 1.5;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.window {
+  background: var(--paper);
+  grid-template-rows: 48px minmax(0, 1fr);
+}
+
+.window:after {
+  display: none;
+}
+
+/* Topbar gọn bên trong studio (vì GTK Navbar đã ở phía trên) */
+.topbar {
+  background: var(--paper-2);
+  border-bottom: 1px solid var(--line);
+  box-shadow: none;
+  padding-inline: 16px;
+  gap: 10px;
+}
+
+/* Ẩn các phần tử trùng lặp với vỏ GTK Blog (logo, nav mode đã có ở thanh GTK phía trên, credit ngoài, nút theme riêng) */
+.topbar .brand,
+.topbar > .nav,
+.topbar .credit,
+.topbar .theme-btn,
+.drawer-foot .credit {
+  display: none !important;
+}
+
+.topbar .search {
+  margin-inline-start: 0;
+  width: min(380px, 100%);
+}
+
+.topbar .lang {
+  margin-inline-start: auto;
+}
+
+.topbar .nav {
+  margin-inline-start: 0;
+  transform: none;
+  gap: 4px;
+}
+
+.nav__item {
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  font-family: var(--gtk-font-body);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.nav__item:hover {
+  background: var(--line-soft);
+  color: var(--ink);
+}
+
+.nav__item.is-active {
+  padding: 0 14px;
+  background: var(--gtk-primary-soft);
+  border-color: var(--gtk-primary-border);
+  color: var(--gtk-primary-text);
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.search {
+  width: 290px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  box-shadow: none;
+  font-family: var(--gtk-font-body);
+}
+
+.search:hover,
+.search:focus-visible {
+  border-color: var(--gtk-primary);
+  background: var(--card);
+}
+
+.search kbd,
+.sx kbd,
+.sx__esc,
+.guide__hint kbd {
+  font-family: var(--gtk-font-mono);
+  border-color: var(--line);
+  background: var(--paper);
+}
+
+.lang__btn {
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  box-shadow: none;
+  font-family: var(--gtk-font-mono);
+  font-size: 12px;
+}
+
+.lang__btn:hover,
+.lang__btn.is-open {
+  border-color: var(--gtk-primary);
+}
+
+/* Sidebar chương & bài học */
+.sidebar {
+  padding: 16px 12px 14px 16px;
+  border-inline-end: 1px solid var(--line);
+  background: var(--paper-2);
+}
+
+.tree-root {
+  font-family: var(--gtk-font-heading);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.tree-root__meta,
+.mod__count,
+.progress__pct,
+.progress__count {
+  font-family: var(--gtk-font-mono);
+}
+
+.mod__head {
+  font-family: var(--gtk-font-body);
+  font-size: 13.5px;
+  font-weight: 600;
+  border-radius: 8px;
+  padding-inline: 4px;
+  transition: background-color 150ms ease;
+}
+
+.mod__head:hover {
+  background: var(--line-soft);
+}
+
+.lesson > a,
+.lesson > span {
+  border-radius: 8px;
+  border: 1px solid transparent;
+  font-size: 13px;
+  padding: 4px 9px;
+}
+
+.lesson > a:hover {
+  background: var(--line-soft);
+}
+
+.lesson > a:hover .lesson__title {
+  text-decoration: none;
+  color: var(--ink);
+}
+
+.lesson.is-current > a {
+  background: var(--gtk-primary-soft);
+  border-color: var(--gtk-primary-border);
+  color: var(--gtk-primary-text);
+  box-shadow: none;
+  font-weight: 600;
+}
+
+.lesson.is-current .lesson__mark {
+  color: var(--gtk-primary-text);
+}
+
+/* Khối tiến độ */
+.progress {
+  margin-inline-start: 0;
+  border-radius: 10px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+
+.bar {
+  height: 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--line-soft);
+}
+
+.bar span {
+  background: linear-gradient(90deg, var(--gtk-primary), var(--gtk-primary-hover));
+  border-inline-end: none;
+  border-radius: 999px;
+}
+
+/* Sân khấu sơ đồ (Stage) */
+.sheet {
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--card-shadow);
+  margin: 12px 0 12px 12px;
+  padding: 0 16px 14px;
+}
+
+.lesson-head {
+  padding: 16px 6px 0;
+}
+
+.crumb {
+  font-family: var(--gtk-font-mono);
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.title {
+  font-family: var(--gtk-font-heading);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.18;
+}
+
+.subtitle {
+  font-family: var(--gtk-font-body);
+  font-size: 13.5px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.tag {
+  border: 1px solid var(--line);
+  box-shadow: none;
+  border-radius: 999px;
+  font-family: var(--gtk-font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  height: 24px;
+}
+
+.stage {
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background-color: var(--c-faf3e9);
+  background-image: radial-gradient(var(--line) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.stage-svg {
+  font-family: var(--gtk-font-mono);
+}
+
+.chip {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--a-15);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.chip__label {
+  font-family: var(--gtk-font-mono);
+}
+
+.chip__value {
+  font-family: var(--gtk-font-mono);
+}
+
+.tool {
+  border: 1px solid var(--line);
+  background: var(--card);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  border-radius: 8px;
+  font-family: var(--gtk-font-body);
+  font-weight: 500;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.tool:hover {
+  border-color: var(--gtk-primary);
+  background: var(--card);
+}
+
+.tool.is-on {
+  background: var(--gtk-primary-soft);
+  border-color: var(--gtk-primary);
+  color: var(--gtk-primary-text);
+}
+
+/* Timeline bước học */
+.timeline {
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--paper-2);
+  box-shadow: none;
+}
+
+.eyebrow {
+  font-family: var(--gtk-font-heading);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.timeline__rail {
+  background: var(--line);
+  height: 2px;
+}
+
+.timeline__rail span {
+  background: var(--gtk-primary);
+}
+
+.timeline__dot {
+  font-family: var(--gtk-font-mono);
+  border: 1.5px solid var(--line-strong);
+  background: var(--card);
+}
+
+.timeline__steps li.is-done .timeline__dot {
+  background: var(--gtk-primary-softer);
+  border-color: var(--gtk-primary-border);
+  color: var(--gtk-primary-text);
+}
+
+.timeline__steps li.is-current .timeline__dot {
+  background: var(--gtk-primary);
+  border-color: var(--gtk-primary);
+  color: #141413;
+  box-shadow: 0 0 0 3px var(--gtk-primary-soft);
+}
+
+.timeline__label {
+  font-family: var(--gtk-font-body);
+  font-size: 11.5px;
+}
+
+/* Cột hướng dẫn bên phải — tối ưu đọc tiếng Việt như bài viết GTK Blog */
+.rail {
+  padding: 12px 14px 12px 12px;
+  gap: 12px;
+}
+
+.rail .card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--card-shadow);
+}
+
+.guide {
+  padding: 16px 18px 14px;
+}
+
+.chapter {
+  border: 1px solid var(--line);
+  box-shadow: none;
+  border-radius: 999px;
+  font-family: var(--gtk-font-mono);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.guide__title {
+  font-family: var(--gtk-font-heading);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.28;
+  margin: 12px 0 10px;
+}
+
+.guide__body p {
+  font-family: var(--gtk-font-body);
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--ink-2);
+  margin-bottom: 11px;
+}
+
+.term {
+  color: var(--gtk-primary-text);
+  background: var(--gtk-primary-softer);
+  padding: 0 4px;
+  border-radius: 4px;
+  font-weight: 600;
+}
+
+code {
+  font-family: var(--gtk-font-mono);
+  font-size: 0.88em;
+  border-radius: 5px;
+  padding: 1px 6px;
+  background: var(--line-soft);
+  border-color: var(--line);
+}
+
+.callout {
+  border-radius: 10px;
+  border-width: 1px;
+  padding: 12px 13px;
+}
+
+.callout p {
+  font-family: var(--gtk-font-body);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* Nút chuyển bước theo ngôn ngữ GTK Blog */
+.btn-pop {
+  background: var(--gtk-primary);
+  color: #141413;
+  border: 1px solid var(--gtk-primary);
+  box-shadow: var(--pop-shadow);
+  border-radius: 10px;
+  font-family: var(--gtk-font-body);
+  font-weight: 600;
+  transition: filter 150ms ease, transform 150ms ease;
+}
+
+.btn-pop:hover {
+  filter: brightness(1.05);
+}
+
+.btn-ghost {
+  border: 1px solid var(--line);
+  background: var(--paper-2);
+  box-shadow: none;
+  border-radius: 10px;
+  font-family: var(--gtk-font-body);
+  font-weight: 500;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.btn-ghost:not(:disabled):hover {
+  border-color: var(--gtk-primary);
+  background: var(--card);
+}
+
+.btn-pop:active,
+.btn-ghost:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+/* Practice, Blueprints, Cheatsheets cards */
+.pr-card,
+.bp-card,
+.cs-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--card-shadow);
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.pr-card:hover,
+.bp-card:hover,
+.cs-card:hover {
+  border-color: var(--gtk-primary-border);
+  box-shadow: 0 12px 28px -18px rgba(20, 20, 19, 0.2);
+  transform: translateY(-2px);
+}
+
+.pr-card__title,
+.pp__title {
+  font-family: var(--gtk-font-heading);
+  letter-spacing: -0.02em;
+}
+
+.pr-card__blurb,
+.pp__text p,
+.opt {
+  font-family: var(--gtk-font-body);
+}
+
+.opt {
+  border: 1px solid var(--line);
+  box-shadow: none;
+  border-radius: 10px;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.opt:not(:disabled):hover {
+  border-color: var(--gtk-primary-border);
+}
+
+.opt.is-picked {
+  box-shadow: none;
+  border-color: var(--gtk-primary);
+}
+
+/* Search dialog */
+.sx__dialog,
+.lang__menu {
+  border: 1px solid var(--line);
+  box-shadow: 0 24px 64px -20px rgba(0, 0, 0, 0.28);
+  border-radius: 14px;
+}
+
+.sx__item.is-sel,
+.lang__item.is-on {
+  border-color: var(--gtk-primary-border);
+  background: var(--gtk-primary-soft);
+  box-shadow: none;
+}
+
+/* Dark mode tweaks khớp GTK Blog */
+:root[data-theme="dark"] .nav__item.is-active {
+  color: var(--gtk-primary);
+  border-color: var(--gtk-primary-border);
+}
+
+:root[data-theme="dark"] .lesson.is-current > a {
+  border-color: var(--gtk-primary-border);
+  color: var(--gtk-primary);
+}
+
+:root[data-theme="dark"] .timeline__rail span {
+  background: var(--gtk-primary);
+}
+
+:root[data-theme="dark"] .timeline__steps li.is-current .timeline__dot {
+  background: var(--gtk-primary);
+  color: #141413;
+}
+
+:root[data-theme="dark"] .btn-pop {
+  color: #141413;
+}
+
+/* Responsive nhỏ gọn */
+:root[data-layout="stack"] .sheet {
+  margin: 10px 10px 0;
+}
+
+:root[data-layout="stack"] .sidebar {
+  border-inline-end: 1px solid var(--line);
+}

@@ -44,7 +44,10 @@ const recent = (await getPosts(locale)).slice(0, 3)
     </div>
 
     <div class="site-footer__bottom">
-      <p>© {year} GTKBlog · <a href={`/${locale}/blog/`}>{isVi ? 'Tất cả bài viết' : 'All posts'}</a></p>
+      <p>
+        © {year} GTKBlog · <a href={`/${locale}/blog/`}>{isVi ? 'Tất cả bài viết' : 'All posts'}</a> ·{' '}
+        <a href={`/${locale}/system-design/`}>System Design</a>
+      </p>
       <a href="#top" class="site-footer__top">{isVi ? 'Lên đầu trang' : 'Back to top'} <span aria-hidden="true">↑</span></a>
     </div>
   </div>

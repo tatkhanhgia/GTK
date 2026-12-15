@@ -20,6 +20,7 @@ const isVi = locale === 'vi'
 
 const navLinks = [
   { href: '/blog', label: isVi ? 'Blog' : 'Blog' },
+  { href: '/system-design', label: isVi ? 'System Design' : 'System Design' },
   // Chỉ có khi note Tài nguyên đã qua cổng publish (xem getResourcePage).
   ...((await getResourcePage()) ? [{ href: '/resources', label: isVi ? 'Tài nguyên' : 'Resources' }] : []),
   // Tạm ẩn theo yêu cầu sir — mở lại khi triển khai products.
