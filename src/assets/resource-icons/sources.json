@@ -24,6 +24,11 @@
     "icon": "https://freight.cargo.site/t/original/i/190e60d20cfce502e75859eac8f317c83c0b34378cfa4819ae4d0b34f9ba8c8f/Icon.ico",
     "source": "96×96"
   },
+  "dev3.tech.png": {
+    "page": "https://www.dev3.tech/",
+    "icon": "https://www.dev3.tech/apple-icon.png?15181410d10f7204",
+    "source": "180×180"
+  },
   "developer.mozilla.org.png": {
     "page": "https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion",
     "icon": "https://developer.mozilla.org/apple-touch-icon.png",
