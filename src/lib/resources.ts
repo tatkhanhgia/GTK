@@ -10,6 +10,8 @@
 //     gợi ý, mỗi mục danh sách là một lựa chọn — chữ `code` trong mục là mã của lựa chọn, phần còn lại là
 //     chữ hiện ra. Cột tuỳ chọn "Lọc" của bảng ghi mã của công cụ (cách nhau bằng dấu phẩy). Quy tắc lọc:
 //     src/lib/resource-quiz.mjs. Không có mục này thì trang không có bộ câu hỏi; dòng không ghi "Lọc" vẫn build.
+//   - Cột tuỳ chọn "Dùng": "Đã dùng" (chủ trang dùng trong dự án thật) hoặc "Đã thử" (cài chạy thử); để
+//     trống là chưa dùng. Thẻ hiện huy hiệu tương ứng; chữ khác bị báo lúc build và coi như trống.
 //   - H2 không có bảng (vd "Liên quan") bị bỏ qua.
 
 export interface Tool {
@@ -27,7 +29,14 @@ export interface Tool {
   detail: string
   /** Mã trong ô "Lọc" (chữ thường), dùng cho bộ câu hỏi; rỗng nếu ô trống hoặc bảng không có cột này. */
   tokens: string[]
+  /** Ô "Dùng": 'used' = đã dùng trong dự án thật, 'tried' = đã thử, '' = chưa dùng hoặc không ghi. */
+  usage: Usage
 }
+
+export type Usage = 'used' | 'tried' | ''
+
+/** Chữ trong ô "Dùng" (chữ thường) → trạng thái. */
+const USAGE: Record<string, Usage> = { 'đã dùng': 'used', 'đã thử': 'tried' }
 
 export interface QuizOption {
   label: string
@@ -158,6 +167,7 @@ function toolsOf(table: string): Tool[] {
   const iNote = col((h) => h === 'ghi chú')
   const iLabels = col((h) => h === 'nhãn')
   const iTokens = col((h) => h === 'lọc')
+  const iUsage = col((h) => h === 'dùng')
   if (iName < 0) return []
   const body = table.match(/<tbody\b[\s\S]*?<\/tbody>/)?.[0] ?? ''
   return [...body.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/g)].flatMap(([, row]) => {
@@ -167,7 +177,10 @@ function toolsOf(table: string): Tool[] {
     if (!name || !url || !/^https?:\/\//i.test(url)) return []
     const labels = textOf(c[iLabels] ?? '').split(/[,·]/).map((l) => l.trim()).filter(Boolean)
     const tokens = tokensOf(textOf(c[iTokens] ?? ''))
-    return [{ name, url, host: hostOf(url), desc: c[iDesc] ?? '', note: c[iNote] ?? '', labels, detail: '', tokens }]
+    const usageText = key(c[iUsage] ?? '')
+    const usage = USAGE[usageText] ?? ''
+    if (usageText && !usage) console.warn(`[resources] ${name}: ô "Dùng" chỉ nhận "Đã dùng" hoặc "Đã thử", bỏ qua "${usageText}".`)
+    return [{ name, url, host: hostOf(url), desc: c[iDesc] ?? '', note: c[iNote] ?? '', labels, detail: '', tokens, usage }]
   })
 }
 

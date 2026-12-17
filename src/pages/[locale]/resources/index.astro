@@ -21,6 +21,9 @@ const title = entry.data.title ?? 'Tài nguyên'
 const description = entry.data.description ?? 'Những trang, thư viện và công cụ tôi hay dùng.'
 const total = list.categories.reduce((n, c) => n + c.tools.length, 0)
 const quiz = list.quiz
+// Huy hiệu "đã dùng" (cột "Dùng" của note); chỉ công cụ chủ trang đã dùng hoặc đã thử mới có.
+const USAGE_LABEL = { used: 'Đã dùng', tried: 'Đã thử' } as const
+const usedCount = list.categories.reduce((n, c) => n + c.tools.filter((t) => t.usage).length, 0)
 const styles = categoryStyles(list.categories.map((c) => c.name))
 const cats = list.categories.map((c, i) => ({ ...c, style: styles[i], css: `--cat: var(--cat-${styles[i].hue})` }))
 // Logo phục vụ từ chính site (/resource-icons/…); không có logo thì ô chữ cái đầu tô màu của loại.
@@ -37,7 +40,7 @@ const last = (name: string) => name.slice(cut(name))
     <header class="page-head" data-reveal>
       <h1 class="page-title">{title}</h1>
       {list.intro && <div class="page-intro" set:html={list.intro} />}
-      <p class="page-meta">{total} công cụ · {list.categories.length} loại</p>
+      <p class="page-meta">{total} công cụ · {list.categories.length} loại{usedCount > 0 && ` · ${usedCount} tôi đã dùng`}</p>
     </header>
 
     {quiz && (
@@ -107,6 +110,15 @@ const last = (name: string) => name.slice(cut(name))
           </label>
         ))}
       </fieldset>
+      {usedCount > 0 && (
+        <label class="chip chip--used">
+          <input type="checkbox" data-used-only />
+          <span>
+            <svg class="chip__icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+            Chỉ hiện cái tôi đã dùng <span class="chip__n">{usedCount}</span>
+          </span>
+        </label>
+      )}
       <p class="result" role="status" aria-live="polite" data-result></p>
     </div>
     <script is:inline>
@@ -147,7 +159,7 @@ const last = (name: string) => name.slice(cut(name))
           {c.tools.map((t) => {
             const icon = iconOf(t.url)
             return (
-            <li class="tool" data-tool={t.name} data-search={[t.name, t.host, ...t.labels, textOf(t.desc), textOf(t.note)].join(' ')} data-tokens={t.tokens.join(' ')}>
+            <li class="tool" data-tool={t.name} data-search={[t.name, t.host, ...t.labels, t.usage && USAGE_LABEL[t.usage], textOf(t.desc), textOf(t.note)].join(' ')} data-tokens={t.tokens.join(' ')} data-usage={t.usage || undefined}>
               <div class="tool__head">
                 {icon ? (
                   <span class:list={['tool__logo', icon.tile === 'dark' && 'tool__logo--dark']}>
@@ -168,8 +180,14 @@ const last = (name: string) => name.slice(cut(name))
                   <p class="tool__host">{t.host.split('/').map((part, i) => (i ? <><wbr />/{part}</> : part))}</p>
                 </div>
               </div>
-              {t.labels.length > 0 && (
+              {(t.labels.length > 0 || t.usage) && (
                 <ul class="tool__labels" role="list" aria-label="Nhãn">
+                  {t.usage && (
+                    <li class={`usage usage--${t.usage}`}>
+                      {t.usage === 'used' && <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>}
+                      {USAGE_LABEL[t.usage]}
+                    </li>
+                  )}
                   {t.labels.map((l) => <li class="label">{l}</li>)}
                 </ul>
               )}
@@ -205,6 +223,7 @@ const last = (name: string) => name.slice(cut(name))
     const result = root.querySelector<HTMLElement>('[data-result]')!
     const empty = root.querySelector<HTMLElement>('[data-empty]')!
     const resetQuiz = root.querySelector<HTMLElement>('[data-reset-quiz]')!
+    const usedOnly = root.querySelector<HTMLInputElement>('[data-used-only]')
     const total = Number(root.dataset.total)
     const sections = [...root.querySelectorAll<HTMLElement>('[data-cat]')].map((el) => ({
       el,
@@ -215,6 +234,7 @@ const last = (name: string) => name.slice(cut(name))
         card,
         text: norm(card.dataset.search!),
         tokens: split(card.dataset.tokens),
+        used: card.dataset.usage != null,
       })),
     }))
     const cards = sections.flatMap((s) => s.cards.map((c) => ({ ...c, cat: s.cat })))
@@ -241,29 +261,30 @@ const last = (name: string) => name.slice(cut(name))
     // Khung đang hiện ở lần vẽ trước, để biết lúc nào đổi câu và đổi theo chiều nào.
     let drawn = -1
 
-    const baseMatch = (text: string, cardCat: string, cat: string, words: string[]) =>
-      (!cat || cat === cardCat) && words.every((w) => text.includes(w))
+    const baseMatch = (c: { text: string; used: boolean }, cardCat: string, f: ReturnType<typeof filters>) =>
+      (!f.cat || f.cat === cardCat) && (!f.used || c.used) && f.words.every((w) => c.text.includes(w))
     const filters = () => ({
       cat: root.querySelector<HTMLInputElement>('input[name="resource-cat"]:checked')?.value ?? '',
       words: norm(query.value).split(/\s+/).filter(Boolean),
+      used: usedOnly?.checked ?? false,
     })
     // Công cụ còn lại theo ô tìm, loại và các câu đã trả lời (câu sau câu đang hiện luôn null).
     const pool = () => {
-      const { cat, words } = filters()
-      return cards.filter((c) => baseMatch(c.text, c.cat, cat, words) && passes(c.tokens, questions, answers)).map((c) => c.tokens)
+      const f = filters()
+      return cards.filter((c) => baseMatch(c, c.cat, f) && passes(c.tokens, questions, answers)).map((c) => c.tokens)
     }
 
     // motion: 'list' = danh sách đổi thì các thẻ đang trên màn hình nổi lên lại theo thứ tự (chọn loại,
     // trả lời câu hỏi); 'typing' = chỉ thẻ vừa hiện lại mới nổi lên, để gõ từng chữ không làm cả lưới nháy.
     const apply = (motion: 'list' | 'typing' | 'none' = 'list') => {
-      const { cat, words } = filters()
+      const f = filters()
       let shown = 0
       let changed = false
       const appeared: HTMLElement[] = []
       for (const s of sections) {
         let inSection = 0
         for (const c of s.cards) {
-          const match = baseMatch(c.text, s.cat, cat, words) && passes(c.tokens, questions, answers)
+          const match = baseMatch(c, s.cat, f) && passes(c.tokens, questions, answers)
           if (match === c.card.hidden) {
             changed = true
             if (match) appeared.push(c.card)
@@ -420,7 +441,8 @@ const last = (name: string) => name.slice(cut(name))
 
     query.addEventListener('input', () => apply('typing'))
     root.addEventListener('change', (e) => {
-      if ((e.target as HTMLInputElement).name === 'resource-cat') apply()
+      const t = e.target as HTMLInputElement
+      if (t.name === 'resource-cat' || t === usedOnly) apply()
     })
     resetQuiz.addEventListener('click', () => {
       reset()
@@ -430,6 +452,7 @@ const last = (name: string) => name.slice(cut(name))
     root.querySelector('[data-reset]')!.addEventListener('click', () => {
       query.value = ''
       root.querySelector<HTMLInputElement>('input[name="resource-cat"][value=""]')!.checked = true
+      if (usedOnly) usedOnly.checked = false
       reset()
       apply()
       query.focus()
@@ -626,6 +649,16 @@ const last = (name: string) => name.slice(cut(name))
     padding: 2px 8px; border-radius: 9999px; font-size: 0.75rem; font-weight: 500; line-height: 1.5;
     color: var(--secondary-foreground); background: var(--muted);
   }
+  /* Huy hiệu "đã dùng": nổi hơn nhãn thường; "đã thử" chỉ viền đứt. */
+  .usage {
+    display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 9999px;
+    font-size: 0.75rem; font-weight: 600; line-height: 1.5;
+  }
+  .usage svg { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .usage--used { color: var(--primary-text); background: color-mix(in oklab, var(--primary) 16%, transparent); }
+  .usage--tried { color: var(--muted-foreground); border: 1px dashed var(--border); padding-block: 1px; }
+  .chip--used { justify-self: start; }
+  .chip--used .chip__icon { stroke: var(--primary-text); stroke-width: 2.5; }
   .tool__name { margin: 0; font-family: var(--font-heading); font-size: 1.0625rem; font-weight: 600; line-height: 1.35; }
   .tool__name a { color: var(--foreground); text-decoration: none; overflow-wrap: anywhere; }
   .tool__name a:hover { color: var(--primary-text); }
