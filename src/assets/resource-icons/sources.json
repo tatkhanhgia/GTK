@@ -129,10 +129,20 @@
     "icon": "https://github.com/OpenTalker.png?size=128",
     "source": "128×128"
   },
+  "github.com-patch-gg-pixelfx.png": {
+    "page": "https://github.com/patch-gg/pixelfx",
+    "icon": "https://github.com/patch-gg.png?size=128",
+    "source": "128×128"
+  },
   "github.com-remotion-dev-skills.png": {
     "page": "https://github.com/remotion-dev/skills",
     "icon": "https://github.com/remotion-dev.png?size=128",
     "source": "128×128"
+  },
+  "github.com-shitagaki-lab-see-through.png": {
+    "page": "https://github.com/shitagaki-lab/see-through",
+    "icon": "https://github.com/shitagaki-lab.png?size=128",
+    "source": "420×420"
   },
   "github.com-tmelyralab-musetalk.png": {
     "page": "https://github.com/TMElyralab/MuseTalk",
