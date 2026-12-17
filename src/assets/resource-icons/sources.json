@@ -34,6 +34,11 @@
     "icon": "https://developer.mozilla.org/apple-touch-icon.png",
     "source": "192×192"
   },
+  "github.com-ahujasid-mcp-for-blender.png": {
+    "page": "https://github.com/ahujasid/mcp-for-blender",
+    "icon": "https://www.mcp-for-blender.com/favicons/apple-touch-icon.png",
+    "source": "180×180"
+  },
   "github.com-airbnb-lottie-web.png": {
     "page": "https://github.com/airbnb/lottie-web",
     "icon": "https://github.com/airbnb.png?size=128",
@@ -67,6 +72,11 @@
   "github.com-godotengine-godot.png": {
     "page": "https://github.com/godotengine/godot",
     "icon": "https://godotengine.org/assets/favicon.svg",
+    "source": "svg"
+  },
+  "github.com-google-three-live.png": {
+    "page": "https://github.com/google/three-live",
+    "icon": "https://google.github.io/three-live/assets/logo.svg",
     "source": "svg"
   },
   "github.com-googlechrome-modern-web-guidance.png": {
