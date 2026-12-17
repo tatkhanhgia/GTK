@@ -36,7 +36,7 @@ export interface Tool {
 export type Usage = 'used' | 'tried' | ''
 
 /** Chữ trong ô "Dùng" (chữ thường) → trạng thái. */
-const USAGE: Record<string, Usage> = { 'đã dùng': 'used', 'đã thử': 'tried' }
+const USAGE = new Map<string, Usage>([['đã dùng', 'used'], ['đã thử', 'tried']])
 
 export interface QuizOption {
   label: string
@@ -178,7 +178,7 @@ function toolsOf(table: string): Tool[] {
     const labels = textOf(c[iLabels] ?? '').split(/[,·]/).map((l) => l.trim()).filter(Boolean)
     const tokens = tokensOf(textOf(c[iTokens] ?? ''))
     const usageText = key(c[iUsage] ?? '')
-    const usage = USAGE[usageText] ?? ''
+    const usage = USAGE.get(usageText) ?? ''
     if (usageText && !usage) console.warn(`[resources] ${name}: ô "Dùng" chỉ nhận "Đã dùng" hoặc "Đã thử", bỏ qua "${usageText}".`)
     return [{ name, url, host: hostOf(url), desc: c[iDesc] ?? '', note: c[iNote] ?? '', labels, detail: '', tokens, usage }]
   })
