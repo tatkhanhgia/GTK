@@ -2,7 +2,8 @@
 // `astro build` vào thư mục tạm. Build thường (production) không được để lọt note Resources
 // publish: false; công tắc preview GTK_INCLUDE_DRAFTS mở đúng note được liệt kê và không mở
 // note Knowledge chưa publish. Kèm hợp đồng note → thẻ: mỗi dòng bảng có link thành một thẻ trong đúng
-// loại (H2), mục "Chi tiết" gắn vào thẻ cùng tên, ô "Nhãn" thành nhãn, logo commit sẵn phục vụ từ chính site.
+// loại (H2), mục "Chi tiết" gắn vào thẻ cùng tên, ô "Nhãn" thành nhãn, ô "Dùng" thành huy hiệu đã dùng,
+// logo commit sẵn phục vụ từ chính site.
 // Và hợp đồng note → bộ câu hỏi: mục "Bộ câu hỏi" thành các câu và lựa chọn kèm mã, ô "Lọc" thành mã của
 // thẻ; bảng không có cột "Lọc" vẫn build được.
 import test from 'node:test'
@@ -33,8 +34,9 @@ note('Resources', RESOURCE_SLUG, 'title: "Tài nguyên"\npublish: false', [
   '## Loại hai', '',
   // Link có logo commit sẵn trong src/assets/resource-icons/ (Three.js); Công cụ A không có logo.
   // Chỉ bảng này có cột "Lọc"; bảng "Loại một" thiếu cột là trường hợp note cũ.
-  '| Tên | Link | Dùng để làm gì | Ghi chú | Nhãn | Lọc |', '|---|---|---|---|---|---|',
-  '| Công cụ B | https://github.com/mrdoob/three.js | Mô tả B | Ghi chú B | Nhãn một, Nhãn hai | 3d, gpu |', '',
+  // Chỉ bảng này có cột "Dùng": Công cụ B đã dùng, Công cụ A (bảng không có cột) thì không huy hiệu.
+  '| Tên | Link | Dùng để làm gì | Ghi chú | Nhãn | Lọc | Dùng |', '|---|---|---|---|---|---|---|',
+  '| Công cụ B | https://github.com/mrdoob/three.js | Mô tả B | Ghi chú B | Nhãn một, Nhãn hai | 3d, gpu | Đã dùng |', '',
   '## Bộ câu hỏi', '', 'Lời mời làm bộ câu hỏi.', '',
   '### Bạn cần gì?', '', QUIZ_HINT, '',
   '- `3d` Làm 3D', '- `video` `anh` Làm video', '',
@@ -112,6 +114,13 @@ test('mỗi dòng bảng có link thành một thẻ trong đúng loại; "Chi t
   // Nhãn: mỗi mục trong ô "Nhãn" (cách nhau bằng dấu phẩy) là một nhãn, theo thứ tự trong note.
   assert.deepEqual([...b.card.matchAll(/<li class="label"[^>]*>([^<]*)</g)].map((m) => m[1]), ['Nhãn một', 'Nhãn hai'])
   assert.equal(a.card.includes('class="label"'), false)
+  // Cột "Dùng": "Đã dùng" thành huy hiệu trên thẻ và đếm vào nút lọc; thẻ không ghi thì không có.
+  // Cột "Dùng" không bị nhầm thành cột "Dùng để làm gì".
+  assert.match(b.card, /class="usage usage--used"[^>]*>[\s\S]*?Đã dùng\s*</)
+  assert.match(b.card, /data-usage="used"/)
+  assert.ok(b.card.includes('Mô tả B'))
+  assert.equal(a.card.includes('usage'), false)
+  assert.match(html, /data-used-only[\s\S]*?Chỉ hiện cái tôi đã dùng[\s\S]*?chip__n[^>]*>1</)
   // Logo: ảnh lấy từ chính site và có thật trong output; không có logo thì ô chữ cái đầu.
   assert.match(b.card, /<img src="\/resource-icons\/github\.com-mrdoob-three\.js\.png"/)
   const png = readFileSync(path.join(preview(), 'resource-icons/github.com-mrdoob-three.js.png'))
