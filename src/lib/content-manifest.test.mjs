@@ -1,14 +1,19 @@
 // Bản kê nội dung (dist/content-manifest.json) mà bước báo Discord dùng làm mốc, kiểm trên output build thật
 // của một vault mẫu. Hợp đồng: build production chỉ kê nội dung đã publish và không mang cờ nháp; build preview
-// (GTK_INCLUDE_DRAFTS) mang cờ nháp để không bao giờ được tin làm mốc; link trong bản kê trỏ tới thứ có thật
-// trên site; hash tài nguyên chỉ đổi khi chữ hiện trên thẻ đổi; id bài giữ nguyên khi sửa bài.
+// (GTK_INCLUDE_DRAFTS) chỉ mang cờ nháp, không kê gì (không bao giờ được tin làm mốc, không lộ bài nháp); link
+// trong bản kê trỏ tới thứ có thật trên site; hash tài nguyên chỉ đổi khi chữ hiện trên thẻ đổi; id bài giữ nguyên
+// khi sửa bài; id tài nguyên không đổi khi đổi thứ tự các loại.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
+
+// Gọi thẳng CLI của Astro bằng node: chạy được cả trên Windows (npx là file .cmd, execFile không có shell không chạy được).
+const ASTRO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../node_modules/astro/astro.js')
 
 const PUBLISHED = '2026-03-01-bai-da-publish'
 const DRAFT = '2026-03-02-bai-nhap'
@@ -19,18 +24,24 @@ const note = (dir, stem, front, body) => {
   mkdirSync(path.join(vault, dir), { recursive: true })
   writeFileSync(path.join(vault, dir, `${stem}.md`), `---\n${front}\n---\n\n${body}\n`)
 }
-const writeVault = ({ title, descA, tokensB }) => {
+const writeVault = ({ title, descA, tokensB, swap = false }) => {
   note('Knowledge', PUBLISHED, [
     `title: ${title}`, 'description: Mô tả bài.', 'created: 2026-03-01', 'publish: true', 'image: "[[bia.png]]"',
   ].join('\n'), 'Nội dung.')
   note('Knowledge', DRAFT, 'title: Bài nháp\ncreated: 2026-03-02\npublish: false', 'Nháp.')
-  note('Resources', RESOURCE_NOTE, 'title: "Tài nguyên"\npublish: true', [
+  // "Trùng" có ở cả hai loại; swap đảo thứ tự hai loại.
+  const design = [
     '## Thiết kế', '',
     '| Tên | Link | Dùng để làm gì |', '|---|---|---|',
-    `| Công cụ A | https://a.example/ | ${descA} |`, '',
+    `| Công cụ A | https://a.example/ | ${descA} |`, '| Trùng | https://t.example/ | Mô tả T |', '',
+  ]
+  const threeD = [
     '## Ba chiều', '',
     '| Tên | Link | Dùng để làm gì | Lọc |', '|---|---|---|---|',
-    `| Công cụ B | https://b.example/ | Mô tả B | ${tokensB} |`, '',
+    `| Công cụ B | https://b.example/ | Mô tả B | ${tokensB} |`, '| Trùng | https://t.example/ | Mô tả T | 3d |', '',
+  ]
+  note('Resources', RESOURCE_NOTE, 'title: "Tài nguyên"\npublish: true', [
+    ...(swap ? [...threeD, ...design] : [...design, ...threeD]),
     '## Bộ câu hỏi', '', '### Cần gì?', '', '- `3d` Làm 3D', '- `web` Làm web', '- `gpu` Có GPU',
   ].join('\n'))
 }
@@ -49,7 +60,7 @@ const build = (drafts) => {
   const env = { ...process.env, GTK_VAULT: vault, PUBLIC_GA_MEASUREMENT_ID: '' }
   delete env.GTK_INCLUDE_DRAFTS
   if (drafts) env.GTK_INCLUDE_DRAFTS = drafts
-  execFileSync('npx', ['astro', 'build', '--force', '--outDir', out], { env, stdio: 'pipe' })
+  execFileSync(process.execPath, [ASTRO, 'build', '--force', '--outDir', out], { env, stdio: 'pipe' })
   return { out, manifest: JSON.parse(readFileSync(path.join(out, 'content-manifest.json'), 'utf8')) }
 }
 
@@ -60,8 +71,8 @@ test.before(async () => {
   writeVault({ title: 'Bài đã publish', descA: 'Mô tả A', tokensB: '3d' })
   prod = build(null)
   preview = build(DRAFT)
-  // Sửa bài, sửa mô tả A (chữ hiện trên thẻ), sửa mã "Lọc" của B (không hiện trên thẻ).
-  writeVault({ title: 'Bài đã publish (sửa)', descA: 'Mô tả A đã sửa', tokensB: 'web, gpu' })
+  // Sửa bài, sửa mô tả A (chữ hiện trên thẻ), sửa mã "Lọc" của B (không hiện trên thẻ), đảo thứ tự hai loại.
+  writeVault({ title: 'Bài đã publish (sửa)', descA: 'Mô tả A đã sửa', tokensB: 'web, gpu', swap: true })
   edited = build(null)
 })
 
@@ -76,9 +87,12 @@ test('build production: chỉ bài đã publish, không cờ nháp; ảnh bìa t
   assert.equal((await sharp(path.join(prod.out, decodeURIComponent(image.pathname))).metadata()).format, 'jpeg')
 })
 
-test('build preview (GTK_INCLUDE_DRAFTS): bản kê mang cờ nháp và có bài nháp; build production thì không', () => {
-  assert.equal(preview.manifest.drafts, true)
-  assert.ok(preview.manifest.articles.some((a) => a.id === DRAFT))
+test('build preview (GTK_INCLUDE_DRAFTS): bản kê chỉ mang cờ nháp, không kê bài (kể cả bài nháp), tài nguyên, menu hay trang', () => {
+  assert.deepEqual(preview.manifest, {
+    version: 1, site: 'https://gtk.ai.vn', drafts: true, articles: [], resources: [], menu: [], pages: [],
+  })
+  // Bản preview thật sự có bài nháp: bản kê im lặng là do cờ nháp, không phải vì build thiếu bài.
+  assert.ok(readFileSync(path.join(preview.out, `vi/blog/${DRAFT}/index.html`), 'utf8').includes('Bài nháp'))
   assert.equal(prod.manifest.articles.some((a) => a.id === DRAFT), false)
 })
 
@@ -87,7 +101,9 @@ test('tài nguyên, menu và trang trong bản kê khớp thứ có thật trên
   const resourcesHtml = readFileSync(path.join(prod.out, 'vi/resources/index.html'), 'utf8')
   assert.deepEqual(m.resources.map((r) => [r.id, r.name, r.category, r.link]), [
     ['công cụ a', 'Công cụ A', 'Thiết kế', 'https://a.example/'],
+    ['trùng · thiết kế', 'Trùng', 'Thiết kế', 'https://t.example/'],
     ['công cụ b', 'Công cụ B', 'Ba chiều', 'https://b.example/'],
+    ['trùng · ba chiều', 'Trùng', 'Ba chiều', 'https://t.example/'],
   ])
   // Link tài nguyên trỏ tới heading của đúng loại trên trang Tài nguyên.
   for (const r of m.resources) {
@@ -111,9 +127,13 @@ test('tài nguyên, menu và trang trong bản kê khớp thứ có thật trên
   for (const id of ['/products/', '/login/', `/blog/${PUBLISHED}/`]) assert.equal(pages.has(id), false, id)
 })
 
-test('sửa bài giữ nguyên id bài; hash tài nguyên đổi khi chữ trên thẻ đổi, không đổi khi chỉ sửa mã "Lọc"', () => {
+test('sửa bài giữ nguyên id bài; hash tài nguyên đổi khi chữ trên thẻ đổi, không đổi khi chỉ sửa mã "Lọc" hay đảo thứ tự loại', () => {
   assert.deepEqual(edited.manifest.articles.map((a) => [a.id, a.title]), [[PUBLISHED, 'Bài đã publish (sửa)']])
-  const hash = (m, name) => m.resources.find((r) => r.name === name).hash
-  assert.notEqual(hash(edited.manifest, 'Công cụ A'), hash(prod.manifest, 'Công cụ A'))
-  assert.equal(hash(edited.manifest, 'Công cụ B'), hash(prod.manifest, 'Công cụ B'))
+  const hashes = (m) => Object.fromEntries(m.resources.map((r) => [r.id, r.hash]))
+  const before = hashes(prod.manifest)
+  const after = hashes(edited.manifest)
+  // Cùng một tập id dù hai loại đã đổi chỗ; chỉ A (mô tả đổi) có hash mới.
+  assert.deepEqual(Object.keys(after).sort(), Object.keys(before).sort())
+  assert.notEqual(after['công cụ a'], before['công cụ a'])
+  for (const id of ['công cụ b', 'trùng · thiết kế', 'trùng · ba chiều']) assert.equal(after[id], before[id], id)
 })

@@ -1,15 +1,18 @@
 #!/usr/bin/env node
-// Báo Discord khi deploy bản chính. Chỉ `npm run deploy` gọi script này, theo thứ tự:
-//   npm run build && node scripts/discord-notify.mjs prepare && wrangler deploy … && node scripts/discord-notify.mjs send
-// - prepare (trước deploy): đọc dist/content-manifest.json, tải bản kê đang chạy trên site, so ra cái mới,
-//   cất tin nhắn chờ vào node_modules/.cache/. Site chưa có bản kê (lần deploy đầu) thì chỉ lập mốc, không báo.
-// - send (chỉ chạy khi wrangler deploy thành công nhờ `&&`): gửi tin nhắn đã cất rồi xoá.
-// Deploy preview (`wrangler deploy --name gtk-web-preview-*`) không gọi script; build có GTK_INCLUDE_DRAFTS
-// cũng bị prepare từ chối. Lỗi gì ở đây cũng chỉ in cảnh báo và thoát 0: Discord không bao giờ chặn deploy.
+// Báo Discord khi deploy bản chính. `npm run deploy` gọi:
+//   npm run build && node scripts/discord-notify.mjs wrangler deploy --domain …
+// Script bọc lệnh deploy trong cùng một tiến trình:
+// 1. Trước deploy: đọc dist/content-manifest.json, tải bản kê đang chạy trên site, so ra cái mới, dựng tin nhắn
+//    và giữ trong bộ nhớ. Site chưa có bản kê (lần deploy đầu) thì chỉ lập mốc, không báo.
+// 2. Chạy lệnh deploy (wrangler) làm tiến trình con; exit code của nó là exit code của cả lệnh.
+// 3. Chỉ khi chính lệnh deploy đó thoát 0 mới gửi đúng tin nhắn của chính lần chạy này. Không có file chờ trên
+//    đĩa, nên hai lần deploy chạy chồng nhau không lấy nhầm tin của nhau.
+// Deploy preview (`wrangler deploy --name gtk-web-preview-*`) không đi qua script; build có GTK_INCLUDE_DRAFTS
+// cũng không báo. Lỗi ở phần báo Discord chỉ in một dòng cảnh báo: không bao giờ chặn hay làm hỏng deploy.
 // Webhook: biến môi trường DISCORD_WEBHOOK_URL hoặc dòng DISCORD_WEBHOOK_URL=… trong .env ở gốc repo.
 // Không bao giờ in webhook ra log.
-import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { spawn } from 'node:child_process'
+import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import {
   MANIFEST_FILE, buildDiscordMessage, diffManifests, diffSize, diffSummary, postDiscord, redact, resolveWebhook,
@@ -17,11 +20,10 @@ import {
 
 const cwd = process.cwd()
 const MANIFEST = path.join(cwd, 'dist', MANIFEST_FILE)
-const PENDING = path.join(cwd, 'node_modules', '.cache', 'gtk-discord-notify', 'pending.json')
 
+const oneLine = (text) => String(text).replace(/\s*\n\s*/g, ' ').trim()
 const say = (msg) => console.log(`[discord] ${msg}`)
-const warn = (msg) => console.warn(`[discord] Cảnh báo: ${msg}`)
-const digest = (bytes) => createHash('sha256').update(bytes).digest('hex')
+const warn = (msg) => console.warn(`[discord] Cảnh báo: ${oneLine(msg)}`)
 
 const STATUS_TEXT = {
   'no-baseline': 'site chưa có bản kê nội dung (lần deploy đầu): lần này chỉ lập mốc, không báo.',
@@ -39,57 +41,69 @@ async function fetchLive(site) {
   return res.json()
 }
 
-async function prepare() {
-  rmSync(PENDING, { force: true })
-  if (!existsSync(MANIFEST)) return warn(`không thấy dist/${MANIFEST_FILE}; bỏ qua thông báo.`)
-  const bytes = readFileSync(MANIFEST)
-  const next = JSON.parse(bytes.toString('utf8'))
+/** Trước deploy: trả { url, payload } nếu có tin cần gửi sau khi deploy thành công, ngược lại null. */
+async function prepare(hook) {
+  if (!existsSync(MANIFEST)) return warn(`không thấy dist/${MANIFEST_FILE}; bỏ qua thông báo.`), null
+  const next = JSON.parse(readFileSync(MANIFEST, 'utf8'))
 
-  const hook = resolveWebhook({ cwd })
-  if (hook.status === 'missing') return say('chưa cấu hình DISCORD_WEBHOOK_URL (biến môi trường hoặc .env); bỏ qua thông báo.')
-  if (hook.status === 'invalid') return warn('DISCORD_WEBHOOK_URL không phải URL https hợp lệ; bỏ qua thông báo.')
+  if (hook.status === 'missing') return say('chưa cấu hình DISCORD_WEBHOOK_URL (biến môi trường hoặc .env); bỏ qua thông báo.'), null
+  if (hook.status === 'invalid') return warn('DISCORD_WEBHOOK_URL không phải URL https hợp lệ; bỏ qua thông báo.'), null
 
   let live
   try {
     live = await fetchLive(next.site)
   } catch (err) {
-    return warn(`không đọc được bản kê đang chạy (${err?.message ?? err}); lần này không báo.`)
+    return warn(`không đọc được bản kê đang chạy (${err?.message ?? err}); lần này không báo.`), null
   }
   const diff = diffManifests(live, next)
-  if (diff.status !== 'ok') return say(STATUS_TEXT[diff.status])
-  if (diffSize(diff) === 0) return say('không có bài viết, tài nguyên hay trang mới; không báo.')
+  if (diff.status !== 'ok') return say(STATUS_TEXT[diff.status]), null
+  if (diffSize(diff) === 0) return say('không có bài viết, tài nguyên hay trang mới; không báo.'), null
 
-  mkdirSync(path.dirname(PENDING), { recursive: true })
-  writeFileSync(PENDING, JSON.stringify({ manifest: digest(bytes), payload: buildDiscordMessage(diff) }))
   say(`sẽ báo sau khi deploy xong: ${diffSummary(diff)}.`)
+  return { url: hook.url, payload: buildDiscordMessage(diff) }
 }
 
-async function send() {
-  if (!existsSync(PENDING)) return
-  const pending = JSON.parse(readFileSync(PENDING, 'utf8'))
-  rmSync(PENDING, { force: true })
-  // Chỉ gửi cho đúng bản build đã so ở bước prepare.
-  if (!existsSync(MANIFEST) || digest(readFileSync(MANIFEST)) !== pending.manifest) {
-    return warn('dist đã đổi kể từ bước prepare; không gửi.')
-  }
+/** Chạy lệnh deploy, chuyển nguyên output; trả exit code (bị tín hiệu dừng hoặc không chạy được = 1). */
+function runDeploy([cmd, ...args]) {
+  return new Promise((resolve) => {
+    // Windows: wrangler là wrangler.cmd, chỉ chạy được qua shell. Tham số là chữ cố định trong package.json.
+    const child = process.platform === 'win32'
+      ? spawn([cmd, ...args].join(' '), { stdio: 'inherit', shell: true })
+      : spawn(cmd, args, { stdio: 'inherit' })
+    child.on('error', (err) => {
+      console.error(`[discord] không chạy được lệnh deploy "${cmd}": ${err.message}`)
+      resolve(1)
+    })
+    child.on('exit', (code) => resolve(code ?? 1))
+  })
+}
+
+const deployCmd = process.argv.slice(2)
+if (!deployCmd.length) {
+  console.error('[discord] thiếu lệnh deploy, vd: node scripts/discord-notify.mjs wrangler deploy --domain …')
+  process.exit(2)
+}
+
+let secret
+let pending = null
+try {
   const hook = resolveWebhook({ cwd })
-  if (hook.status !== 'ok') return warn('không còn DISCORD_WEBHOOK_URL hợp lệ; không gửi.')
-  const res = await postDiscord(hook.url, pending.payload)
-  if (res.ok) return say('đã gửi thông báo lên Discord.')
-  warn(`Discord không nhận tin (${res.status ? `HTTP ${res.status}` : res.error}); deploy vẫn thành công.`)
+  secret = hook.url
+  pending = await prepare(hook)
+} catch (err) {
+  warn(`${redact(err?.message ?? err, secret)}; bỏ qua thông báo.`)
 }
 
-const command = process.argv[2]
-const run = { prepare, send }[command]
-if (!run) {
-  warn(`lệnh không hợp lệ "${command ?? ''}" (dùng prepare hoặc send).`)
-} else {
-  let secret
+const code = await runDeploy(deployCmd)
+if (code !== 0) {
+  if (pending) say('deploy không thành công: không báo Discord.')
+} else if (pending) {
   try {
-    secret = resolveWebhook({ cwd }).url
-    await run()
+    const res = await postDiscord(pending.url, pending.payload)
+    if (res.ok) say('đã gửi thông báo lên Discord.')
+    else warn(`Discord không nhận tin (${res.status ? `HTTP ${res.status}` : res.error}); deploy vẫn thành công.`)
   } catch (err) {
-    warn(`${redact(err?.stack ?? err, secret)}; bỏ qua thông báo.`)
+    warn(`${redact(err?.message ?? err, secret)}; deploy vẫn thành công.`)
   }
 }
-process.exitCode = 0
+process.exitCode = code

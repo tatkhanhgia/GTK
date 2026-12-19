@@ -15,8 +15,18 @@ const sha = async (value: unknown) => {
   return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 16)
 }
 
+const json = (value: unknown) =>
+  new Response(JSON.stringify(value), { headers: { 'Content-Type': 'application/json; charset=utf-8' } })
+
 export const GET: APIRoute = async ({ site }) => {
   const abs = (p: string) => new URL(p, site).href
+  const base = { version: MANIFEST_VERSION, site: new URL(site!).origin }
+
+  // Build xem trước (GTK_INCLUDE_DRAFTS, cùng điều kiện tắt GA ở Analytics.astro): chỉ mang cờ nháp, không kê gì,
+  // để bản kê không thành chỗ liệt kê bài nháp. Cờ này khiến bước báo Discord không báo và không lấy làm mốc.
+  if (process.env.GTK_INCLUDE_DRAFTS) {
+    return json({ ...base, drafts: true, articles: [], resources: [], menu: [], pages: [] })
+  }
 
   const articles = await Promise.all((await getArticles()).map(async (entry) => {
     const post = entryToPost(entry)
@@ -37,12 +47,14 @@ export const GET: APIRoute = async ({ site }) => {
 
   // Tài nguyên: id = tên công cụ; hash = những gì người xem thấy trên thẻ. Đổi hash = "tài nguyên cập nhật".
   // Cột "Lọc" (mã bộ câu hỏi) không hiện trên thẻ nên không tính.
+  // Tên xuất hiện ở nhiều loại thì mọi lần xuất hiện đều kèm tên loại, để id không phụ thuộc thứ tự các loại.
   const page = await getResourcePage()
-  const seen = new Set<string>()
-  const resources = await Promise.all((page?.list.categories ?? []).flatMap((c) => c.tools.map(async (t) => {
-    let id = t.name.normalize('NFC').toLowerCase()
-    if (seen.has(id)) id = `${id} · ${c.name.normalize('NFC').toLowerCase()}`
-    seen.add(id)
+  const categories = page?.list.categories ?? []
+  const key = (s: string) => s.normalize('NFC').toLowerCase()
+  const nameCount = new Map<string, number>()
+  for (const c of categories) for (const t of c.tools) nameCount.set(key(t.name), (nameCount.get(key(t.name)) ?? 0) + 1)
+  const resources = await Promise.all(categories.flatMap((c) => c.tools.map(async (t) => {
+    const id = nameCount.get(key(t.name))! > 1 ? `${key(t.name)} · ${key(c.name)}` : key(t.name)
     const visible = {
       category: c.name, name: t.name, url: t.url, desc: textOf(t.desc), note: textOf(t.note),
       labels: t.labels, detail: textOf(t.detail), usage: t.usage,
@@ -59,15 +71,5 @@ export const GET: APIRoute = async ({ site }) => {
 
   const menu = (await getNavLinks('vi')).map((l) => ({ id: l.href, title: l.label, url: abs(`/vi${l.href}/`) }))
 
-  const manifest = {
-    version: MANIFEST_VERSION,
-    site: new URL(site!).origin,
-    // Build xem trước (GTK_INCLUDE_DRAFTS, cùng điều kiện tắt GA ở Analytics.astro): không báo, không làm mốc.
-    drafts: Boolean(process.env.GTK_INCLUDE_DRAFTS),
-    articles,
-    resources,
-    menu,
-    pages: [] as unknown[],
-  }
-  return new Response(JSON.stringify(manifest), { headers: { 'Content-Type': 'application/json; charset=utf-8' } })
+  return json({ ...base, drafts: false, articles, resources, menu, pages: [] })
 }

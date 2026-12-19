@@ -1,8 +1,9 @@
-// Bước báo Discord của `npm run deploy`, chạy đúng script thật (node scripts/discord-notify.mjs prepare|send)
+// Bước báo Discord của `npm run deploy`, chạy đúng script thật (node scripts/discord-notify.mjs <lệnh deploy>)
 // trong một thư mục tạm có dist/content-manifest.json, với một server local đóng vai site đang chạy (phục vụ bản
-// kê cũ) và vai Discord (nhận webhook). Không gọi Discord thật. Hợp đồng: đúng một tin với payload chính xác;
-// build nháp hoặc site chưa có bản kê thì không gửi; Discord lỗi không làm hỏng deploy (thoát 0); webhook không
-// bao giờ lộ ra log.
+// kê cũ) và vai Discord (nhận webhook). Lệnh deploy là một tiến trình node giả thay wrangler: ghi file `deployed`
+// rồi thoát với mã FAKE_DEPLOY_EXIT. Không gọi Discord thật, không deploy thật. Hợp đồng: đúng một tin với payload
+// chính xác, gửi sau khi lệnh deploy thoát 0; deploy lỗi thì không gửi và giữ exit code; build nháp hoặc site chưa
+// có bản kê thì không gửi; phần báo Discord lỗi không chặn hay làm hỏng deploy; webhook không bao giờ lộ ra log.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
@@ -21,6 +22,7 @@ const FAKE_TOKEN = 'fake-test-token' // ggignore
 let live = null
 let webhookStatus = 204
 const received = []
+let currentDir = null // thư mục đang deploy: biết tin tới lúc lệnh deploy đã chạy xong hay chưa
 const server = createServer((req, res) => {
   if (req.method === 'GET' && req.url.startsWith('/content-manifest.json')) {
     if (!live) return res.writeHead(404).end()
@@ -30,7 +32,12 @@ const server = createServer((req, res) => {
   let body = ''
   req.on('data', (c) => (body += c))
   req.on('end', () => {
-    received.push({ method: req.method, url: req.url, type: req.headers['content-type'], body: JSON.parse(body) })
+    received.push({
+      method: req.method, url: req.url, type: req.headers['content-type'], body: JSON.parse(body),
+      afterDeploy: existsSync(path.join(currentDir, 'deployed')),
+    })
+    // Webhook "chuyển hướng": 307 giữ nguyên POST sang một địa chỉ khác.
+    if (req.url.startsWith('/redirect/')) return res.writeHead(307, { Location: `${origin}/api/webhooks/9/followed` }).end()
     res.writeHead(webhookStatus).end()
   })
 })
@@ -59,34 +66,44 @@ const NEXT = manifest({
   pages: [{ id: '/blog/', title: 'Blog', url: `${origin}/vi/blog/` }, { id: '/resources/', title: 'Tài nguyên', url: `${origin}/vi/resources/` }],
 })
 
-/** Thư mục giống gốc repo lúc deploy: dist/content-manifest.json và (tuỳ chọn) .env. */
+/** Thư mục giống gốc repo lúc deploy: dist/content-manifest.json (object hoặc chữ thô) và (tuỳ chọn) .env. */
 function project(next, dotenv) {
   const dir = mkdtempSync(path.join(tmpdir(), 'discord-notify-'))
   mkdirSync(path.join(dir, 'dist'))
-  writeFileSync(path.join(dir, 'dist/content-manifest.json'), JSON.stringify(next))
+  writeFileSync(path.join(dir, 'dist/content-manifest.json'), typeof next === 'string' ? next : JSON.stringify(next))
   if (dotenv !== undefined) writeFileSync(path.join(dir, '.env'), dotenv)
   test.after(() => rmSync(dir, { recursive: true, force: true }))
   return dir
 }
 const webhook = `${origin}/api/webhooks/123/${FAKE_TOKEN}`
-// Tiến trình con chạy bất đồng bộ: server giả nằm trong chính tiến trình test, chặn event loop thì nó không trả lời được.
-const run = (dir, env, cmd) => new Promise((resolve) => {
-  execFile(process.execPath, [SCRIPT, cmd], { cwd: dir, env }, (err, stdout, stderr) =>
-    resolve({ status: err ? err.code : 0, log: stdout + stderr }))
-})
-/** Chạy như npm: prepare, (wrangler deploy), send. Trả exit code và log của cả hai bước. */
-async function deploy(dir, env = {}) {
+// Lệnh deploy giả thay `wrangler deploy …`: ghi lại tham số nhận được vào file `deployed`, thoát với FAKE_DEPLOY_EXIT.
+const FAKE_DEPLOY = [process.execPath, '-e',
+  "require('fs').writeFileSync('deployed', process.argv.slice(1).join(' ')); process.exit(Number(process.env.FAKE_DEPLOY_EXIT || 0))",
+  'deploy', '--domain', 'gtk.ai.vn']
+/**
+ * Chạy như `npm run deploy` sau bước build: node scripts/discord-notify.mjs <lệnh deploy>. Tiến trình con chạy bất
+ * đồng bộ: server giả nằm trong chính tiến trình test, chặn event loop thì nó không trả lời được.
+ */
+function deploy(dir, env = {}) {
   const base = { ...process.env, ...env }
   if (!('DISCORD_WEBHOOK_URL' in env)) delete base.DISCORD_WEBHOOK_URL
-  return [await run(dir, base, 'prepare'), await run(dir, base, 'send')]
+  currentDir = dir
+  return new Promise((resolve) => {
+    execFile(process.execPath, [SCRIPT, ...FAKE_DEPLOY], { cwd: dir, env: base }, (err, stdout, stderr) => resolve({
+      status: err ? err.code : 0,
+      log: stdout + stderr,
+      deployed: existsSync(path.join(dir, 'deployed')) ? readFileSync(path.join(dir, 'deployed'), 'utf8') : null,
+    }))
+  })
 }
 
-test('có nội dung mới: đúng một tin với payload chính xác gửi tới webhook lấy từ .env; log không lộ webhook', async () => {
+test('có nội dung mới: deploy chạy rồi mới gửi đúng một tin với payload chính xác tới webhook lấy từ .env; log không lộ webhook', async () => {
   live = BASE
   received.length = 0
   const dir = project(NEXT, `# Discord\nDISCORD_WEBHOOK_URL="${webhook}"\n`)
-  const steps = await deploy(dir)
-  assert.deepEqual(steps.map((s) => s.status), [0, 0])
+  const r = await deploy(dir)
+  assert.equal(r.status, 0)
+  assert.equal(r.deployed, 'deploy --domain gtk.ai.vn')
   assert.deepEqual(received, [{
     method: 'POST',
     url: `/api/webhooks/123/${FAKE_TOKEN}`,
@@ -101,62 +118,74 @@ test('có nội dung mới: đúng một tin với payload chính xác gửi t�
       ],
       allowed_mentions: { parse: [] },
     },
+    afterDeploy: true,
   }])
-  for (const s of steps) assert.equal(s.log.includes(FAKE_TOKEN), false)
-  // Tin đã gửi thì không còn tin chờ: chạy lại send không gửi lần hai.
-  await run(dir, { ...process.env, DISCORD_WEBHOOK_URL: webhook }, 'send')
-  assert.equal(received.length, 1)
+  assert.equal(r.log.includes(FAKE_TOKEN), false)
 })
 
-test('Discord lỗi hoặc không kết nối được: deploy vẫn thoát 0, có cảnh báo, không lộ webhook', async () => {
+test('lệnh deploy lỗi: không gửi gì và giữ nguyên exit code của deploy', async () => {
+  live = BASE
+  received.length = 0
+  const r = await deploy(project(NEXT), { DISCORD_WEBHOOK_URL: webhook, FAKE_DEPLOY_EXIT: '3' })
+  assert.equal(r.status, 3)
+  assert.equal(r.deployed, 'deploy --domain gtk.ai.vn')
+  assert.deepEqual(received, [])
+})
+
+test('Discord lỗi, không kết nối được hoặc chuyển hướng: deploy vẫn thoát 0, có cảnh báo, không theo chuyển hướng, không lộ webhook', async () => {
   live = BASE
   // Cổng vừa mở rồi đóng: chắc chắn không ai nghe.
   const probe = createServer()
   await new Promise((r) => probe.listen(0, '127.0.0.1', r))
   const closedPort = probe.address().port
   await new Promise((r) => probe.close(r))
-  for (const [name, url, expect] of [
-    ['HTTP 500', webhook, /HTTP 500/],
-    ['cổng đóng', `http://127.0.0.1:${closedPort}/api/webhooks/1/${FAKE_TOKEN}`, /ECONNREFUSED/],
+  for (const [name, url, expect, posts] of [
+    ['HTTP 500', webhook, /HTTP 500/, [`/api/webhooks/123/${FAKE_TOKEN}`]],
+    ['cổng đóng', `http://127.0.0.1:${closedPort}/api/webhooks/1/${FAKE_TOKEN}`, /ECONNREFUSED/, []],
+    // 307 sang chỗ khác: chỉ có đúng một POST tới URL đã cấu hình, không có POST thứ hai tới đích chuyển hướng.
+    ['chuyển hướng 307', `${origin}/redirect/api/webhooks/1/${FAKE_TOKEN}`, /Discord không nhận tin/, [`/redirect/api/webhooks/1/${FAKE_TOKEN}`]],
   ]) {
     webhookStatus = 500
     received.length = 0
-    const steps = await deploy(project(NEXT), { DISCORD_WEBHOOK_URL: url })
-    assert.deepEqual(steps.map((s) => s.status), [0, 0], name)
-    assert.match(steps[1].log, expect, name)
-    assert.match(steps[1].log, /deploy vẫn thành công/, name)
-    for (const s of steps) assert.equal(s.log.includes(FAKE_TOKEN), false, name)
+    const r = await deploy(project(NEXT), { DISCORD_WEBHOOK_URL: url })
+    assert.equal(r.status, 0, name)
+    assert.equal(r.deployed, 'deploy --domain gtk.ai.vn', name)
+    assert.deepEqual(received.map((x) => x.url), posts, name)
+    assert.match(r.log, expect, name)
+    assert.match(r.log, /deploy vẫn thành công/, name)
+    assert.equal(r.log.includes(FAKE_TOKEN), false, name)
   }
   webhookStatus = 204
 })
 
-test('không gửi gì khi: build nháp (preview), site chưa có bản kê (lần đầu), chưa cấu hình webhook, không có gì mới', async () => {
+test('không gửi gì nhưng vẫn deploy khi: build nháp, site chưa có bản kê (lần đầu), chưa cấu hình webhook, webhook http lạ, bản kê hỏng, không có gì mới', async () => {
   for (const [name, baseline, next, env] of [
     ['build nháp', BASE, { ...NEXT, drafts: true }, { DISCORD_WEBHOOK_URL: webhook }],
     ['site chưa có bản kê', null, NEXT, { DISCORD_WEBHOOK_URL: webhook }],
     ['chưa cấu hình webhook', BASE, NEXT, {}],
     // http tới một địa chỉ thật sự đến được server giả, nhưng không thuộc danh sách localhost: phải bị từ chối.
     ['webhook http không phải localhost', BASE, NEXT, { DISCORD_WEBHOOK_URL: `http://[::ffff:127.0.0.1]:${server.address().port}/api/webhooks/1/${FAKE_TOKEN}` }],
+    // dist/content-manifest.json không phải JSON: lỗi bất ngờ chỉ thành một dòng cảnh báo, không in stack.
+    ['bản kê trong dist hỏng', BASE, '{ hỏng', { DISCORD_WEBHOOK_URL: webhook }],
     ['không có gì mới', BASE, BASE, { DISCORD_WEBHOOK_URL: webhook }],
   ]) {
     live = baseline
     received.length = 0
-    const dir = project(next)
-    const steps = await deploy(dir, env)
-    assert.deepEqual(steps.map((s) => s.status), [0, 0], name)
+    const r = await deploy(project(next), env)
+    assert.equal(r.status, 0, name)
+    assert.equal(r.deployed, 'deploy --domain gtk.ai.vn', name)
     assert.deepEqual(received, [], name)
-    assert.equal(existsSync(path.join(dir, 'node_modules/.cache/gtk-discord-notify/pending.json')), false, name)
-    for (const s of steps) assert.equal(s.log.includes(FAKE_TOKEN), false, name)
+    assert.equal(r.log.includes(FAKE_TOKEN), false, name)
+    const lines = r.log.split('\n').filter(Boolean)
+    assert.ok(lines.length >= 1 && lines.every((l) => l.startsWith('[discord] ')), `${name}: ${r.log}`)
   }
 })
 
-test('lệnh deploy: báo Discord chỉ sau khi wrangler deploy thành công, danh sách domain bản chính giữ nguyên', () => {
-  // Kiểm tĩnh (lint) chuỗi lệnh trong package.json: `&&` đảm bảo send chỉ chạy khi wrangler thoát 0.
+test('lệnh deploy: script báo Discord bọc đúng wrangler deploy bản chính, danh sách domain giữ nguyên', () => {
+  // Kiểm tĩnh (lint) chuỗi lệnh trong package.json; hành vi bọc lệnh đã kiểm ở các test trên.
   const deployCmd = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8')).scripts.deploy
   assert.deepEqual(deployCmd.split(' && '), [
     'npm run build',
-    'node scripts/discord-notify.mjs prepare',
-    'wrangler deploy --domain gtk.ai.vn --domain www.gtk.ai.vn --domain tkgia.tech --domain www.tkgia.tech',
-    'node scripts/discord-notify.mjs send',
+    'node scripts/discord-notify.mjs wrangler deploy --domain gtk.ai.vn --domain www.gtk.ai.vn --domain tkgia.tech --domain www.tkgia.tech',
   ])
 })

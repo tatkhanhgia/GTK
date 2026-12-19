@@ -50,7 +50,8 @@ export function contentManifest() {
         const distDir = fileURLToPath(dir)
         const file = path.join(distDir, MANIFEST_FILE)
         const manifest = JSON.parse(readFileSync(file, 'utf8'))
-        manifest.pages = pagesOf(distDir, manifest.site, new Set(manifest.articles.map((a) => a.url)))
+        // Build nháp chỉ mang cờ nháp (xem content-manifest.json.ts): không kê trang.
+        manifest.pages = manifest.drafts ? [] : pagesOf(distDir, manifest.site, new Set(manifest.articles.map((a) => a.url)))
         writeFileSync(file, JSON.stringify(manifest))
         logger.info(`${MANIFEST_FILE}: ${manifest.articles.length} bài, ${manifest.resources.length} tài nguyên, ${manifest.menu.length} mục menu, ${manifest.pages.length} trang`)
       },
@@ -223,6 +224,8 @@ export async function postDiscord(url, payload, { timeoutMs = 15000 } = {}) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(timeoutMs),
+      // Không đi theo chuyển hướng: tin (và token trong path) chỉ tới đúng URL đã kiểm ở resolveWebhook.
+      redirect: 'error',
     })
     return { ok: res.ok, status: res.status }
   } catch (err) {

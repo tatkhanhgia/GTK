@@ -16,9 +16,9 @@ Mỗi lần `npm run deploy` thành công, site gửi **một** tin vào kênh D
 
 Không báo bài đã publish được sửa lại, và không báo mục bị gỡ.
 
-**Cách hoạt động.** Mỗi bản build có file public `/content-manifest.json` (bản kê nội dung). Bước `prepare` tải bản kê đang chạy trên `https://gtk.ai.vn`, so với bản vừa build và cất tin nhắn chờ. `wrangler deploy` thành công thì bước `send` mới gửi. Lần deploy đầu tiên site chưa có bản kê, nên lần đó chỉ lập mốc, không gửi gì. Discord lỗi hoặc thiếu cấu hình chỉ in một dòng cảnh báo; deploy vẫn thành công.
+**Cách hoạt động.** Mỗi bản build có file public `/content-manifest.json` (bản kê nội dung). `npm run deploy` chạy `node scripts/discord-notify.mjs wrangler deploy --domain …`: script tải bản kê đang chạy trên `https://gtk.ai.vn`, so với bản vừa build và dựng sẵn tin nhắn, rồi chạy chính lệnh `wrangler deploy`. Chỉ khi lệnh đó thành công tin mới được gửi; wrangler lỗi thì không gửi và `npm run deploy` vẫn báo lỗi như trước. Lần deploy đầu tiên site chưa có bản kê, nên lần đó chỉ lập mốc, không gửi gì. Discord lỗi hoặc thiếu cấu hình chỉ in một dòng cảnh báo; deploy vẫn thành công. Tin gửi hỏng không được gửi lại ở lần deploy sau.
 
-Deploy xem trước (`wrangler deploy --name gtk-web-preview-…`) không gửi gì. Build có `GTK_INCLUDE_DRAFTS` tự đánh dấu bản kê là bản nháp: bước `prepare` không gửi, và nếu bản nháp lỡ lên site chính thì lần deploy sau cũng không dùng nó làm mốc.
+Deploy xem trước (`wrangler deploy --name gtk-web-preview-…`) không gửi gì. Build có `GTK_INCLUDE_DRAFTS` chỉ ghi cờ nháp vào bản kê, không kê bài hay tài nguyên nào (bản kê không làm lộ bài nháp): script không gửi, và nếu bản nháp lỡ lên site chính thì lần deploy sau cũng không dùng nó làm mốc.
 
 **Cài webhook (một lần trên mỗi máy deploy).**
 
@@ -32,7 +32,7 @@ Deploy xem trước (`wrangler deploy --name gtk-web-preview-…`) không gửi 
    `.env` đã nằm trong `.gitignore`. Có thể đặt biến môi trường `DISCORD_WEBHOOK_URL` thay cho file; biến môi trường được ưu tiên. Script không bao giờ in URL này ra log.
 3. Deploy như thường: `npm run deploy`. Log có dòng `[discord] …` cho biết đã gửi, không có gì mới, hay vì sao bỏ qua.
 
-Muốn xem thử nội dung tin mà không gửi lên Discord thật: đặt `DISCORD_WEBHOOK_URL` tạm thời tới một server local (chỉ `http://127.0.0.1`, `localhost` hoặc `[::1]` được nhận khi không phải https). Kiểm thử tự động của luồng này nằm ở `src/lib/discord-notify.test.mjs`.
+Muốn xem thử nội dung tin mà không deploy và không gửi lên Discord thật: sau `npm run build`, chạy `node scripts/discord-notify.mjs node --version` (lệnh `node --version` đứng thay `wrangler deploy`) với `DISCORD_WEBHOOK_URL` tạm thời trỏ tới một server local (chỉ `http://127.0.0.1`, `localhost` hoặc `[::1]` được nhận khi không phải https). Kiểm thử tự động của luồng này nằm ở `src/lib/discord-notify.test.mjs`.
 
 ## Google Analytics 4
 
