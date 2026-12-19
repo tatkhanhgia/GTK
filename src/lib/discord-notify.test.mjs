@@ -14,7 +14,8 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const SCRIPT = path.join(ROOT, 'scripts/discord-notify.mjs')
-const TOKEN = 'bi-mat-webhook-khong-duoc-in-ra-3c9f'
+// Chuỗi đánh dấu giả, không phải secret thật: chỉ gửi tới server mock local. ggignore
+const FAKE_TOKEN = 'fake-test-token' // ggignore
 
 // Server local: GET /content-manifest.json trả bản kê "đang chạy"; POST /api/webhooks/... ghi lại tin nhắn.
 let live = null
@@ -67,7 +68,7 @@ function project(next, dotenv) {
   test.after(() => rmSync(dir, { recursive: true, force: true }))
   return dir
 }
-const webhook = `${origin}/api/webhooks/123/${TOKEN}`
+const webhook = `${origin}/api/webhooks/123/${FAKE_TOKEN}`
 // Tiến trình con chạy bất đồng bộ: server giả nằm trong chính tiến trình test, chặn event loop thì nó không trả lời được.
 const run = (dir, env, cmd) => new Promise((resolve) => {
   execFile(process.execPath, [SCRIPT, cmd], { cwd: dir, env }, (err, stdout, stderr) =>
@@ -88,7 +89,7 @@ test('có nội dung mới: đúng một tin với payload chính xác gửi t�
   assert.deepEqual(steps.map((s) => s.status), [0, 0])
   assert.deepEqual(received, [{
     method: 'POST',
-    url: `/api/webhooks/123/${TOKEN}`,
+    url: `/api/webhooks/123/${FAKE_TOKEN}`,
     type: 'application/json',
     body: {
       content: '**GTK Blog vừa cập nhật** — 1 bài viết mới · 1 tài nguyên mới · 1 tài nguyên cập nhật · 1 trang/mục menu mới',
@@ -101,7 +102,7 @@ test('có nội dung mới: đúng một tin với payload chính xác gửi t�
       allowed_mentions: { parse: [] },
     },
   }])
-  for (const s of steps) assert.equal(s.log.includes(TOKEN), false)
+  for (const s of steps) assert.equal(s.log.includes(FAKE_TOKEN), false)
   // Tin đã gửi thì không còn tin chờ: chạy lại send không gửi lần hai.
   await run(dir, { ...process.env, DISCORD_WEBHOOK_URL: webhook }, 'send')
   assert.equal(received.length, 1)
@@ -116,7 +117,7 @@ test('Discord lỗi hoặc không kết nối được: deploy vẫn thoát 0, c
   await new Promise((r) => probe.close(r))
   for (const [name, url, expect] of [
     ['HTTP 500', webhook, /HTTP 500/],
-    ['cổng đóng', `http://127.0.0.1:${closedPort}/api/webhooks/1/${TOKEN}`, /ECONNREFUSED/],
+    ['cổng đóng', `http://127.0.0.1:${closedPort}/api/webhooks/1/${FAKE_TOKEN}`, /ECONNREFUSED/],
   ]) {
     webhookStatus = 500
     received.length = 0
@@ -124,7 +125,7 @@ test('Discord lỗi hoặc không kết nối được: deploy vẫn thoát 0, c
     assert.deepEqual(steps.map((s) => s.status), [0, 0], name)
     assert.match(steps[1].log, expect, name)
     assert.match(steps[1].log, /deploy vẫn thành công/, name)
-    for (const s of steps) assert.equal(s.log.includes(TOKEN), false, name)
+    for (const s of steps) assert.equal(s.log.includes(FAKE_TOKEN), false, name)
   }
   webhookStatus = 204
 })
@@ -135,7 +136,7 @@ test('không gửi gì khi: build nháp (preview), site chưa có bản kê (l�
     ['site chưa có bản kê', null, NEXT, { DISCORD_WEBHOOK_URL: webhook }],
     ['chưa cấu hình webhook', BASE, NEXT, {}],
     // http tới một địa chỉ thật sự đến được server giả, nhưng không thuộc danh sách localhost: phải bị từ chối.
-    ['webhook http không phải localhost', BASE, NEXT, { DISCORD_WEBHOOK_URL: `http://[::ffff:127.0.0.1]:${server.address().port}/api/webhooks/1/${TOKEN}` }],
+    ['webhook http không phải localhost', BASE, NEXT, { DISCORD_WEBHOOK_URL: `http://[::ffff:127.0.0.1]:${server.address().port}/api/webhooks/1/${FAKE_TOKEN}` }],
     ['không có gì mới', BASE, BASE, { DISCORD_WEBHOOK_URL: webhook }],
   ]) {
     live = baseline
@@ -145,7 +146,7 @@ test('không gửi gì khi: build nháp (preview), site chưa có bản kê (l�
     assert.deepEqual(steps.map((s) => s.status), [0, 0], name)
     assert.deepEqual(received, [], name)
     assert.equal(existsSync(path.join(dir, 'node_modules/.cache/gtk-discord-notify/pending.json')), false, name)
-    for (const s of steps) assert.equal(s.log.includes(TOKEN), false, name)
+    for (const s of steps) assert.equal(s.log.includes(FAKE_TOKEN), false, name)
   }
 })
 
