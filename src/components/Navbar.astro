@@ -4,7 +4,7 @@
 // <768px: nếu có từ hai mục nav trở lên, nav giữa ẩn, thay bằng nút menu mở overlay toàn màn hình (#mobile-menu).
 import Logo from './Logo.astro'
 import ThemeToggle from './ThemeToggle.astro'
-import { getResourcePage } from '@/lib/snapshot'
+import { getNavLinks } from '@/lib/nav'
 
 const path = Astro.url.pathname
 const segments = path.split('/').filter(Boolean)
@@ -18,17 +18,8 @@ const isVi = locale === 'vi'
 // else switchSeg.unshift(other)
 // const switchHref = '/' + switchSeg.join('/')
 
-const navLinks = [
-  { href: '/blog', label: isVi ? 'Blog' : 'Blog' },
-  { href: '/system-design', label: isVi ? 'System Design' : 'System Design' },
-  // Chỉ có khi note Tài nguyên đã qua cổng publish (xem getResourcePage).
-  ...((await getResourcePage()) ? [{ href: '/resources', label: isVi ? 'Tài nguyên' : 'Resources' }] : []),
-  // Tạm ẩn theo yêu cầu sir — mở lại khi triển khai products.
-  // { href: '/products', label: isVi ? 'Sản phẩm' : 'Products' },
-  // Tạm ẩn cho tới khi trang có nội dung thật (route /about và /me vẫn còn).
-  // { href: '/about', label: isVi ? 'Về blog' : 'About' },
-  // { href: '/me', label: isVi ? 'Tác giả' : 'Me' },
-]
+// Danh sách mục menu ở src/lib/nav.ts (dùng chung với bản kê nội dung báo Discord).
+const navLinks = await getNavLinks(locale)
 // Một mục thì overlay toàn màn hình không đáng có: link hiện thẳng trên header ở mọi cỡ màn hình.
 // Từ hai mục trở lên, menu hamburger <768px quay lại như cũ.
 const hasMenu = navLinks.length > 1
