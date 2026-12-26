@@ -9,9 +9,10 @@ import {verifyAccess} from '../src/access.mjs';
 const runtime=new Miniflare(convertV4MiniflareOptions({enableDevRegistry:false,workers:[{name:'ledger',modules:true,script:'export default {fetch(){return new Response()}}',
   d1Databases:{DB:'ledger-test'}}]}));
 const DB=await runtime.getD1Database('DB');
-const migration=await readFile(new URL('../migrations/0001_ledger.sql',import.meta.url),'utf8');
-const [tables,trigger]=migration.split('CREATE TRIGGER');
-await DB.batch([...tables.split(';').filter(x=>x.trim()).map(x=>DB.prepare(x)),DB.prepare('CREATE TRIGGER'+trigger)]);
+const migration=name=>readFile(new URL('../migrations/'+name,import.meta.url),'utf8');
+const [tables,trigger]=(await migration('0001_ledger.sql')).split('CREATE TRIGGER');
+await DB.batch([...tables.split(';').filter(x=>x.trim()).map(x=>DB.prepare(x)),DB.prepare('CREATE TRIGGER'+trigger),
+  DB.prepare(await migration('0002_subscriptions.sql'))]);
 const env={DB, ACCESS_ISSUER:'https://gtk-test.cloudflareaccess.com', ACCESS_AUD:'isolated', OWNER_EMAIL:'test@example.test'};
 const {publicKey,privateKey}=await generateKeyPair('RS256',{extractable:true});
 const keys=createLocalJWKSet({keys:[{...await exportJWK(publicKey),kid:'test'}]});
@@ -23,6 +24,7 @@ const files={
   '/':['index.html','text/html; charset=utf-8'],
   '/gtk-mark.svg':['gtk-mark.svg','image/svg+xml'],
   '/style.css':['style.css','text/css'],
+  '/subscriptions.js':['subscriptions.js','text/javascript'],
   '/app.js':['app.js','text/javascript']
 };
 env.ASSETS={async fetch(request){

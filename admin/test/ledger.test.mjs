@@ -4,11 +4,13 @@ import {DatabaseSync} from 'node:sqlite';
 import test from 'node:test';
 import {createLocalJWKSet, exportJWK, generateKeyPair, SignJWT} from 'jose';
 import {createHandler} from '../src/worker.mjs';
+import {chargeIn, nextCharge, overview} from '../public/subscriptions.js';
 import {verifyAccess} from '../src/access.mjs';
 
 const base='https://admin.example.test';
 const valid={kind:'expense',day:'2026-12-11',title:'Token thử nghiệm',category:'AI',amount:124000,note:'Dữ liệu giả'};
-const migration=readFileSync(new URL('../migrations/0001_ledger.sql',import.meta.url),'utf8');
+const migration=['0001_ledger.sql','0002_subscriptions.sql']
+  .map(name=>readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8')).join('\n');
 
 function fixture(access = async()=>({status:200})) {
   const sql=new DatabaseSync(':memory:');
@@ -105,13 +107,13 @@ test('legacy AI backup maps VND expenses and budgets, reimport never overwrites,
   const old={version:1,expenses:[{id:'abcde',name:'Thuê bao giả',date:'2026-12-12',value:120000,category:'Thuê bao',note:'mẫu'}],budgets:{'2026-12':500000}};
   const importFile=async data=>request('/api/backup','POST',data);
   assert.equal((await importFile({...old,expenses:[...old.expenses,{...old.expenses[0],id:'abcdf',date:'2026-02-30'}]})).status,400);
-  assert.deepEqual(await (await importFile(old)).json(),{added:1,budgetsAdded:1,total:1});
+  assert.deepEqual(await (await importFile(old)).json(),{added:1,budgetsAdded:1,subscriptionsAdded:0,total:1});
   const get=async()=> (await request('/api/ledger?month=2026-12')).json();
   assert.equal((await get()).entries[0].category,'AI');
   assert.equal((await get()).entries[0].note,'Thuê bao · mẫu');
   await request('/api/ledger/ai-abcde','PUT',{...valid,amount:999,rev:1});
   await request('/api/ai-budget?month=2026-12','PUT',{amount:200000});
-  assert.deepEqual(await (await importFile(old)).json(),{added:0,budgetsAdded:0,total:1});
+  assert.deepEqual(await (await importFile(old)).json(),{added:0,budgetsAdded:0,subscriptionsAdded:0,total:1});
   assert.equal((await get()).entries[0].amount,999);
   assert.equal((await get()).aiBudget,200000);
   const exported=await (await request('/api/backup')).json();
@@ -132,4 +134,67 @@ test('import exceeding capacity rolls back the whole batch, including budget',as
   assert.equal(result.status,409);
   assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM ledger').get().n,4999);
   assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM ai_budgets').get().n,0);
+});
+
+test('monthly charges clamp to short months and stop after cancellation',()=>{
+  const sub={name:'Mẫu',amount:100,first_day:'2027-01-31',last_day:null};
+  assert.equal(chargeIn(sub,'2026-12'),null);
+  assert.equal(chargeIn(sub,'2027-02'),'2027-02-28');
+  assert.equal(chargeIn(sub,'2028-02'),'2028-02-29');
+  assert.equal(chargeIn(sub,'2027-03'),'2027-03-31');
+  assert.equal(nextCharge(sub,'2026-10-05'),'2027-01-31');
+  assert.equal(nextCharge(sub,'2027-01-31'),'2027-02-28');
+  assert.equal(nextCharge({...sub,last_day:'2027-02-28'},'2027-02-01'),'2027-02-28');
+  assert.equal(nextCharge({...sub,last_day:'2027-02-28'},'2027-02-28'),null);
+  assert.equal(nextCharge({...sub,first_day:'2026-01-05'},'2026-12-26'),'2027-01-05');
+});
+
+test('overview splits paid, remaining and next month and orders upcoming charges',()=>{
+  const sub=(name,amount,first_day,last_day=null)=>({name,amount,first_day,last_day});
+  const state=overview([
+    sub('Đã trừ',1,'2026-05-10'),
+    sub('Hôm nay',10,'2026-12-26'),
+    sub('Cuối tháng',100,'2026-08-31'),
+    sub('Hủy sau khi trừ',1000,'2026-11-02','2026-12-15'),
+    sub('Hủy từ trước',10000,'2026-01-02','2026-11-15'),
+    sub('Tháng sau mới bắt đầu',100000,'2027-01-05')
+  ],'2026-12-26');
+  assert.equal(state.paid,1011);
+  assert.equal(state.remaining,100);
+  assert.equal(state.next,100111);
+  assert.deepEqual(state.upcoming.map(x=>[x.sub.name,x.day]),[
+    ['Cuối tháng','2026-12-31'],['Tháng sau mới bắt đầu','2027-01-05'],['Đã trừ','2027-01-10'],['Hôm nay','2027-01-26']]);
+  assert.deepEqual(state.stopped.map(x=>x.sub.name),['Hủy sau khi trừ','Hủy từ trước']);
+});
+
+test('subscriptions validate, reject stale edits, stay out of the ledger and survive a backup',async()=>{
+  const {request}=fixture();
+  const sample={name:'Dịch vụ giả',amount:250000,first_day:'2026-12-05',last_day:null,note:''};
+  const path='/api/subscriptions';
+  assert.equal((await request(path,'POST',sample,{Origin:'https://other.example.test'})).status,403);
+  for(const bad of [{name:' '},{amount:0},{amount:1.5},{first_day:'2026-02-30'},{last_day:'2026-12-04'},{last_day:'x'}]) {
+    assert.equal((await request(path,'POST',{...sample,...bad})).status,400,JSON.stringify(bad));
+  }
+  const created=await request(path,'POST',sample);
+  assert.equal(created.status,201);
+  const {id}=await created.json();
+  const list=async r=>(await (await r(path)).json()).subscriptions;
+  assert.deepEqual(await list(request),[{id,...sample,rev:1}]);
+  assert.equal((await request(path+'/'+id,'PUT',{...sample,last_day:'2026-12-20',rev:1})).status,200);
+  assert.equal((await request(path+'/'+id,'DELETE',{rev:1})).status,409);
+  assert.equal((await (await request('/api/ledger?month=2026-12')).json()).entries.length,0);
+
+  await request(path,'POST',{...sample,name:'Đang dùng'});
+  const exported=await (await request('/api/backup')).json();
+  const clean=fixture().request;
+  assert.deepEqual(await (await clean('/api/backup','POST',exported)).json(),{added:0,budgetsAdded:0,subscriptionsAdded:2,total:0});
+  assert.equal((await (await clean('/api/backup','POST',exported)).json()).subscriptionsAdded,0);
+  const plain=rows=>rows.map(({rev,...row})=>row);
+  assert.deepEqual(plain(await list(clean)),plain(await list(request)));
+  const {subscriptions,...old}=exported;
+  assert.equal((await clean('/api/backup','POST',old)).status,200);
+  assert.equal((await clean('/api/backup','POST',{...old,subscriptions:[subscriptions[0],subscriptions[0]]})).status,400);
+
+  assert.equal((await request(path+'/'+id,'DELETE',{rev:2})).status,200);
+  assert.equal((await list(request)).length,1);
 });

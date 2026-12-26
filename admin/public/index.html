@@ -37,6 +37,22 @@
       <div class="metric"><h2>Tổng thu</h2><strong id="income">—</strong></div>
       <div class="metric expense-total"><h2>Tổng chi</h2><strong id="expense">—</strong></div>
     </section>
+    <section class="panel subscriptions" aria-labelledby="subscriptions-title">
+      <div class="section-head subscriptions-head">
+        <div><h2 id="subscriptions-title">Subscription</h2><p>Tính theo hôm nay, không theo kỳ xem. Theo dõi riêng, không cộng vào Tổng chi.</p></div>
+        <button id="new-subscription" type="button" disabled>+ Thêm subscription</button>
+      </div>
+      <dl class="subscription-totals">
+        <div><dt id="paid-label">Đã tốn tháng này</dt><dd id="subscription-paid">—</dd></div>
+        <div><dt>Còn phải trả tháng này</dt><dd id="subscription-remaining">—</dd></div>
+        <div><dt id="next-label">Tháng sau</dt><dd id="subscription-next">—</dd></div>
+      </dl>
+      <h3 id="upcoming-title">Sắp trừ tiền</h3>
+      <ul id="upcoming" class="rows" aria-labelledby="upcoming-title"></ul>
+      <p id="subscriptions-empty" class="empty" role="status">Đang tải…</p>
+      <div id="subscriptions-failed" class="empty" hidden><p id="subscriptions-error" class="error" role="alert"></p><button id="retry-subscriptions" type="button">Tải lại subscription</button></div>
+      <details id="stopped-group" hidden><summary id="stopped-count"></summary><ul id="stopped" class="rows" aria-label="Subscription đã hủy"></ul></details>
+    </section>
     <div class="workspace">
       <section class="panel ai" aria-labelledby="ai-title">
         <h2 id="ai-title">Chi phí AI</h2>
@@ -52,11 +68,11 @@
           <label>Danh mục<select id="category-filter"><option value="">Tất cả</option></select></label></div>
         </div>
         <div class="entry columns" aria-hidden="true"><span>Ngày</span><span>Nội dung</span><span>Danh mục</span><span class="amount">Số tiền</span><span></span></div>
-        <ul id="entries" aria-label="Danh sách giao dịch"></ul>
+        <ul id="entries" class="rows" aria-label="Danh sách giao dịch"></ul>
         <p id="empty" class="empty" hidden></p>
       </section>
     </div>
-    <section class="section-head backup"><div><h2>Sao lưu</h2><p>Giao dịch đã có được giữ nguyên khi nhập bản sao.</p></div><div class="actions"><button id="export" type="button">Xuất JSON</button><button id="import" type="button">Nhập JSON</button></div></section>
+    <section class="section-head backup"><div><h2>Sao lưu</h2><p>Gồm giao dịch, ngân sách AI và subscription. Dữ liệu đã có được giữ nguyên khi nhập bản sao.</p></div><div class="actions"><button id="export" type="button">Xuất JSON</button><button id="import" type="button">Nhập JSON</button></div></section>
   </main>
 <dialog id="edit"><form id="entry-form">
   <div class="section-head"><h2 id="editor-title">Thêm giao dịch</h2><button type="button" data-close>Đóng</button></div>
@@ -72,6 +88,19 @@
 </form></dialog>
 <dialog id="remove"><form id="delete-form"><h2>Xóa giao dịch?</h2><p id="delete-name"></p><p class="error" role="alert"></p>
   <div class="actions"><button type="button" data-close>Giữ lại</button><button type="submit" class="danger">Xóa giao dịch</button></div></form></dialog>
+<dialog id="subscription"><form id="subscription-form">
+  <div class="section-head"><h2>Thêm subscription</h2><button type="button" data-close>Đóng</button></div>
+  <div class="fields"><label class="wide">Tên subscription<input name="name" maxlength="100" required></label>
+  <label>Số tiền mỗi tháng (VND)<input name="amount" type="number" inputmode="numeric" min="1" max="999999999999" step="1" required></label>
+  <label>Ngày trừ tiền đầu tiên<input name="first_day" type="date" min="2000-01-01" max="2099-12-31" required></label>
+  <label class="wide">Ngày hủy (để trống nếu đang dùng)<input name="last_day" type="date" min="2000-01-01" max="2099-12-31"></label>
+  <label class="wide">Ghi chú<textarea name="note" maxlength="300" rows="2"></textarea></label></div>
+  <p>Tiền được trừ hằng tháng vào ngày của lần đầu tiên và không trừ nữa sau ngày hủy. Khi giá đổi, hãy điền ngày hủy cho mức giá cũ rồi thêm subscription mới với giá mới.</p>
+  <p class="error" role="alert"></p>
+  <div class="actions"><button id="ask-delete-subscription" class="danger" type="button" hidden>Xóa subscription</button><button class="primary" type="submit">Lưu subscription</button></div>
+</form></dialog>
+<dialog id="remove-subscription"><form id="delete-subscription-form"><h2>Xóa subscription?</h2><p id="delete-subscription-name"></p><p>Khoản đã trừ tháng này cũng không còn được tính. Nếu chỉ ngừng dùng, hãy điền ngày hủy.</p><p class="error" role="alert"></p>
+  <div class="actions"><button type="button" data-close>Giữ lại</button><button type="submit" class="danger">Xóa subscription</button></div></form></dialog>
 <dialog id="budget"><form id="budget-form">
   <div class="section-head"><h2>Ngân sách AI</h2><button type="button" data-close>Đóng</button></div>
   <p id="budget-period"></p><label>Ngân sách (VND)<input name="amount" type="number" inputmode="numeric" min="1" max="999999999999" step="1"></label>
@@ -80,7 +109,7 @@
 </form></dialog>
 <dialog id="restore"><form id="import-form">
   <div class="section-head"><h2>Nhập bản sao</h2><button type="button" data-close>Đóng</button></div>
-  <p>Dùng tệp JSON từ Sổ thu chi hoặc Sổ chi AI. Các khoản chi từ Sổ chi AI sẽ vào danh mục AI. Giao dịch đã có cùng mã và ngân sách đã đặt sẽ được giữ nguyên.</p>
+  <p>Dùng tệp JSON từ Sổ thu chi hoặc Sổ chi AI. Các khoản chi từ Sổ chi AI sẽ vào danh mục AI. Giao dịch, subscription đã có cùng mã và ngân sách đã đặt sẽ được giữ nguyên.</p>
   <label>Tệp JSON<input name="file" type="file" accept=".json,application/json" required></label><p class="error" role="alert"></p>
   <div class="actions"><button type="submit" class="primary">Nhập bản sao</button></div>
 </form></dialog>

@@ -1,3 +1,5 @@
+import {overview} from './subscriptions.js';
+
 const $ = id => document.getElementById(id);
 const vnd = new Intl.NumberFormat('vi-VN',{style:'currency',currency:'VND',maximumFractionDigits:0});
 const text = (id,value) => { $(id).textContent=value; };
@@ -167,6 +169,98 @@ bindForm('delete-form',async(_values,dialog)=>{
   text('notice','Đã xóa giao dịch.');
   await load();
 });
+let subscriptions=null, subscriptionLoad=0, editingSubscription=null;
+const shortDay=day=>day.slice(8)+'/'+day.slice(5,7);
+const fullDay=day=>day.split('-').reverse().join('/');
+function subscriptionRow(root,{sub,day,paidDay}) {
+  const row=append(root,'li','','entry subscription-row');
+  const time=append(row,'time',fullDay(day ?? sub.last_day));
+  time.dateTime=day ?? sub.last_day;
+  const name=append(row,'div','','entry-name');
+  append(name,'strong',sub.name);
+  const details=[
+    paidDay && 'Đã trừ '+shortDay(paidDay),
+    day && sub.last_day && 'Hủy từ '+fullDay(sub.last_day),
+    sub.note
+  ].filter(Boolean).join(' · ');
+  if(details) append(name,'small',details);
+  append(row,'span',money(sub.amount),'amount');
+  const edit=append(row,'button','Sửa');
+  edit.type='button';
+  edit.setAttribute('aria-label','Sửa subscription '+sub.name);
+  edit.addEventListener('click',()=>openSubscription(sub));
+}
+function renderSubscriptions() {
+  const state=subscriptions && overview(subscriptions,today());
+  const label=m=>'tháng '+Number(m.slice(5))+'/'+m.slice(0,4);
+  if(state) {
+    text('paid-label','Đã tốn '+label(state.month));
+    text('next-label','Dự kiến '+label(state.following));
+  }
+  for(const [id,key] of [['subscription-paid','paid'],['subscription-remaining','remaining'],['subscription-next','next']]) {
+    text(id,state ? money(state[key]) : '—');
+  }
+  $('upcoming').replaceChildren();$('stopped').replaceChildren();
+  for(const item of state?.upcoming ?? []) subscriptionRow($('upcoming'),item);
+  for(const item of state?.stopped ?? []) subscriptionRow($('stopped'),item);
+  $('stopped-group').hidden=!state?.stopped.length;
+  text('stopped-count','Đã hủy ('+(state?.stopped.length ?? 0)+')');
+  $('subscriptions-empty').hidden=!state || state.upcoming.length>0;
+  text('subscriptions-empty',subscriptions?.length ? 'Không còn khoản nào sắp trừ.' : 'Chưa có subscription nào.');
+  $('new-subscription').disabled=!state;
+}
+async function loadSubscriptions() {
+  const sequence=++subscriptionLoad;
+  $('subscriptions-failed').hidden=true;
+  try {
+    const result=await api('subscriptions');
+    if(sequence!==subscriptionLoad)return;
+    subscriptions=result.subscriptions;
+    renderSubscriptions();
+  } catch(e) {
+    if(sequence!==subscriptionLoad)return;
+    subscriptions=null;
+    renderSubscriptions();
+    text('subscriptions-error',e.message);$('subscriptions-failed').hidden=false;
+  }
+}
+function openSubscription(sub) {
+  editingSubscription=sub;
+  const form=$('subscription-form');
+  form.reset();
+  for(const [key,value] of Object.entries(sub ?? {first_day:today()})) {
+    const input=form.elements.namedItem(key);
+    if(input) input.value=value ?? '';
+  }
+  document.querySelector('#subscription h2').textContent=sub?'Sửa subscription':'Thêm subscription';
+  $('ask-delete-subscription').hidden=!sub;
+  open('subscription');
+  form.elements.namedItem('name').focus();
+}
+$('new-subscription').addEventListener('click',()=>openSubscription(null));
+$('retry-subscriptions').addEventListener('click',loadSubscriptions);
+$('ask-delete-subscription').addEventListener('click',()=>{
+  text('delete-subscription-name',editingSubscription.name+' · '+money(editingSubscription.amount)+' mỗi tháng');
+  open('remove-subscription');
+  $('delete-subscription-form').querySelector('button').focus();
+});
+bindForm('subscription-form',async(values,dialog)=>{
+  const next={...Object.fromEntries(values),amount:Number(values.get('amount')),last_day:values.get('last_day') || null};
+  if(editingSubscription) await api('subscriptions/'+editingSubscription.id,'PUT',{...next,rev:editingSubscription.rev});
+  else await api('subscriptions','POST',next);
+  dialog.close();
+  text('notice','Đã lưu subscription.');
+  await loadSubscriptions();
+});
+bindForm('delete-subscription-form',async(_values,dialog)=>{
+  await api('subscriptions/'+editingSubscription.id,'DELETE',{rev:editingSubscription.rev});
+  dialog.close();$('subscription').close();
+  $('new-subscription').focus();
+  text('notice','Đã xóa subscription.');
+  await loadSubscriptions();
+});
+// A tab left open overnight must not keep yesterday's paid and upcoming split.
+document.addEventListener('visibilitychange',()=>{if(!document.hidden && subscriptions)renderSubscriptions();});
 let budgetMonth='';
 $('set-budget').addEventListener('click',()=>{
   budgetMonth=month.value;
@@ -189,8 +283,8 @@ bindForm('import-form',async(values,dialog)=>{
   try{raw=JSON.parse(await file.text());}catch{throw new Error('Tệp không phải JSON hợp lệ.');}
   const result=await api('backup','POST',raw);
   dialog.close();
-  text('notice','Đã nhập '+result.added+'/'+result.total+' giao dịch và '+result.budgetsAdded+' ngân sách AI mới.');
-  await load();
+  text('notice','Đã nhập '+result.added+'/'+result.total+' giao dịch và '+result.budgetsAdded+' ngân sách AI, '+result.subscriptionsAdded+' subscription mới.');
+  await Promise.all([load(),loadSubscriptions()]);
 });
 $('export').addEventListener('click', async e=>{
   const button=e.currentTarget;
@@ -224,3 +318,4 @@ $('next-month').addEventListener('click',()=>{
 $('retry').addEventListener('click',()=>load());
 for(const id of ['kind-filter','category-filter'])$(id).addEventListener('change',renderRows);
 load(true);
+loadSubscriptions();
