@@ -9,7 +9,7 @@ import {verifyAccess} from '../src/access.mjs';
 
 const base='https://admin.example.test';
 const valid={kind:'expense',day:'2026-12-11',title:'Token thử nghiệm',category:'AI',amount:124000,note:'Dữ liệu giả'};
-const migration=['0001_ledger.sql','0002_subscriptions.sql']
+const migration=['0001_ledger.sql','0002_subscriptions.sql','0003_subscription_method.sql']
   .map(name=>readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8')).join('\n');
 
 function fixture(access = async()=>({status:200})) {
@@ -169,10 +169,10 @@ test('overview splits paid, remaining and next month and orders upcoming charges
 
 test('subscriptions validate, reject stale edits, stay out of the ledger and survive a backup',async()=>{
   const {request}=fixture();
-  const sample={name:'Dịch vụ giả',amount:250000,first_day:'2026-12-05',last_day:null,note:''};
+  const sample={name:'Dịch vụ giả',amount:250000,first_day:'2026-12-05',last_day:null,method:'Visa giả',note:''};
   const path='/api/subscriptions';
   assert.equal((await request(path,'POST',sample,{Origin:'https://other.example.test'})).status,403);
-  for(const bad of [{name:' '},{amount:0},{amount:1.5},{first_day:'2026-02-30'},{last_day:'2026-12-04'},{last_day:'x'}]) {
+  for(const bad of [{name:' '},{amount:0},{amount:1.5},{first_day:'2026-02-30'},{last_day:'2026-12-04'},{last_day:'x'},{method:'x'.repeat(41)},{method:1}]) {
     assert.equal((await request(path,'POST',{...sample,...bad})).status,400,JSON.stringify(bad));
   }
   const created=await request(path,'POST',sample);
@@ -193,6 +193,9 @@ test('subscriptions validate, reject stale edits, stay out of the ledger and sur
   assert.deepEqual(plain(await list(clean)),plain(await list(request)));
   const {subscriptions,...old}=exported;
   assert.equal((await clean('/api/backup','POST',old)).status,200);
+  const legacyRows=fixture().request;
+  assert.equal((await legacyRows('/api/backup','POST',{...old,subscriptions:subscriptions.map(({method,...row})=>row)})).status,200);
+  assert.deepEqual((await list(legacyRows)).map(s=>s.method),['','']);
   assert.equal((await clean('/api/backup','POST',{...old,subscriptions:[subscriptions[0],subscriptions[0]]})).status,400);
 
   assert.equal((await request(path+'/'+id,'DELETE',{rev:2})).status,200);

@@ -179,6 +179,7 @@ function subscriptionRow(root,{sub,day,paidDay}) {
   const name=append(row,'div','','entry-name');
   append(name,'strong',sub.name);
   const details=[
+    sub.method && 'Qua '+sub.method,
     paidDay && 'Đã trừ '+shortDay(paidDay),
     day && sub.last_day && 'Hủy từ '+fullDay(sub.last_day),
     sub.note
@@ -224,7 +225,10 @@ async function loadSubscriptions() {
     text('subscriptions-error',e.message);$('subscriptions-failed').hidden=false;
   }
 }
+const commonMethods=['Thẻ tín dụng','Thẻ ghi nợ','Chuyển khoản','MoMo','ZaloPay','PayPal','Apple Pay','Google Pay'];
 function openSubscription(sub) {
+  const methods=new Set([...subscriptions.map(s=>s.method).filter(Boolean).sort((a,b)=>a.localeCompare(b,'vi')),...commonMethods]);
+  $('payment-methods').replaceChildren(...[...methods].map(m=>new Option('',m)));
   editingSubscription=sub;
   const form=$('subscription-form');
   form.reset();

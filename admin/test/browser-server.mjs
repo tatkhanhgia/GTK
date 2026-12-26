@@ -12,7 +12,7 @@ const DB=await runtime.getD1Database('DB');
 const migration=name=>readFile(new URL('../migrations/'+name,import.meta.url),'utf8');
 const [tables,trigger]=(await migration('0001_ledger.sql')).split('CREATE TRIGGER');
 await DB.batch([...tables.split(';').filter(x=>x.trim()).map(x=>DB.prepare(x)),DB.prepare('CREATE TRIGGER'+trigger),
-  DB.prepare(await migration('0002_subscriptions.sql'))]);
+  DB.prepare(await migration('0002_subscriptions.sql')),DB.prepare(await migration('0003_subscription_method.sql'))]);
 const env={DB, ACCESS_ISSUER:'https://gtk-test.cloudflareaccess.com', ACCESS_AUD:'isolated', OWNER_EMAIL:'test@example.test'};
 const {publicKey,privateKey}=await generateKeyPair('RS256',{extractable:true});
 const keys=createLocalJWKSet({keys:[{...await exportJWK(publicKey),kid:'test'}]});

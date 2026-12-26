@@ -9,7 +9,7 @@ const headers = {
   'Referrer-Policy':'no-referrer'
 };
 const fields = 'id, kind, day, title, category, amount, note, rev';
-const subscriptionFields = 'id, name, amount, first_day, last_day, note, rev';
+const subscriptionFields = 'id, name, amount, first_day, last_day, method, note, rev';
 const json = (value, status = 200) => Response.json(value,{status,headers});
 const error = (message,status) => json({message},status);
 
@@ -38,7 +38,7 @@ async function body(request, limit = 8192) {
 }
 
 const insert = 'INSERT INTO ledger (id, kind, day, title, category, amount, note)';
-const insertSubscription = 'INSERT INTO subscriptions (id, name, amount, first_day, last_day, note)';
+const insertSubscription = 'INSERT INTO subscriptions (id, name, amount, first_day, last_day, method, note)';
 function getMonth(url) {
   const month = url.searchParams.get('month');
   if (!validMonth(month)) throw new InputError('Chọn tháng hợp lệ.');
@@ -71,9 +71,9 @@ async function api(request,url,db) {
     return json({subscriptions:rows.results});
   }
   if (method === 'POST' && path === '/api/subscriptions') {
-    const {name,amount,first_day,last_day,note} = subscription(await body(request));
+    const {name,amount,first_day,last_day,method,note} = subscription(await body(request));
     const id = crypto.randomUUID();
-    await db.prepare(insertSubscription+' VALUES (?, ?, ?, ?, ?, ?)').bind(id,name,amount,first_day,last_day,note).run();
+    await db.prepare(insertSubscription+' VALUES (?, ?, ?, ?, ?, ?, ?)').bind(id,name,amount,first_day,last_day,method,note).run();
     return json({id,rev:1},201);
   }
   const subscriptionMatch = path.match(/^\/api\/subscriptions\/([a-z0-9-]{5,75})$/);
@@ -84,9 +84,9 @@ async function api(request,url,db) {
     const id = subscriptionMatch[1];
     let statement;
     if (method === 'PUT') {
-      const {name,amount,first_day,last_day,note} = subscription(data);
-      statement = db.prepare('UPDATE subscriptions SET name=?, amount=?, first_day=?, last_day=?, note=?, rev=rev+1 WHERE id=? AND rev=?')
-        .bind(name,amount,first_day,last_day,note,id,rev);
+      const {name,amount,first_day,last_day,method,note} = subscription(data);
+      statement = db.prepare('UPDATE subscriptions SET name=?, amount=?, first_day=?, last_day=?, method=?, note=?, rev=rev+1 WHERE id=? AND rev=?')
+        .bind(name,amount,first_day,last_day,method,note,id,rev);
     } else {
       statement = db.prepare('DELETE FROM subscriptions WHERE id=? AND rev=?').bind(id,rev);
     }
@@ -146,7 +146,7 @@ async function api(request,url,db) {
     const budgetCommands = commands.length;
     for (let i=0; i<data.subscriptions.length; i+=150) {
       commands.push(db.prepare(insertSubscription+`
-        SELECT value->>'id', value->>'name', value->>'amount', value->>'first_day', value->>'last_day', value->>'note'
+        SELECT value->>'id', value->>'name', value->>'amount', value->>'first_day', value->>'last_day', value->>'method', value->>'note'
         FROM json_each(?) WHERE 1 ON CONFLICT(id) DO NOTHING`).bind(JSON.stringify(data.subscriptions.slice(i,i+150))));
     }
     const result = commands.length ? await db.batch(commands) : [];

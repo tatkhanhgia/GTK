@@ -93,6 +93,8 @@
   <div class="fields"><label class="wide">Tên subscription<input name="name" maxlength="100" required></label>
   <label>Số tiền mỗi tháng (VND)<input name="amount" type="number" inputmode="numeric" min="1" max="999999999999" step="1" required></label>
   <label>Ngày trừ tiền đầu tiên<input name="first_day" type="date" min="2000-01-01" max="2099-12-31" required></label>
+  <label class="wide">Phương thức thanh toán<input name="method" list="payment-methods" maxlength="40" placeholder="Chọn hoặc nhập tên, ví dụ Visa Techcombank"></label>
+  <datalist id="payment-methods"></datalist>
   <label class="wide">Ngày hủy (để trống nếu đang dùng)<input name="last_day" type="date" min="2000-01-01" max="2099-12-31"></label>
   <label class="wide">Ghi chú<textarea name="note" maxlength="300" rows="2"></textarea></label></div>
   <p>Tiền được trừ hằng tháng vào ngày của lần đầu tiên và không trừ nữa sau ngày hủy. Khi giá đổi, hãy điền ngày hủy cho mức giá cũ rồi thêm subscription mới với giá mới.</p>
