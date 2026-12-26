@@ -8,15 +8,16 @@ test('owner sees paid and upcoming subscriptions, cancels and deletes them',asyn
   await page.goto('/');
   await expect(page.getByText('Chưa có subscription nào.')).toBeVisible();
   const dialog=page.getByRole('dialog');
-  const add=async(name,amount,day)=>{
+  const add=async(name,amount,day,method='')=>{
     await page.getByRole('button',{name:'+ Thêm subscription'}).click();
     await dialog.getByLabel('Tên subscription').fill(name);
     await dialog.getByLabel('Số tiền mỗi tháng (VND)').fill(amount);
     await dialog.getByLabel('Ngày trừ tiền đầu tiên').fill(day);
+    await dialog.getByLabel('Phương thức thanh toán').fill(method);
     await dialog.getByRole('button',{name:'Lưu subscription'}).click();
     await expect(dialog).toHaveCount(0);
   };
-  await add('Dịch vụ A','500000','2026-10-05');
+  await add('Dịch vụ A','500000','2026-10-05','Visa giả');
   await add('Dịch vụ B','120000','2026-11-28');
   await add('Dịch vụ C','80000','2026-12-21');
   await expect(page.locator('#paid-label')).toHaveText('Đã tốn tháng 12/2026');
@@ -25,11 +26,14 @@ test('owner sees paid and upcoming subscriptions, cancels and deletes them',asyn
   await expect(page.locator('#subscription-next')).toContainText('700.000');
   await expect(page.locator('#upcoming strong')).toHaveText(['Dịch vụ B','Dịch vụ A','Dịch vụ C']);
   await expect(page.locator('#upcoming time')).toHaveText(['28/12/2026','05/01/2027','21/01/2027']);
+  await expect(page.locator('#upcoming small')).toHaveText(['Qua Visa giả · Đã trừ 05/12','Đã trừ 21/12']);
   await expect(page.locator('#expense')).toHaveText(/^0/);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({path:info.outputPath('subscriptions.png'),fullPage:true});
 
   await page.getByRole('button',{name:'Sửa subscription Dịch vụ A'}).click();
+  await expect(dialog.getByLabel('Phương thức thanh toán')).toHaveValue('Visa giả');
+  await expect(page.locator('#payment-methods option').first()).toHaveAttribute('value','Visa giả');
   await dialog.getByLabel('Ngày hủy (để trống nếu đang dùng)').fill('2026-12-21');
   await page.screenshot({path:info.outputPath('subscription-dialog.png')});
   await dialog.getByRole('button',{name:'Lưu subscription'}).click();

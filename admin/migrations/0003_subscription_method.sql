@@ -1,0 +1,1 @@
+ALTER TABLE subscriptions ADD COLUMN method TEXT NOT NULL DEFAULT '';

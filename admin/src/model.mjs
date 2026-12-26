@@ -21,7 +21,7 @@ export function entry(input) {
 }
 
 export function subscription(input) {
-  const {name, amount, first_day, note = ''} = input ?? {};
+  const {name, amount, first_day, method = '', note = ''} = input ?? {};
   const last_day = input?.last_day || null;
   if (typeof name !== 'string' || !name.trim() || name.length > 100) throw new InputError('Nhập tên subscription tối đa 100 ký tự.');
   if (!validAmount(amount)) throw new InputError('Nhập số tiền VND nguyên, lớn hơn 0.');
@@ -30,7 +30,8 @@ export function subscription(input) {
     throw new InputError('Ngày hủy phải hợp lệ và không trước ngày trừ tiền đầu tiên.');
   }
   if (typeof note !== 'string' || note.length > 300) throw new InputError('Ghi chú không quá 300 ký tự.');
-  return {name:name.trim(), amount, first_day, last_day, note:note.trim()};
+  if (typeof method !== 'string' || method.length > 40) throw new InputError('Phương thức thanh toán không quá 40 ký tự.');
+  return {name:name.trim(), amount, first_day, last_day, method:method.trim(), note:note.trim()};
 }
 
 export function budget(value) {
