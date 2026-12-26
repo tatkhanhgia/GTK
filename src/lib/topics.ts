@@ -6,6 +6,7 @@ const LABELS: Record<string, string> = {
   'ai-agent-harness': 'AI agent',
   tdd: 'Kiểm thử TDD',
   'elk-prd-log-pipeline': 'Log và ELK',
+  'game-3d-ai': 'Game 3D & AI',
 }
 
 // Ba chủ đề đang có bài, theo thứ tự hiển thị ở trang chủ (chip hero, màn chào).
