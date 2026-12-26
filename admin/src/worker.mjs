@@ -1,5 +1,5 @@
 import {verifyAccess} from './access.mjs';
-import {backup, budget, entry, InputError, maxBackupBytes, validMonth} from './model.mjs';
+import {backup, budget, entry, InputError, maxBackupBytes, subscription, validMonth} from './model.mjs';
 
 const headers = {
   'Cache-Control':'private, no-store',
@@ -9,6 +9,7 @@ const headers = {
   'Referrer-Policy':'no-referrer'
 };
 const fields = 'id, kind, day, title, category, amount, note, rev';
+const subscriptionFields = 'id, name, amount, first_day, last_day, note, rev';
 const json = (value, status = 200) => Response.json(value,{status,headers});
 const error = (message,status) => json({message},status);
 
@@ -37,6 +38,7 @@ async function body(request, limit = 8192) {
 }
 
 const insert = 'INSERT INTO ledger (id, kind, day, title, category, amount, note)';
+const insertSubscription = 'INSERT INTO subscriptions (id, name, amount, first_day, last_day, note)';
 function getMonth(url) {
   const month = url.searchParams.get('month');
   if (!validMonth(month)) throw new InputError('Chọn tháng hợp lệ.');
@@ -63,6 +65,33 @@ async function api(request,url,db) {
     const id = crypto.randomUUID();
     await db.prepare(insert+' VALUES (?, ?, ?, ?, ?, ?, ?)').bind(id,kind,day,title,category,amount,note).run();
     return json({id,rev:1},201);
+  }
+  if (method === 'GET' && path === '/api/subscriptions') {
+    const rows = await db.prepare('SELECT '+subscriptionFields+' FROM subscriptions ORDER BY id').all();
+    return json({subscriptions:rows.results});
+  }
+  if (method === 'POST' && path === '/api/subscriptions') {
+    const {name,amount,first_day,last_day,note} = subscription(await body(request));
+    const id = crypto.randomUUID();
+    await db.prepare(insertSubscription+' VALUES (?, ?, ?, ?, ?, ?)').bind(id,name,amount,first_day,last_day,note).run();
+    return json({id,rev:1},201);
+  }
+  const subscriptionMatch = path.match(/^\/api\/subscriptions\/([a-z0-9-]{5,75})$/);
+  if (subscriptionMatch && ['PUT','DELETE'].includes(method)) {
+    const data = await body(request);
+    const rev = data?.rev;
+    if (!Number.isSafeInteger(rev) || rev < 1) throw new InputError('Tải lại trang rồi thử lại subscription này.');
+    const id = subscriptionMatch[1];
+    let statement;
+    if (method === 'PUT') {
+      const {name,amount,first_day,last_day,note} = subscription(data);
+      statement = db.prepare('UPDATE subscriptions SET name=?, amount=?, first_day=?, last_day=?, note=?, rev=rev+1 WHERE id=? AND rev=?')
+        .bind(name,amount,first_day,last_day,note,id,rev);
+    } else {
+      statement = db.prepare('DELETE FROM subscriptions WHERE id=? AND rev=?').bind(id,rev);
+    }
+    const result = await statement.run();
+    return result.meta.changes === 1 ? json({ok:true}) : error('Subscription đã thay đổi trên máy khác. Đóng cửa sổ và tải lại trang trước khi sửa.',409);
   }
   const match = path.match(/^\/api\/ledger\/([a-z0-9-]{5,75})$/);
   if (match && ['PUT','DELETE'].includes(method)) {
@@ -93,11 +122,12 @@ async function api(request,url,db) {
     return json({ok:true});
   }
   if (path === '/api/backup' && method === 'GET') {
-    const [rows, budgets] = await db.batch([
+    const [rows, budgets, subs] = await db.batch([
       db.prepare('SELECT '+fields+' FROM ledger ORDER BY day DESC, id'),
-      db.prepare('SELECT month, amount FROM ai_budgets ORDER BY month')
+      db.prepare('SELECT month, amount FROM ai_budgets ORDER BY month'),
+      db.prepare('SELECT '+subscriptionFields+' FROM subscriptions ORDER BY id')
     ]);
-    return json({format:'gtk-ledger',version:1,entries:rows.results,aiBudgets:Object.fromEntries(budgets.results.map(r=>[r.month,r.amount]))});
+    return json({format:'gtk-ledger',version:1,entries:rows.results,aiBudgets:Object.fromEntries(budgets.results.map(r=>[r.month,r.amount])),subscriptions:subs.results});
   }
   if (path === '/api/backup' && method === 'POST') {
     const data = backup(await body(request,maxBackupBytes));
@@ -113,10 +143,18 @@ async function api(request,url,db) {
         SELECT value->>'month', value->>'amount' FROM json_each(?) WHERE 1 ON CONFLICT(month) DO NOTHING`)
         .bind(JSON.stringify(data.aiBudgets.slice(i,i+150))));
     }
+    const budgetCommands = commands.length;
+    for (let i=0; i<data.subscriptions.length; i+=150) {
+      commands.push(db.prepare(insertSubscription+`
+        SELECT value->>'id', value->>'name', value->>'amount', value->>'first_day', value->>'last_day', value->>'note'
+        FROM json_each(?) WHERE 1 ON CONFLICT(id) DO NOTHING`).bind(JSON.stringify(data.subscriptions.slice(i,i+150))));
+    }
     const result = commands.length ? await db.batch(commands) : [];
+    const changes = (from,to) => result.slice(from,to).reduce((n,r)=>n+r.meta.changes,0);
     return json({
-      added:result.slice(0,entryCommands).reduce((n,r)=>n+r.meta.changes,0),
-      budgetsAdded:result.slice(entryCommands).reduce((n,r)=>n+r.meta.changes,0),
+      added:changes(0,entryCommands),
+      budgetsAdded:changes(entryCommands,budgetCommands),
+      subscriptionsAdded:changes(budgetCommands),
       total:data.entries.length
     });
   }

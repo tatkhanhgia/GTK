@@ -1,6 +1,6 @@
 # GTK Admin / Sổ thu chi
 
-A separate Cloudflare Worker and D1 database. The root Astro blog and its Obsidian pipeline are not part of this deployment. No transaction data, backups, account values or credentials belong in Git. The dashboard records whole VND amounts and monthly AI budgets. It supports up to 5,000 transactions.
+A separate Cloudflare Worker and D1 database. The root Astro blog and its Obsidian pipeline are not part of this deployment. No transaction data, backups, account values or credentials belong in Git. The dashboard records whole VND amounts monthly AI budgets, and monthly subscriptions. Subscription totals are calculated from each first charge date and are not added to ledger expenses. It supports up to 5,000 transactions.
 
 ## Local verification
 
@@ -13,5 +13,17 @@ From this directory, use Node 22.13+ (Node 24 recommended): `npm ci && npm test 
 3. Apply migrations only to that new database using `npx wrangler d1 migrations apply gtk-private-ledger --remote --config wrangler.local.jsonc`. Configure `ACCESS_ISSUER`, `ACCESS_AUD` and `OWNER_EMAIL` (one email, or several separated by commas) on this Worker (Cloudflare secrets or dashboard settings). Deploy using the local config; if the settings or JWT validation are missing, both pages and API fail closed. Verify that the variables are retained when deploying.
 4. Before using real data, verify unauthenticated access to both the UI and API is denied, a different email cannot pass, alternate Worker URLs are disabled, the owner signs in and out, and a synthetic entry is visible on a second browser after owner login. Confirm server backups/retention and keep periodic JSON exports privately. Do not store backup JSON in the blog vault or repository.
 5. To move existing browser-local Sổ chi AI entries, first export JSON from that app, then select **Nhập JSON** after signing into GTK Admin. Check counts, totals and AI budgets before retiring the old app. Import is additive and atomic: stable ID/month collisions are skipped, and the original export and app remain untouched. General backups import the same way; they do not erase records, edits or deletions in an existing ledger.
+
+## Updating a live ledger
+
+Export a private JSON backup first. From an up-to-date `main`, run in this order, because new code may need the new tables:
+
+```sh
+npm ci
+npx wrangler d1 migrations apply gtk-private-ledger --remote --config wrangler.local.jsonc
+npx wrangler deploy --config wrangler.local.jsonc --keep-vars
+```
+
+`--keep-vars` retains variables set in the Cloudflare dashboard.
 
 The checked-in config is intentionally not bound to a live database or domain. Login, DNS, provider settings and credentials are not provisioned by this repo.
