@@ -1616,7 +1616,433 @@ ST_FILES = {
 }
 
 
+# ================================================================ Guard General Policy prd -> live
+PG_DIR = '2026-12-17-chan-deploy-khi-live-thieu-policy-cua-prd'
+
+
+# ---------------------------------------------------------------- pg1. Trước / sau
+def pg1():
+    return svg(316, 'Một row policy có trên prd mà live chưa có: biết lúc nào?', nl(
+        tag(40, 26, 'TRƯỚC', 'accent'),
+        box(40, 40, 250, 84, 'plain', ['DB prd', 'đã thêm row policy mới']),
+        edge([(290, 82), (330, 82)]),
+        box(330, 40, 250, 84, 'plain', ['Release WAR lên live', 'code mới đọc row đó']),
+        edge([(580, 82), (620, 82)]),
+        box(620, 40, 250, 84, 'warn', ['DB live', 'chưa ai tạo row']),
+        edge([(870, 82), (910, 82)], 'accent'),
+        box(910, 40, 250, 84, 'bad', ['Tính năng báo lỗi', 'có khi vài ngày sau']),
+        tag(40, 166, 'SAU', 'ok'),
+        box(40, 180, 250, 84, 'plain', ['Snapshot tên key', 'chụp từ prd lúc release']),
+        edge([(290, 222), (330, 222)], 'ok'),
+        box(330, 180, 250, 84, 'plain', ['WAR mang snapshot', 'đóng gói cùng code']),
+        edge([(580, 222), (620, 222)], 'ok'),
+        box(620, 180, 250, 84, 'accent', ['Live khởi động', 'so snapshot với DB live']),
+        edge([(870, 222), (910, 222)], 'ok'),
+        box(910, 180, 250, 84, 'ok', ['Chặn deploy ngay', 'log ghi rõ row nào thiếu']),
+        step(text(40, 306, 'Lỗi vẫn là lỗi, nhưng nó lộ ra lúc deploy, trước khi người dùng gọi tới tính năng.', 'd-note', 16, MUTED, anchor='start')),
+    ))
+
+
+# ---------------------------------------------------------------- pg2. Lấy gì làm chuẩn
+def pg2():
+    return svg(300, 'So với cái gì: code hay prd?', nl(
+        tag(40, 26, 'LẤY CODE LÀM CHUẨN: BÁO NHẦM', 'accent'),
+        box(40, 40, 540, 64, 'bad', ['Có giá trị mặc định trong code', 'một section không có trên prd mà vẫn chạy đúng']),
+        box(40, 116, 540, 64, 'bad', ['Khai báo nhưng gần như không ai đọc', 'thiếu cũng chẳng hỏng gì']),
+        box(40, 192, 540, 64, 'bad', ['Đọc bằng chuỗi path("...")', 'quét class bằng reflection không thấy']),
+        tag(620, 26, 'LẤY PRD LÀM CHUẨN', 'ok'),
+        box(620, 40, 540, 216, 'ok', ['Hình dạng thật của prd', '24 row, 180 tên key', 'prd đang chạy đúng, nên', 'thứ prd có thì live cũng cần có']),
+        step(text(40, 292, 'Code nói "có thể cần". Prd nói "đang dùng thật". Thứ cần bắt là live thiếu cái prd đang dùng.', 'd-note', 16, MUTED, anchor='start')),
+    ))
+
+
+# ---------------------------------------------------------------- pg3. Chụp snapshot lúc release
+def pg3():
+    return svg(330, 'Chụp snapshot ở bước release: chỉ tên key, không giá trị', nl(
+        box(40, 20, 250, 84, 'dark', ['Release, bước 5', 'trước commit và tag']),
+        edge([(290, 62), (330, 62)]),
+        box(330, 20, 250, 84, 'plain', ['Mở VPN, SELECT', 'chỉ đọc trên prd']),
+        edge([(580, 62), (620, 62)]),
+        box(620, 20, 250, 84, 'accent', ['Giữ tên key', 'bỏ mọi giá trị trong RAM']),
+        edge([(870, 62), (910, 62)], 'ok'),
+        box(910, 20, 250, 84, 'ok', ['policy-shape-prd.json', 'đóng vào WAR']),
+        edge([(455, 104), (455, 176)], 'accent', dashed=True, label=(455, 146, 'không vào được')),
+        box(330, 180, 250, 84, 'bad', ['Release dừng lại', 'hỏi tôi: chụp lại hay dùng bản cũ']),
+        edge([(745, 104), (745, 176)], 'accent', dashed=True, label=(745, 146, 'tên key lạ')),
+        box(620, 180, 250, 84, 'bad', ['Từ chối ghi file', 'chỉ báo ID của row']),
+        step(text(40, 306, 'Tên key lạ (không giống tên một cài đặt) có thể là dữ liệu lọt vào chỗ tên. Thà dừng còn hơn ghi giá trị vào git.', 'd-note', 16, MUTED, anchor='start')),
+    ))
+
+
+# ---------------------------------------------------------------- pg4. Lúc chạy: chặn, báo, hay cảnh báo
+def pg4():
+    cols = [(40, 'Lúc khởi động', 'bad', ['Chặn deploy', 'WildFly đánh dấu deploy hỏng', 'log ghi cách tắt guard']),
+            (425, 'Retry sau khởi động', 'warn', ['Log ERROR', 'health báo FAIL', 'service vẫn chạy']),
+            (810, 'POST /v1/system/reload', 'warn', ['Giữ policy mới', 'trả 500, mã -1.193', 'tên key chỉ nằm trong log'])]
+    parts = [
+        box(40, 10, 540, 64, 'bad', ['Thiếu row, hoặc ID đổi type', 'FAIL']),
+        box(620, 10, 540, 64, 'warn', ['Thiếu một key con', 'WARN (thành FAIL ở mode strict)']),
+        tag(40, 122, 'KHI CÓ FAIL', 'accent'),
+    ]
+    for x, head, kind, lines in cols:
+        parts.append(box(x, 136, 350, 52, 'dark', [head]))
+        parts.append(edge([(x + 175, 188), (x + 175, 228)], 'accent' if kind == 'bad' else 'plain'))
+        parts.append(box(x, 232, 350, 100, kind, lines))
+    parts.append(box(40, 356, 1120, 64, 'ok', ['DB chưa kết nối được lúc khởi động: không chặn', 'chưa đọc được gì thì chưa kết luận được gì; bộ retry sẽ kiểm lại sau']))
+    parts.append(step(text(40, 452, 'Công tắc trong app.properties: default, warn, strict, off; đặt riêng được cho từng môi trường.', 'd-note', 16, MUTED, anchor='start')))
+    return svg(462, 'Guard làm gì khi phát hiện thiếu, tuỳ thời điểm', nl(*parts))
+
+
+PG_FILES = {
+    f'{PG_DIR}/1-truoc-sau-thieu-policy.svg': pg1,
+    f'{PG_DIR}/2-code-hay-prd-lam-chuan.svg': pg2,
+    f'{PG_DIR}/3-chup-snapshot-luc-release.svg': pg3,
+    f'{PG_DIR}/4-guard-luc-chay.svg': pg4,
+}
+
+# ================================================================ Agent Passport: Managed CDP Browser Broker
+CB_DIR = '2026-12-21-agent-passport-managed-cdp-browser-cho-ai-agent'
+
+
+# ---------------------------------------------------------------- cb1. Trước / sau: ai giữ trình duyệt
+def cb1():
+    return svg(316, 'Ai giữ trình duyệt: agent tự lo, hay Core lo?', nl(
+        tag(40, 26, 'TRƯỚC: CLONE PROFILE', 'accent'),
+        box(40, 40, 250, 84, 'plain', ['Edge cá nhân', 'User Data đã đăng nhập']),
+        edge([(290, 82), (330, 82)]),
+        box(330, 40, 250, 84, 'warn', ['Clone Profile', 'chép sang thư mục riêng']),
+        edge([(580, 82), (620, 82)]),
+        box(620, 40, 250, 84, 'plain', ['Agent tự mở Edge', 'tự cài Playwright, giữ lock']),
+        edge([(870, 82), (910, 82)], 'accent'),
+        box(910, 40, 250, 84, 'bad', ['Phiên không dùng được', 'cookie hỏng hoặc đụng lock']),
+        tag(40, 166, 'SAU: MANAGED CDP BROKER', 'ok'),
+        box(40, 180, 250, 84, 'plain', ['Agent gọi checkout', 'accounts.checkout qua MCP']),
+        edge([(290, 222), (330, 222)], 'ok'),
+        box(330, 180, 250, 84, 'accent', ['Agent Passport Core', 'CDPBroker giữ theo alias']),
+        edge([(580, 222), (620, 222)], 'ok'),
+        box(620, 180, 250, 84, 'plain', ['Edge headless riêng', 'profile riêng, cổng loopback']),
+        edge([(870, 222), (910, 222)], 'ok'),
+        box(910, 180, 250, 84, 'ok', ['Nhận cdp_ws_url', 'connectOverCDP là chạy']),
+        step(text(40, 306, 'Agent chỉ cầm một địa chỉ CDP. Mở trình duyệt, giữ lock, dọn RAM là việc của Core.', 'd-note', 16, MUTED, anchor='start')),
+    ))
+
+
+# ---------------------------------------------------------------- cb2. Bốn cái bẫy
+def cb2():
+    return svg(270, 'Bốn cái bẫy khi để agent tự lo trình duyệt', nl(
+        box(40, 10, 540, 100, 'bad', ['1. Agent gõ nhầm cửa', 'gọi cổng API key cho một tài khoản web', 'nhận 404, quay sang đòi API key']),
+        box(620, 10, 540, 100, 'bad', ['2. Cookie chép sang không dùng được', 'Windows khoá cookie theo thư mục gốc', 'Clone báo xong dù chưa có phiên đăng nhập']),
+        box(40, 126, 540, 100, 'bad', ['3. Tín hiệu trạng thái sai nghĩa', 'báo "chưa có phiên" dù profile đã có', 'agent tìm sai chỗ file cookie rồi bỏ cuộc']),
+        box(620, 126, 540, 100, 'bad', ['4. Mỗi agent tự lo trình duyệt', 'thiếu Playwright thì mở trình duyệt trắng', 'người và agent tranh nhau một profile']),
+        step(text(40, 260, 'Gốc chung: việc quản lý trình duyệt bị đẩy sang agent, và agent không có tín hiệu rõ để làm đúng.', 'd-note', 16, MUTED, anchor='start')),
+    ))
+
+
+# ---------------------------------------------------------------- cb3. Checkout và Sign In
+def cb3():
+    rows = [
+        (40, ['Người đang đăng nhập', 'cửa sổ Sign In đang mở'], 'bad', ['Từ chối ngay (409)', 'nói rõ: người đang dùng profile']),
+        (132, ['Trình duyệt ngầm còn chạy', 'vẫn trả lời qua CDP'], 'ok', ['Trả lại địa chỉ CDP cũ', 'tính lại giờ dùng gần nhất']),
+        (224, ['Chưa chạy', 'chưa có tiến trình']  , 'accent', ['Mở trình duyệt ngầm', 'trên profile riêng, trả địa chỉ CDP']),
+    ]
+    parts = [
+        tag(40, 26, 'AGENT GỌI accounts.checkout', 'ok'),
+        box(40, 40, 240, 256, 'dark', ['Core xem phiên', 'của tài khoản này', 'đang ở trạng thái nào']),
+    ]
+    for y, cond, kind, res in rows:
+        parts.append(edge([(280, y + 36), (360, y + 36)]))
+        parts.append(box(360, y, 360, 72, 'plain', cond))
+        parts.append(edge([(720, y + 36), (780, y + 36)], 'accent' if kind == 'bad' else 'ok'))
+        parts.append(box(780, y, 380, 72, kind, res))
+    parts += [
+        tag(40, 344, 'NGƯỜI BẤM SIGN IN', 'accent'),
+        box(40, 358, 250, 84, 'dark', ['Bấm Sign In', 'trên Admin UI']),
+        edge([(290, 400), (330, 400)], 'accent'),
+        box(330, 358, 250, 84, 'warn', ['Tắt trình duyệt ngầm', 'nhả lock profile trước']),
+        edge([(580, 400), (620, 400)]),
+        box(620, 358, 250, 84, 'plain', ['Mở cửa sổ thật', 'người tự đăng nhập']),
+        edge([(870, 400), (910, 400)], 'ok'),
+        box(910, 358, 250, 84, 'ok', ['Người đóng cửa sổ', 'agent dùng lại được ngay']),
+        step(text(40, 478, 'Trình duyệt ngầm nhàn rỗi quá 10 phút tự bị tắt; Core dừng thì dọn hết tiến trình còn sót.', 'd-note', 16, MUTED, anchor='start')),
+    ]
+    return svg(488, 'Core xử lý một lần agent xin trình duyệt, và nhường chỗ khi người cần đăng nhập', nl(*parts))
+
+
+# ---------------------------------------------------------------- cb4. Kiểm cookie thật
+def cb4():
+    outs = [(30, 'ok', ['ready', 'cookie khớp domain, hoặc session_data']),
+            (122, 'warn', ['needs_signin', 'có profile, chưa có cookie']),
+            (214, 'plain', ['not_initialized', 'chưa có thư mục profile'])]
+    parts = [
+        box(40, 112, 300, 84, 'plain', ['Đọc file cookie', 'chỉ đọc, trên profile riêng']),
+        edge([(340, 154), (400, 154)]),
+        box(400, 112, 300, 84, 'accent', ['Lọc theo domain', 'sketchfab.com lấy từ account.URL']),
+    ]
+    for y, kind, lines in outs:
+        parts.append(edge([(700, 154), (750, 154), (750, y + 32), (800, y + 32)] if y != 122 else [(700, 154), (800, 154)], 'ok' if kind == 'ok' else 'plain'))
+        parts.append(box(800, y, 360, 64, kind, lines))
+    parts.append(step(text(40, 318, 'Agent nhận trạng thái rõ ràng kèm địa chỉ CDP và gợi ý đăng nhập, nên khỏi tự đi tìm file.', 'd-note', 16, MUTED, anchor='start')))
+    return svg(328, 'Đọc cookie thật để báo trạng thái phiên, thay vì đoán', nl(*parts))
+
+
+CB_FILES = {
+    f'{CB_DIR}/1-truoc-sau-ai-giu-trinh-duyet.svg': cb1,
+    f'{CB_DIR}/2-bon-cai-bay.svg': cb2,
+    f'{CB_DIR}/3-checkout-va-sign-in.svg': cb3,
+    f'{CB_DIR}/4-kiem-cookie-that.svg': cb4,
+}
+
+
+# ================================================================ Game 3D anime phần 2: đấu trường Guyun
+GY_DIR = '2026-12-23-lam-game-3d-anime-bang-ai-phan-2-dau-truong-guyun'
+
+
+# ---------------------------------------------------------------- gy1. Việc nào giao cho công cụ nào
+def gy1():
+    return svg(316, 'Mỗi loại vật thể đi một đường, gặp nhau ở Blender', nl(
+        tag(40, 26, 'CÔNG TRÌNH RIÊNG CỦA GAME', 'accent'),
+        box(40, 40, 230, 84, 'plain', ['Nano Banana', 'vẽ ảnh mẫu, trên cloud']),
+        edge([(270, 82), (310, 82)]),
+        box(310, 40, 250, 84, 'accent', ['Hunyuan 3D 2.1', 'dựng khối, chạy local']),
+        edge([(560, 82), (600, 82), (600, 130), (640, 130)]),
+        tag(40, 176, 'THIÊN NHIÊN', 'ok'),
+        box(40, 190, 520, 84, 'ok', ['Poly Haven', 'đá, vách núi, cây, dương xỉ có sẵn, CC0']),
+        edge([(560, 232), (600, 232), (600, 170), (640, 170)], 'ok'),
+        box(640, 98, 250, 104, 'dark', ['Blender 5.3 CLI', 'giảm lưới, bake AO', 'nén Draco và WebP']),
+        edge([(890, 150), (930, 150)]),
+        box(930, 98, 230, 104, 'plain', ['Three.js', 'đặt vật thể, ánh sáng', 'biển, trời, cỏ, lá rơi']),
+        step(text(40, 310, 'Ra 10 file .glb: 4 công trình do AI dựng khối và 6 mẫu thiên nhiên lấy từ kho miễn phí.', 'd-note', 16, MUTED, anchor='start')),
+    ))
+
+
+# ---------------------------------------------------------------- gy2. Ba vòng của sân
+def gy2():
+    return svg(262, 'Ba vòng của sân, tính từ tâm ra', nl(
+        tag(40, 26, 'TÂM SÂN', 'accent'),
+        box(40, 40, 350, 128, 'accent', ['Vòng đánh', 'R = 0 đến 14 m', 'sàn phẳng, hoạ tiết nhạt', 'không vật thể nào thò vào']),
+        edge([(390, 104), (425, 104)]),
+        box(425, 40, 350, 128, 'plain', ['Vòng viền', 'R = 14,5 đến 18,5 m', 'lan can, cổng đá, cây', 'bỏ trống góc Nam cho camera']),
+        edge([(775, 104), (810, 104)]),
+        box(810, 40, 350, 128, 'ok', ['Trung cảnh và chân trời', 'R = 22 đến 220 m', 'đảo đá, đình, 14 đỉnh karst', 'biển và dãy núi mờ']),
+        step(text(40, 214, 'Càng xa tâm càng được nhiều chi tiết. Trong vòng đánh, người chơi chỉ cần thấy', 'd-note', 16, MUTED, anchor='start')),
+        step(text(40, 240, 'nhân vật và vòng cảnh báo chiêu.', 'd-note', 16, MUTED, anchor='start')),
+    ))
+
+
+# ---------------------------------------------------------------- gy3. Đá tràn sân
+def gy3():
+    return svg(316, 'Cùng một tảng đá dẹt, hai cách chuẩn hoá kích thước', nl(
+        tag(40, 26, 'THEO CHIỀU CAO', 'accent'),
+        box(40, 40, 330, 84, 'plain', ['Ép cao đúng 2,8 m', 'đá rộng gấp khoảng 8 lần cao']),
+        edge([(370, 82), (430, 82)], 'accent'),
+        box(430, 40, 330, 84, 'warn', ['Bề ngang gần 25 m', 'sân đánh rộng 28 m']),
+        edge([(760, 82), (820, 82)], 'accent'),
+        box(820, 40, 340, 84, 'bad', ['Đá phủ kín sàn', 'nhân vật bị chôn nửa người']),
+        tag(40, 176, 'THEO BỀ NGANG', 'ok'),
+        box(40, 190, 330, 84, 'plain', ['Đo hộp bao bằng Box3', 'lấy cạnh lớn hơn của X và Z']),
+        edge([(370, 232), (430, 232)], 'ok'),
+        box(430, 190, 330, 84, 'plain', ['Ép ngang về 4,6 m', 'chiều cao tự theo tỷ lệ']),
+        edge([(760, 232), (820, 232)], 'ok'),
+        box(820, 190, 340, 84, 'ok', ['Đá nằm ngoài R = 17,5 m', 'sàn đánh trống']),
+        step(text(40, 310, 'tsc và vite build đều xanh ở cả hai trường hợp; chỉ ảnh chụp mới thấy khác.', 'd-note', 16, MUTED, anchor='start')),
+    ))
+
+
+# ---------------------------------------------------------------- gy4. Dung lượng trước / sau khi nâng texture
+def gy4():
+    x0, k = 240, 34  # 34 px mỗi MB
+    lim = x0 + 8 * k
+    tex = round(21.74 * k)
+    rest = round(2.66 * k)
+    return svg(262, 'Tổng 10 model: texture nét hơn làm gói tải vượt ngân sách', nl(
+        step(rule(lim, 24, lim, 196, dashed=True, col=ACCENT),
+             text(lim + 10, 32, 'ngân sách 8 MB', 'd-label', 14, ACCENT_TEXT, 600, anchor='start')),
+        step(text(40, 73, 'Bản đầu', 'd-label', 16, FG, 600, anchor='start'),
+             bar(x0, 44, round(7.18 * k), 48, 'ok', '7,18 MB')),
+        step(text(40, 161, 'Bản nâng nét', 'd-label', 16, FG, 600, anchor='start'),
+             bar(x0, 132, tex, 48, 'bad', 'texture 2048 px: 21,74 MB'),
+             bar(x0 + tex + 2, 132, rest, 48, 'mute', '2,66 MB')),
+        step(text(40, 230, 'Lưới và phần còn lại chỉ 2,66 MB trong tổng 24,40 MB. Muốn nhẹ thì giảm texture trước,', 'd-note', 16, MUTED, anchor='start')),
+        step(text(40, 256, 'vì có giảm hết tam giác cũng chỉ bớt được tối đa chừng đó.', 'd-note', 16, MUTED, anchor='start')),
+    ))
+
+
+GY_FILES = {
+    f'{GY_DIR}/1-chia-viec-cho-cong-cu.svg': gy1,
+    f'{GY_DIR}/2-ba-vong-cua-san.svg': gy2,
+    f'{GY_DIR}/3-da-tran-san.svg': gy3,
+    f'{GY_DIR}/4-dung-luong-texture.svg': gy4,
+}
+
+
+# ================================================================ Game 3D anime phần 3a: chân trượt trên sàn
+GT_DIR = '2026-12-24-lam-game-3d-anime-bang-ai-phan-3a-sua-chan-truot'
+
+
+# ---------------------------------------------------------------- gt1. Vì sao một clip cố định làm chân trượt
+def gt1():
+    x0, k = 220, 296  # 296 px mỗi mét
+    step_w, far_w = round(1.33 * k), round(3.15 * k)
+
+    def row(y, name, *bars):
+        return step(text(40, y + 26, name, 'd-row', 16, FG, 600, anchor='start'), *bars)
+
+    return svg(308, 'Một chu kỳ đi bộ (hai bước): thân tiến bao xa, chân sải được bao xa', nl(
+        tag(40, 26, 'THÂN ĐI 1,38 m/s, ĐÚNG TỐC ĐỘ CỦA SẢI CHÂN', 'ok'),
+        row(40, 'Thân tiến', bar(x0, 40, step_w, 40, 'mute', '1,33 m')),
+        row(86, 'Chân sải', bar(x0, 86, step_w, 40, 'ok', '1,33 m')),
+        tag(40, 170, 'THÂN ĐI 3,26 m/s, VẪN SẢI CHÂN ĐÓ', 'accent'),
+        row(184, 'Thân tiến', bar(x0, 184, far_w, 40, 'mute', '3,15 m')),
+        row(230, 'Chân sải', bar(x0, 230, step_w, 40, 'ok', '1,33 m'),
+            bar(x0 + step_w + 2, 230, far_w - step_w - 2, 40, 'bad', 'phần thiếu 1,82 m: chân phải trượt')),
+        step(text(40, 304, 'Phép tính minh hoạ trên sải chân mới của Liora, mỗi chu kỳ 0,97 giây. Không phải số đo của clip cũ.', 'd-note', 16, MUTED, anchor='start')),
+    ))
+
+
+# ---------------------------------------------------------------- gt2. Từ repo tới game và tới cổng kiểm
+def gt2():
+    return svg(316, 'Repo được dùng hai lần: làm nguyên liệu và làm thước đo', nl(
+        tag(40, 26, 'NGUYÊN LIỆU', 'accent'),
+        box(40, 40, 250, 84, 'plain', ['gait-motion-lab', 'sinh dáng đi và chạy mẫu']),
+        edge([(290, 82), (330, 82)]),
+        box(330, 40, 250, 84, 'plain', ['Tính sẵn một lần', 'ra file JSON 25 KB']),
+        edge([(580, 82), (620, 82)]),
+        box(620, 40, 250, 84, 'accent', ['Lắp vào bộ xương', 'chân mới, giữ thân trên']),
+        edge([(870, 82), (910, 82)]),
+        box(910, 40, 250, 84, 'dark', ['Game', 'bốn nhân vật có chân mới']),
+        edge([(230, 124), (230, 186)], 'ok'),
+        edge([(1035, 124), (1035, 156), (600, 156), (600, 186)], 'ok'),
+        tag(40, 176, 'THƯỚC ĐO', 'ok'),
+        box(40, 190, 250, 84, 'ok', ['Hai định nghĩa', 'chạm sàn và trượt']),
+        edge([(290, 232), (330, 232)], 'ok'),
+        box(330, 190, 540, 84, 'ok', ['Cổng đo bước chân', 'chạy code thật của game cho cả 7 nhân vật']),
+        edge([(870, 232), (910, 232)], 'ok'),
+        box(910, 190, 250, 84, 'plain', ['Mỗi pull request', 'vượt giới hạn là báo đỏ']),
+        step(text(40, 310, 'Bước tính sẵn chỉ chạy lúc làm game. Khi người chơi mở game, không có gì gọi tới repo gốc.', 'd-note', 16, MUTED, anchor='start')),
+    ))
+
+
+# ---------------------------------------------------------------- gt3. Quãng trượt trước và sau
+def gt3():
+    k = 0.86  # px mỗi cm, chung cho cả hai khung
+    panels = [
+        (40, 'ĐI BỘ RỒI DỪNG', [('Liora', 281, 23), ('Sora', 317, 27), ('Miyu', 381, 25), ('Hisoka', 214, 31)]),
+        (640, 'CHẠY RỒI DỪNG', [('Liora', 171, 17), ('Sora', 436, 34), ('Miyu', 387, 30), ('Hisoka', 285, 21)]),
+    ]
+    parts = [step(bar(40, 4, 18, 18, 'bad'), text(66, 18, 'Trước', 'd-label', 15, FG, anchor='start'),
+                  bar(140, 4, 18, 18, 'ok'), text(166, 18, 'Sau', 'd-label', 15, FG, anchor='start'))]
+    for x, name, rows in panels:
+        parts.append(step(text(x, 58, name, 'd-label', 14, MUTED, 700, anchor='start', extra=' letter-spacing="1.5"')))
+        for i, (hero, before, after) in enumerate(rows):
+            y, b0 = 74 + i * 62, x + 84
+            parts.append(step(
+                text(x, y + 29, hero, 'd-row', 16, FG, 600, anchor='start'),
+                bar(b0, y, round(before * k), 22, 'bad'), bar(b0, y + 24, round(after * k), 22, 'ok'),
+                text(b0 + round(before * k) + 10, y + 17, f'{before} cm', 'd-label', 15, FG, anchor='start'),
+                text(b0 + round(after * k) + 10, y + 41, f'{after} cm', 'd-label', 15, FG, 600, anchor='start')))
+    parts.append(step(text(40, 348, 'Tổng quãng trượt của cả hai bàn chân trong một lần di chuyển. Hai khung dùng chung một tỷ lệ.', 'd-note', 16, MUTED, anchor='start')))
+    return svg(354, 'Hai chân trượt bao nhiêu trên sàn, trước và sau khi sửa', nl(*parts))
+
+
+GT_FILES = {
+    f'{GT_DIR}/1-vi-sao-chan-truot.svg': gt1,
+    f'{GT_DIR}/2-nguyen-lieu-va-thuoc-do.svg': gt2,
+    f'{GT_DIR}/3-truot-truoc-sau.svg': gt3,
+}
+
+
+# ================================================================ Chief of Staff: một trợ lý điều phối Mac và PC
+CS_DIR = '2026-12-26-tro-ly-dieu-phoi-mac-va-pc-qua-herdr'
+
+
+# ---------------------------------------------------------------- cs1. Bốn lớp, hai kênh
+def cs1():
+    return svg(486, 'Một khuôn mặt trợ lý, hai kênh xuống PC Home', nl(
+        box(440, 0, 320, 56, 'dark', ['Người dùng · giọng nói']),
+        edge([(600, 56), (600, 88)]),
+        box(410, 88, 380, 64, 'accent', ['Duet — bộ điều phối', 'claude.ai']),
+        edge([(600, 152), (600, 186), (320, 186), (320, 212)]),
+        edge([(600, 152), (600, 186), (880, 186), (880, 212)]),
+        box(155, 212, 330, 60, 'plain', ['Claude Code trên Mac', 'cầu việc hệ thống']),
+        box(710, 212, 340, 60, 'plain', ['Connector “Herdr PC”', 'giao thức MCP']),
+        edge([(320, 272), (320, 300)]),
+        edge([(880, 272), (880, 300)]),
+        box(155, 300, 330, 52, 'plain', ['SSH qua Cloudflare']),
+        box(710, 300, 340, 52, 'plain', ['herdr-bridge · cổng 8790']),
+        edge([(320, 352), (320, 380)]),
+        edge([(880, 352), (880, 380)]),
+        box(155, 380, 330, 64, 'dark', ['PC Home', 'lệnh hệ thống']),
+        box(700, 380, 360, 72, 'dark', ['Herdr', 'opencode · antigravity · hermes']),
+        step(text(600, 476, 'Việc hệ thống đi kênh trái, có người duyệt. Nhắn việc cho agent đi kênh phải, qua cầu nối hẹp.', 'd-note', 15, MUTED)),
+    ))
+
+
+# ---------------------------------------------------------------- cs2. Đường đi một yêu cầu
+def cs2():
+    lanes = [(200, 'Người', 'plain'), (600, 'Duet', 'accent'), (1000, 'Agent trong Herdr', 'plain')]
+    head = ''.join(box(cx - 100, 0, 200, 44, kind, [name]) for cx, name, kind in lanes)
+    life = step(''.join(rule(cx, 44, cx, 452, 'life', dashed=True, col='#CFC6B8') for cx, _, _ in lanes))
+    return svg(476, 'Đường đi của một yêu cầu, từ giọng nói tới agent', nl(
+        head, life,
+        edge([(200, 96), (594, 96)], label=(397, 84, 'nói yêu cầu')),
+        box(470, 120, 260, 40, 'plain', ['xem danh sách · chọn agent']),
+        edge([(606, 206), (994, 206)], label=(800, 194, 'gửi tin qua cầu nối')),
+        box(838, 230, 324, 52, 'plain', ['tự sửa file · chạy lệnh', 'theo quyền của agent']),
+        box(838, 300, 324, 44, 'bad', ['gặp lệnh cần quyền: dừng hỏi']),
+        edge([(994, 374), (206, 374)], 'accent', label=(600, 362, 'người bấm đồng ý trên PC')),
+        edge([(994, 426), (606, 426)], 'ok', label=(800, 414, 'trả kết quả')),
+        step(text(1160, 470, 'Mỗi lệnh người duyệt một lần, dù đang trước máy hay ngoài đường.', 'd-note', 15, MUTED, anchor='end')),
+    ))
+
+
+# ---------------------------------------------------------------- cs3. Cầu nối làm được gì
+def cs3():
+    yrows = [40, 112, 184]
+    can = ['Xem danh sách agent, trạng thái, thư mục', 'Đọc màn hình của một agent', 'Gửi một tin nhắn rồi chờ kết quả']
+    cant = ['Tự chạy lệnh trên PC', 'Mở/đóng ô, đọc file trên PC', 'Bấm đồng ý khi agent hỏi quyền']
+    parts = [tag(40, 22, 'CẦU NỐI LÀM ĐƯỢC', 'ok'), tag(640, 22, 'KHÔNG LÀM ĐƯỢC', 'accent')]
+    parts += [box(40, y, 520, 60, 'ok', [s]) for y, s in zip(yrows, can)]
+    parts += [box(640, y, 520, 60, 'bad', [s]) for y, s in zip(yrows, cant)]
+    parts.append(step(text(40, 292, 'Agent luôn ở chế độ hỏi quyền. Ai có khoá cũng chỉ nhắn được việc, không điều khiển thẳng PC.', 'd-note', 15, MUTED, anchor='start')))
+    return svg(304, 'Cây cầu cố tình làm hẹp: làm được gì, không làm được gì', nl(*parts))
+
+
+# ---------------------------------------------------------------- cs4. Lối vào qua Cloudflare
+def cs4():
+    flow = [
+        box(30, 30, 250, 64, 'plain', ['claude.ai', 'trợ lý Duet']),
+        edge([(280, 62), (330, 62)]),
+        box(330, 30, 260, 64, 'accent', ['Đường hầm Cloudflare', 'lối vào duy nhất']),
+        edge([(590, 62), (640, 62)]),
+        box(640, 30, 270, 64, 'plain', ['herdr-bridge :8790', 'chỉ nghe loopback']),
+        edge([(910, 62), (960, 62)]),
+        box(960, 30, 210, 64, 'dark', ['Herdr']),
+    ]
+    gates = [
+        tag(40, 150, 'BỐN CHỐT KIỂM', 'accent'),
+        box(30, 166, 270, 64, 'ok', ['Khoá API (Bearer)']),
+        box(320, 166, 270, 64, 'warn', ['Chỉ dải IP Anthropic', 'khác thì báo 403']),
+        box(610, 166, 270, 64, 'bad', ['Chặn tin “!” và “/lệnh”']),
+        box(900, 166, 270, 64, 'plain', ['Khoá chỉ trong ô kết nối', 'không vào chat']),
+    ]
+    note = [step(text(40, 272, 'Lỗi hay gặp: 401 khoá sai · 403 sai dải IP · 502 hoặc 530 là hầm hoặc cầu nối tắt.', 'd-note', 15, MUTED, anchor='start'))]
+    return svg(284, 'Lối vào qua Cloudflare, và bốn chốt kiểm', nl(*flow, *gates, *note))
+
+
+CS_FILES = {
+    f'{CS_DIR}/1-bon-lop-dieu-phoi.svg': cs1,
+    f'{CS_DIR}/2-duong-di-mot-yeu-cau.svg': cs2,
+    f'{CS_DIR}/3-cau-noi-lam-gi.svg': cs3,
+    f'{CS_DIR}/4-duong-vao-cloudflare.svg': cs4,
+}
+
+
 FILES = {
+    **CS_FILES,
+    **GT_FILES,
+    **GY_FILES,
+    **CB_FILES,
+    **PG_FILES,
     **PC_FILES,
     **ST_FILES,
     **HR_FILES,
