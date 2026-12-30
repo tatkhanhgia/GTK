@@ -179,6 +179,11 @@
     "icon": "https://mobbin.com/mobbin-marketing-pages/images/apple-touch-icon.png",
     "source": "180×180"
   },
+  "opengame.io.png": {
+    "page": "https://opengame.io/gcd",
+    "icon": "https://opengame.io/apple-icon.png?apple-icon.2lgpm62lf-x4-.png",
+    "source": "180×180"
+  },
   "phosphoricons.com.png": {
     "page": "https://phosphoricons.com",
     "icon": "https://phosphoricons.com/favicon-192.png",
