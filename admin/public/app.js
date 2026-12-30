@@ -1,4 +1,4 @@
-import {overview} from './subscriptions.js';
+import {chargeIn, overview} from './subscriptions.js';
 
 const $ = id => document.getElementById(id);
 const vnd = new Intl.NumberFormat('vi-VN',{style:'currency',currency:'VND',maximumFractionDigits:0});
@@ -8,6 +8,8 @@ const today = () => new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh'
 const month = $('month');
 month.value = today().slice(0,7);
 let data = null, loadNumber = 0, editing = null;
+let subscriptions = null, subscriptionLoad = 0, editingSubscription = null;
+let currentView = location.hash === '#sub-ai' ? 'ai' : 'ledger';
 const accessError = 'Phiên đăng nhập không còn hiệu lực. Tải lại trang để đăng nhập lại.';
 
 async function api(path,method='GET',payload) {
@@ -32,6 +34,35 @@ function append(parent,tag,value,cls) {
   if (cls) element.className=cls;
   parent.append(element);
   return element;
+}
+function setView(view, updateHash = true) {
+  currentView = view === 'ai' ? 'ai' : 'ledger';
+  const isAi = currentView === 'ai';
+  $('view-ledger').hidden = isAi;
+  $('view-ai').hidden = !isAi;
+  $('nav-ledger').classList.toggle('is-active', !isAi);
+  $('nav-ai').classList.toggle('is-active', isAi);
+  if (isAi) {
+    $('nav-ai').setAttribute('aria-current', 'page');
+    $('nav-ledger').removeAttribute('aria-current');
+  } else {
+    $('nav-ledger').setAttribute('aria-current', 'page');
+    $('nav-ai').removeAttribute('aria-current');
+  }
+  text('page-heading', isAi ? 'Sub AI' : 'Thu chi tháng');
+  text('page-subtitle', isAi
+    ? 'Theo dõi subscription & ngân sách AI riêng. Tiền chi cho subscription của tháng vẫn tính vào Tổng chi.'
+    : 'Tổng hợp thu chi cá nhân trong tháng (tiền chi cho subscription cũng tính vào Tổng chi).');
+  $('new').hidden = isAi;
+  document.title = (isAi ? 'Sub AI' : 'Thu chi tháng') + ' · GTK Admin';
+  if (updateHash) {
+    const targetHash = isAi ? '#sub-ai' : '#thu-chi';
+    if (location.hash !== targetHash) history.pushState(null, '', targetHash);
+  }
+}
+function monthlySubscriptions(period) {
+  if (!subscriptions || !period) return [];
+  return subscriptions.filter(sub => chargeIn(sub, period));
 }
 function visibleRows() {
   return (data?.entries ?? []).filter(e => (!$('kind-filter').value || e.kind === $('kind-filter').value) &&
@@ -63,6 +94,48 @@ function renderRows() {
     edit.addEventListener('click',()=>openEditor(e));
   }
 }
+function renderBreakdown(totalExpense, monthSubs) {
+  const root = $('breakdown-list');
+  root.replaceChildren();
+  if (!data || !totalExpense) {
+    $('breakdown-empty').hidden = !data;
+    return;
+  }
+  $('breakdown-empty').hidden = true;
+  const map = new Map();
+  for (const e of data.entries) {
+    if (e.kind !== 'expense') continue;
+    const item = map.get(e.category) ?? {label: e.category, amount: 0, count: 0, isSub: false};
+    item.amount += e.amount;
+    item.count += 1;
+    map.set(e.category, item);
+  }
+  if (monthSubs.length) {
+    const subAmount = monthSubs.reduce((sum, s) => sum + s.amount, 0);
+    map.set('__subscription__', {label: 'Subscription', amount: subAmount, count: monthSubs.length, isSub: true});
+  }
+  const items = [...map.values()].sort((a,b) => b.amount - a.amount || a.label.localeCompare(b.label,'vi'));
+  for (const item of items) {
+    const pct = Math.round((item.amount / totalExpense) * 100);
+    const li = append(root, 'li', '', 'breakdown-item' + (item.isSub ? ' is-sub' : ''));
+    const top = append(li, 'div', '', 'breakdown-top');
+    const name = append(top, 'span', '', 'breakdown-name');
+    append(name, 'span', item.label);
+    if (item.isSub) append(name, 'span', 'Trang Sub AI', 'breakdown-badge');
+    append(top, 'span', money(item.amount), 'breakdown-amount');
+    const meta = append(li, 'div', '', 'breakdown-meta');
+    append(meta, 'span', `${item.count} khoản · ${pct}%`);
+    if (item.isSub) {
+      const link = append(meta, 'a', 'Mở Sub AI →', 'breakdown-link');
+      link.href = '#sub-ai';
+      link.addEventListener('click', ev => { ev.preventDefault(); setView('ai'); });
+    }
+    const bar = append(li, 'div', '', 'breakdown-bar');
+    bar.setAttribute('aria-hidden', 'true');
+    const fill = append(bar, 'span', '');
+    fill.style.setProperty('--share', Math.min(item.amount / totalExpense, 1));
+  }
+}
 function render() {
   const select=$('category-filter'), saved=select.value;
   select.replaceChildren(new Option('Tất cả',''));
@@ -70,9 +143,25 @@ function render() {
   for (const c of categories) select.add(new Option(c,c));
   if (categories.includes(saved)) select.value=saved;
   const amount=(kind,category)=>data?.entries.reduce((sum,e)=>sum+(e.kind===kind && (!category || e.category.toLowerCase()===category) ? e.amount : 0),0);
-  const income=amount('income'), expense=amount('expense'), ai=amount('expense','ai'), budget=data?.aiBudget;
-  text('income',data ? money(income) : '—');text('expense',data ? money(expense) : '—');
-  text('net',data ? money(income-expense) : '—');text('ai-amount',data ? money(ai)+' đã chi' : '—');
+  const period = month.checkValidity() ? month.value : '';
+  const monthSubs = monthlySubscriptions(period);
+  const subExpense = monthSubs.reduce((sum, s) => sum + s.amount, 0);
+  const income = amount('income');
+  const ledgerExpense = amount('expense');
+  const expense = data ? ledgerExpense + subExpense : 0;
+  const ai = amount('expense','ai'), budget = data?.aiBudget;
+  text('income',data ? money(income) : '—');
+  text('expense',data ? money(expense) : '—');
+  text('net',data ? money(income-expense) : '—');
+  const subNote = $('expense-sub-note');
+  if (data && subExpense > 0) {
+    subNote.hidden = false;
+    subNote.textContent = 'Gồm ' + money(subExpense) + ' chi subscription';
+  } else {
+    subNote.hidden = true;
+    subNote.textContent = '';
+  }
+  text('ai-amount',data ? money(ai)+' đã chi' : '—');
   text('budget-text',!data ? '—' : budget === null ? 'Chưa đặt ngân sách' :
     (ai>budget ? 'Vượt '+money(ai-budget) : 'Còn '+money(budget-ai))+' / '+money(budget));
   const meter=$('budget-meter');
@@ -83,6 +172,7 @@ function render() {
   text('set-budget',hasBudget ? 'Sửa ngân sách AI' : 'Đặt ngân sách AI');
   $('set-budget').disabled=!data;
   renderRows();
+  renderBreakdown(expense, monthSubs);
 }
 async function load(clear=false) {
   const sequence=++loadNumber, period=month.value;
@@ -169,7 +259,6 @@ bindForm('delete-form',async(_values,dialog)=>{
   text('notice','Đã xóa giao dịch.');
   await load();
 });
-let subscriptions=null, subscriptionLoad=0, editingSubscription=null;
 const shortDay=day=>day.slice(8)+'/'+day.slice(5,7);
 const fullDay=day=>day.split('-').reverse().join('/');
 function subscriptionRow(root,{sub,day,paidDay}) {
@@ -209,6 +298,7 @@ function renderSubscriptions() {
   $('subscriptions-empty').hidden=!state || state.upcoming.length>0;
   text('subscriptions-empty',subscriptions?.length ? 'Không còn khoản nào sắp trừ.' : 'Chưa có subscription nào.');
   $('new-subscription').disabled=!state;
+  render();
 }
 async function loadSubscriptions() {
   const sequence=++subscriptionLoad;
@@ -321,5 +411,25 @@ $('next-month').addEventListener('click',()=>{
 });
 $('retry').addEventListener('click',()=>load());
 for(const id of ['kind-filter','category-filter'])$(id).addEventListener('change',renderRows);
+
+for (const link of document.querySelectorAll('[data-view]')) {
+  link.addEventListener('click', e => {
+    e.preventDefault();
+    setView(link.dataset.view);
+  });
+}
+$('go-ledger').addEventListener('click', e => {
+  e.preventDefault();
+  setView('ledger');
+});
+document.querySelector('.brand').addEventListener('click', e => {
+  e.preventDefault();
+  setView('ledger');
+});
+window.addEventListener('hashchange', () => {
+  setView(location.hash === '#sub-ai' ? 'ai' : 'ledger', false);
+});
+
+setView(currentView, false);
 load(true);
 loadSubscriptions();

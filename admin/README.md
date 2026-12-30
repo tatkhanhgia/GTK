@@ -1,6 +1,6 @@
 # GTK Admin / Sổ thu chi
 
-A separate Cloudflare Worker and D1 database. The root Astro blog and its Obsidian pipeline are not part of this deployment. No transaction data, backups, account values or credentials belong in Git. The dashboard records whole VND amounts monthly AI budgets, and monthly subscriptions. Subscription totals are calculated from each first charge date and are not added to ledger expenses. It supports up to 5,000 transactions.
+A separate Cloudflare Worker and D1 database. The root Astro blog and its Obsidian pipeline are not part of this deployment. No transaction data, backups, account values or credentials belong in Git. The dashboard records whole VND amounts monthly AI budgets, and monthly subscriptions. Subscription totals are calculated from each first charge date and counted toward monthly total expenses on the Thu chi tháng view (managed separately on the Sub AI view). It supports up to 5,000 transactions.
 
 ## Local verification
 

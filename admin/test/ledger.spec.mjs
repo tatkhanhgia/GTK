@@ -40,9 +40,12 @@ test('owner creates, filters, imports, exports and deletes on a real local D1 bi
   await dlg.getByLabel('Tệp JSON').setInputFiles({name:'ai.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(sample))});
   await dlg.getByRole('button',{name:'Nhập bản sao'}).click();
   await expect(page.locator('#net')).toContainText('210.000');
+  await expect(page.locator('#breakdown-list')).toContainText('AI');
+  await page.getByRole('link',{name:'Sub AI',exact:true}).click();
   await expect(page.locator('#budget-text')).toContainText('380.000');
   await expect(page.locator('#budget-meter')).toBeVisible();
   await expect(page.locator('#budget-meter')).toHaveCSS('--budget-use','0.24');
+  await page.getByRole('link',{name:'Thu chi tháng',exact:true}).click();
   await page.getByRole('combobox',{name:'Loại',exact:true}).selectOption('expense');
   await expect(page.getByText(legacyName)).toBeVisible();
   await expect(page.getByText(title,{exact:true})).toHaveCount(0);

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sổ thu chi · GTK Admin</title>
+<title>Thu chi tháng · GTK Admin</title>
 <link rel="icon" href="/gtk-mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/style.css">
 <script src="/app.js" type="module"></script>
@@ -11,15 +11,22 @@
 <body>
 <a class="skip" href="#main">Đến nội dung chính</a>
 <header class="top"><div class="top-inner">
-  <a class="brand" href="/" aria-label="GTK Admin, trang chủ">
+  <a class="brand" href="#thu-chi" aria-label="GTK Admin, trang chủ">
     <img src="/gtk-mark.svg" width="34" height="34" alt="">
     <span>GTK Admin</span>
   </a>
+  <nav class="section-nav" aria-label="Trang quản trị">
+    <a class="nav-tab is-active" id="nav-ledger" href="#thu-chi" data-view="ledger" aria-current="page">Thu chi tháng</a>
+    <a class="nav-tab" id="nav-ai" href="#sub-ai" data-view="ai">Sub AI</a>
+  </nav>
   <nav class="top-links" aria-label="Liên kết quản trị"><a href="https://gtk.ai.vn/vi/">GTK Blog</a><a href="/cdn-cgi/access/logout">Đăng xuất</a></nav>
 </div></header>
   <main class="shell" id="main" tabindex="-1">
     <header class="page-head">
-      <h1>Sổ thu chi</h1>
+      <div class="page-title">
+        <h1 id="page-heading">Thu chi tháng</h1>
+        <p id="page-subtitle" class="page-subtitle">Tổng hợp thu chi cá nhân trong tháng (tiền chi cho subscription cũng tính vào Tổng chi).</p>
+      </div>
       <div class="period">
         <label for="month">Kỳ xem</label>
         <div class="month-picker">
@@ -32,48 +39,66 @@
     </header>
     <p id="notice" role="status"></p>
     <p id="load-error" role="alert" hidden></p><button id="retry" type="button" hidden>Tải lại sổ</button>
-    <section class="summary" aria-label="Tổng quan tháng">
-      <div class="metric featured"><h2>Chênh lệch thu chi</h2><strong id="net">—</strong></div>
-      <div class="metric"><h2>Tổng thu</h2><strong id="income">—</strong></div>
-      <div class="metric expense-total"><h2>Tổng chi</h2><strong id="expense">—</strong></div>
-    </section>
-    <section class="panel subscriptions" aria-labelledby="subscriptions-title">
-      <div class="section-head subscriptions-head">
-        <div><h2 id="subscriptions-title">Subscription</h2><p>Tính theo hôm nay, không theo kỳ xem. Theo dõi riêng, không cộng vào Tổng chi.</p></div>
-        <button id="new-subscription" type="button" disabled>+ Thêm subscription</button>
+
+    <div id="view-ledger">
+      <section class="summary" aria-label="Tổng quan tháng">
+        <div class="metric featured"><h2>Chênh lệch thu chi</h2><strong id="net">—</strong></div>
+        <div class="metric"><h2>Tổng thu</h2><strong id="income">—</strong></div>
+        <div class="metric expense-total"><h2>Tổng chi</h2><strong id="expense">—</strong><p id="expense-sub-note" class="metric-note" hidden></p></div>
+      </section>
+      <div class="workspace">
+        <section class="panel ledger" aria-labelledby="ledger-title">
+          <div class="section-head ledger-head">
+            <div><h2 id="ledger-title">Giao dịch</h2><p id="count" aria-live="polite">Đang tải…</p></div>
+            <div class="filters"><label>Loại<select id="kind-filter"><option value="">Tất cả</option><option value="income">Thu</option><option value="expense">Chi</option></select></label>
+            <label>Danh mục<select id="category-filter"><option value="">Tất cả</option></select></label></div>
+          </div>
+          <div class="entry columns" aria-hidden="true"><span>Ngày</span><span>Nội dung</span><span>Danh mục</span><span class="amount">Số tiền</span><span></span></div>
+          <ul id="entries" class="rows" aria-label="Danh sách giao dịch"></ul>
+          <p id="empty" class="empty" hidden></p>
+        </section>
+        <section class="panel breakdown" aria-labelledby="breakdown-title">
+          <div class="breakdown-head">
+            <h2 id="breakdown-title">Chi tiêu theo danh mục</h2>
+            <p>Tỷ trọng trên tổng chi tháng</p>
+          </div>
+          <ul id="breakdown-list" class="breakdown-list" aria-label="Phân bổ chi tiêu tháng"></ul>
+          <p id="breakdown-empty" class="empty compact" hidden>Tháng này chưa có khoản chi nào.</p>
+        </section>
       </div>
-      <dl class="subscription-totals">
-        <div><dt id="paid-label">Đã tốn tháng này</dt><dd id="subscription-paid">—</dd></div>
-        <div><dt>Còn phải trả tháng này</dt><dd id="subscription-remaining">—</dd></div>
-        <div><dt id="next-label">Tháng sau</dt><dd id="subscription-next">—</dd></div>
-      </dl>
-      <h3 id="upcoming-title">Sắp trừ tiền</h3>
-      <ul id="upcoming" class="rows" aria-labelledby="upcoming-title"></ul>
-      <p id="subscriptions-empty" class="empty" role="status">Đang tải…</p>
-      <div id="subscriptions-failed" class="empty" hidden><p id="subscriptions-error" class="error" role="alert"></p><button id="retry-subscriptions" type="button">Tải lại subscription</button></div>
-      <details id="stopped-group" hidden><summary id="stopped-count"></summary><ul id="stopped" class="rows" aria-label="Subscription đã hủy"></ul></details>
-    </section>
-    <div class="workspace">
+      <section class="section-head backup"><div><h2>Sao lưu</h2><p>Gồm giao dịch, ngân sách AI và subscription. Dữ liệu đã có được giữ nguyên khi nhập bản sao.</p></div><div class="actions"><button id="export" type="button">Xuất JSON</button><button id="import" type="button">Nhập JSON</button></div></section>
+    </div>
+
+    <div id="view-ai" hidden>
+      <section class="panel subscriptions" aria-labelledby="subscriptions-title">
+        <div class="section-head subscriptions-head">
+          <div><h2 id="subscriptions-title">Subscription</h2><p>Tính theo hôm nay cho lịch sắp trừ. Khoản subscription phát sinh trong tháng tự động cộng vào Tổng chi bên Thu chi tháng.</p></div>
+          <button id="new-subscription" type="button" disabled>+ Thêm subscription</button>
+        </div>
+        <dl class="subscription-totals">
+          <div><dt id="paid-label">Đã tốn tháng này</dt><dd id="subscription-paid">—</dd></div>
+          <div><dt>Còn phải trả tháng này</dt><dd id="subscription-remaining">—</dd></div>
+          <div><dt id="next-label">Tháng sau</dt><dd id="subscription-next">—</dd></div>
+        </dl>
+        <h3 id="upcoming-title">Sắp trừ tiền</h3>
+        <ul id="upcoming" class="rows" aria-labelledby="upcoming-title"></ul>
+        <p id="subscriptions-empty" class="empty" role="status">Đang tải…</p>
+        <div id="subscriptions-failed" class="empty" hidden><p id="subscriptions-error" class="error" role="alert"></p><button id="retry-subscriptions" type="button">Tải lại subscription</button></div>
+        <details id="stopped-group" hidden><summary id="stopped-count"></summary><ul id="stopped" class="rows" aria-label="Subscription đã hủy"></ul></details>
+      </section>
       <section class="panel ai" aria-labelledby="ai-title">
-        <h2 id="ai-title">Chi phí AI</h2>
+        <div class="section-head">
+          <div><h2 id="ai-title">Chi phí AI</h2><p>Tổng giao dịch danh mục AI và hạn mức ngân sách AI của tháng đang chọn.</p></div>
+          <a class="ghost-link" href="#thu-chi" id="go-ledger">← Xem tổng thu chi tháng</a>
+        </div>
         <p id="ai-amount">—</p>
         <div id="budget-meter" class="budget-meter" aria-hidden="true" hidden><span></span></div>
         <p id="budget-text">—</p>
         <button id="set-budget" type="button" disabled>Đặt ngân sách AI</button>
       </section>
-      <section class="panel ledger" aria-labelledby="ledger-title">
-        <div class="section-head ledger-head">
-          <div><h2 id="ledger-title">Giao dịch</h2><p id="count" aria-live="polite">Đang tải…</p></div>
-          <div class="filters"><label>Loại<select id="kind-filter"><option value="">Tất cả</option><option value="income">Thu</option><option value="expense">Chi</option></select></label>
-          <label>Danh mục<select id="category-filter"><option value="">Tất cả</option></select></label></div>
-        </div>
-        <div class="entry columns" aria-hidden="true"><span>Ngày</span><span>Nội dung</span><span>Danh mục</span><span class="amount">Số tiền</span><span></span></div>
-        <ul id="entries" class="rows" aria-label="Danh sách giao dịch"></ul>
-        <p id="empty" class="empty" hidden></p>
-      </section>
     </div>
-    <section class="section-head backup"><div><h2>Sao lưu</h2><p>Gồm giao dịch, ngân sách AI và subscription. Dữ liệu đã có được giữ nguyên khi nhập bản sao.</p></div><div class="actions"><button id="export" type="button">Xuất JSON</button><button id="import" type="button">Nhập JSON</button></div></section>
   </main>
+
 <dialog id="edit"><form id="entry-form">
   <div class="section-head"><h2 id="editor-title">Thêm giao dịch</h2><button type="button" data-close>Đóng</button></div>
   <div class="fields"><label>Loại<select name="kind"><option value="expense">Chi</option><option value="income">Thu</option></select></label>
@@ -86,8 +111,10 @@
   <p class="error" role="alert"></p>
   <div class="actions"><button id="ask-delete" class="danger" type="button" hidden>Xóa giao dịch</button><button class="primary" type="submit">Lưu giao dịch</button></div>
 </form></dialog>
+
 <dialog id="remove"><form id="delete-form"><h2>Xóa giao dịch?</h2><p id="delete-name"></p><p class="error" role="alert"></p>
   <div class="actions"><button type="button" data-close>Giữ lại</button><button type="submit" class="danger">Xóa giao dịch</button></div></form></dialog>
+
 <dialog id="subscription"><form id="subscription-form">
   <div class="section-head"><h2>Thêm subscription</h2><button type="button" data-close>Đóng</button></div>
   <div class="fields"><label class="wide">Tên subscription<input name="name" maxlength="100" required></label>
@@ -101,14 +128,17 @@
   <p class="error" role="alert"></p>
   <div class="actions"><button id="ask-delete-subscription" class="danger" type="button" hidden>Xóa subscription</button><button class="primary" type="submit">Lưu subscription</button></div>
 </form></dialog>
+
 <dialog id="remove-subscription"><form id="delete-subscription-form"><h2>Xóa subscription?</h2><p id="delete-subscription-name"></p><p>Khoản đã trừ tháng này cũng không còn được tính. Nếu chỉ ngừng dùng, hãy điền ngày hủy.</p><p class="error" role="alert"></p>
   <div class="actions"><button type="button" data-close>Giữ lại</button><button type="submit" class="danger">Xóa subscription</button></div></form></dialog>
+
 <dialog id="budget"><form id="budget-form">
   <div class="section-head"><h2>Ngân sách AI</h2><button type="button" data-close>Đóng</button></div>
   <p id="budget-period"></p><label>Ngân sách (VND)<input name="amount" type="number" inputmode="numeric" min="1" max="999999999999" step="1"></label>
   <p>Để trống nếu không đặt ngân sách cho tháng này.</p><p class="error" role="alert"></p>
   <div class="actions"><button type="submit" class="primary">Lưu ngân sách</button></div>
 </form></dialog>
+
 <dialog id="restore"><form id="import-form">
   <div class="section-head"><h2>Nhập bản sao</h2><button type="button" data-close>Đóng</button></div>
   <p>Dùng tệp JSON từ Sổ thu chi hoặc Sổ chi AI. Các khoản chi từ Sổ chi AI sẽ vào danh mục AI. Giao dịch, subscription đã có cùng mã và ngân sách đã đặt sẽ được giữ nguyên.</p>

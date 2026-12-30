@@ -80,10 +80,34 @@ textarea { resize: vertical; }
   margin-inline: auto;
   padding-inline: clamp(1rem, 4vw, 3rem);
 }
-.top-inner, .brand, .top-links { display: flex; align-items: center; }
-.top-inner { justify-content: space-between; min-height: 64px; gap: 0 1rem; flex-wrap: wrap; }
+.top-inner, .brand, .section-nav, .top-links { display: flex; align-items: center; }
+.top-inner { justify-content: space-between; min-height: 64px; gap: 0.5rem 1.25rem; flex-wrap: wrap; padding-block: 0.35rem; }
 .brand { gap: 0.55rem; font-weight: 750; text-decoration: none; white-space: nowrap; }
 .brand img { flex: none; }
+.section-nav {
+  gap: 0.25rem;
+  padding: 0.2rem;
+  border-radius: 8px;
+  background: var(--inset);
+  border: 1px solid var(--line);
+}
+.nav-tab {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0.35rem 0.9rem;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 650;
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.nav-tab.is-active {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgb(18 24 21 / 8%);
+}
 .top-links { gap: clamp(0.75rem, 3vw, 1.5rem); font-size: 0.875rem; }
 .top-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); }
 .shell { padding-block: clamp(1.5rem, 4vw, 3rem) 2rem; }
@@ -94,6 +118,8 @@ textarea { resize: vertical; }
   gap: 0.875rem 1rem;
   margin-bottom: 1.25rem;
 }
+.page-title { min-width: 0; }
+.page-subtitle { margin-top: 0.35rem; color: var(--muted); font-size: 0.9rem; }
 .period { display: grid; gap: 0.25rem; }
 label { display: grid; gap: 0.25rem; font-size: 0.875rem; font-weight: 650; }
 .period label { color: var(--muted); font-size: 0.8125rem; }
@@ -131,7 +157,7 @@ label { display: grid; gap: 0.25rem; font-size: 0.875rem; font-weight: 650; }
 }
 .metric { min-width: 0; padding: clamp(1rem, 2.6vw, 1.7rem); }
 .metric h2 { font-size: 0.875rem; font-weight: 600; color: var(--muted); }
-.metric strong, #ai-amount, .amount { font-variant-numeric: tabular-nums; }
+.metric strong, #ai-amount, .amount, .breakdown-amount { font-variant-numeric: tabular-nums; }
 .metric strong {
   display: block;
   margin-top: 0.4rem;
@@ -143,16 +169,23 @@ label { display: grid; gap: 0.25rem; font-size: 0.875rem; font-weight: 650; }
 .metric.featured { background: var(--balance); color: var(--on-balance); border-radius: 8px 0 0 8px; }
 .featured h2 { color: var(--balance-muted); }
 .expense-total { border-inline-start: 1px solid var(--line); }
+.metric-note { margin-top: 0.4rem; font-size: 0.8125rem; color: var(--muted); overflow-wrap: anywhere; }
 
 .workspace {
   --panel-padding: clamp(0.75rem, 2vw, 1.25rem);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(14rem, 0.33fr);
-  grid-template-areas: "ledger ai";
+  grid-template-columns: minmax(0, 1fr) minmax(16.5rem, 0.38fr);
+  grid-template-areas: "ledger breakdown";
   align-items: start;
   gap: 1.25rem;
 }
-.panel { min-width: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 9px; }
+.panel {
+  --panel-padding: clamp(0.75rem, 2vw, 1.25rem);
+  min-width: 0;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
 .section-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; flex-wrap: wrap; }
 .section-head p, dialog form > p { color: var(--muted); margin-top: 0.2rem; font-size: 0.875rem; }
 .ledger { grid-area: ledger; }
@@ -161,7 +194,7 @@ label { display: grid; gap: 0.25rem; font-size: 0.875rem; font-weight: 650; }
 .filters label { color: var(--muted); font-size: 0.8125rem; }
 .filters select { min-width: 6.5rem; max-width: 10rem; }
 .actions { justify-content: flex-end; }
-ul.rows { padding: 0; margin: 0; list-style: none; }
+ul.rows, .breakdown-list { padding: 0; margin: 0; list-style: none; }
 .entry {
   display: grid;
   grid-template-columns: 5.25rem minmax(0, 1fr) minmax(4.75rem, 0.56fr) minmax(6.4rem, 0.75fr) 2.75rem;
@@ -181,6 +214,52 @@ ul.rows { padding: 0; margin: 0; list-style: none; }
 .entry .income { color: var(--income); }
 .entry button { padding-inline: 0.25rem; border-color: transparent; background: transparent; }
 .empty { padding: 2.4rem var(--panel-padding); color: var(--muted); border-top: 1px solid var(--line); text-align: center; }
+.empty.compact { padding: 1.5rem var(--panel-padding); }
+
+.breakdown { grid-area: breakdown; }
+.breakdown-head { padding: var(--panel-padding); }
+.breakdown-head p { margin-top: 0.2rem; color: var(--muted); font-size: 0.8125rem; }
+.breakdown-item { border-top: 1px solid var(--line); padding: 0.75rem var(--panel-padding); }
+.breakdown-top { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
+.breakdown-name { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.875rem; font-weight: 650; min-width: 0; }
+.breakdown-badge {
+  display: inline-block;
+  padding: 0.08rem 0.4rem;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 650;
+  background: var(--inset);
+  color: var(--brand);
+}
+.breakdown-amount { font-size: 0.875rem; font-weight: 700; white-space: nowrap; }
+.breakdown-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.breakdown-bar { margin-top: 0.45rem; height: 0.32rem; border-radius: 4px; background: var(--inset); overflow: hidden; }
+.breakdown-bar span {
+  display: block;
+  height: 100%;
+  background: var(--balance);
+  transform: scaleX(var(--share, 0));
+  transform-origin: left;
+}
+.breakdown-item.is-sub .breakdown-bar span { background: var(--brand); }
+.breakdown-link { font-size: 0.78rem; font-weight: 650; color: var(--brand); text-decoration: none; }
+.ghost-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  font-size: 0.875rem;
+  font-weight: 650;
+  color: var(--muted);
+  text-decoration: none;
+}
 
 .subscriptions { margin-bottom: 1.25rem; --panel-padding: clamp(0.75rem, 2vw, 1.25rem); }
 .subscriptions-head { padding: var(--panel-padding); }
@@ -195,8 +274,8 @@ ul.rows { padding: 0; margin: 0; list-style: none; }
 .subscriptions details { border-top: 1px solid var(--line); }
 .subscriptions summary { display: flex; align-items: center; min-height: 44px; padding-inline: var(--panel-padding); color: var(--muted); font-size: 0.875rem; font-weight: 650; cursor: pointer; }
 
-.ai { grid-area: ai; padding: var(--panel-padding); }
-#ai-amount { margin-top: 0.45rem; font-size: 1.375rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.ai { padding: var(--panel-padding); }
+#ai-amount { margin-top: 0.75rem; font-size: 1.375rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
 #budget-text { margin-top: 0.45rem; color: var(--muted); font-size: 0.875rem; overflow-wrap: anywhere; }
 .budget-meter { margin-top: 0.85rem; height: 0.35rem; border-radius: 4px; background: var(--inset); overflow: hidden; }
 .budget-meter span { display: block; height: 100%; background: var(--income); transform: scaleX(var(--budget-use, 0)); transform-origin: left; }
@@ -223,12 +302,14 @@ dialog input, dialog select, dialog textarea { width: 100%; min-width: 0; }
 
 @media (hover: hover) {
   a:hover { color: var(--brand); }
+  .nav-tab:hover { color: var(--ink); }
+  .breakdown-link:hover { text-decoration: underline; }
   button:enabled:hover { background: var(--inset); }
   .primary:enabled:hover { background: var(--brand-hover); border-color: var(--brand-hover); }
 }
 @media (prefers-reduced-motion: no-preference) {
   button, a { transition: background-color var(--fast), border-color var(--fast), color var(--fast); }
-  .budget-meter span { transition: transform 250ms var(--enter), background-color var(--fast); }
+  .budget-meter span, .breakdown-bar span { transition: transform 250ms var(--enter), background-color var(--fast); }
   dialog[open] { animation: dialog-enter 200ms var(--enter) both; }
   @keyframes dialog-enter {
     from { opacity: 0; transform: translateY(6px); }
@@ -236,10 +317,7 @@ dialog input, dialog select, dialog textarea { width: 100%; min-width: 0; }
 }
 
 @media (max-width: 980px) {
-  .workspace { grid-template-columns: minmax(0, 1fr); grid-template-areas: "ai" "ledger"; }
-  .ai { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 0.65rem; }
-  .ai > p, .budget-meter { grid-column: 1/-1; }
-  #set-budget { grid-column: 2; grid-row: 1; margin-top: 0; }
+  .workspace { grid-template-columns: minmax(0, 1fr); grid-template-areas: "breakdown" "ledger"; }
 }
 @media (max-width: 620px) {
   .page-head { grid-template-columns: minmax(0, 1fr) auto; gap: 0.75rem; align-items: center; }
